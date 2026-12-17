@@ -2,7 +2,7 @@
  * Versión común de Sampled Head: la cambia scripts/version.py. */
 (function () {
   'use strict';
-  const VERSION = '26.12.70';
+  const VERSION = '26.12.71';
   const $ = id => document.getElementById(id);
   const TR = [
     { id: 'drums', name: 'Batería', col: '#c8102e' }, { id: 'bass', name: 'Bajo', col: '#7a5af8' },
