@@ -55,15 +55,30 @@
     }
     return { sr, ch: out.map(y => { const z = new Float32Array(outLen); for (let i = 0; i < outLen; i++) z[i] = norm[i] > 0.05 ? y[i] / norm[i] : y[i]; return z; }) };
   };
-  // audio del loop listo para sonar: región → warp/re-pitch a «bars» compases al tempo dado
+  // cambio de tono sin cambiar la duración: estirar con WSOLA por r = 2^(semitonos/12) y remuestrear a la duración buscada
+  L.shift = (a, semis, outLen) => {
+    const len = a.ch[0].length; outLen = outLen || len; const r = Math.pow(2, (semis || 0) / 12);
+    if (Math.abs(r - 1) < 1e-4) return outLen === len ? a : L.wsola(a, outLen);
+    return L.resample(L.wsola(a, Math.round(outLen * r)), outLen);
+  };
+  // audio del loop listo para sonar: región → tono (lp.pitch semitonos + lp.cents) → warp/re-pitch a «bars» compases al tempo dado
   L.render = (a, lp, bpm) => {
-    const r = lp.region || [0, L.dur(a)], seg = L.slice(a, r[0], r[1]), target = Math.round(lp.bars * 4 * 60 / bpm * a.sr);
-    let y = lp.mode === 'raw' ? seg : lp.mode === 'pitch' ? L.resample(seg, target) : L.wsola(seg, target);
+    const r = lp.region || [0, L.dur(a)], seg = L.slice(a, r[0], r[1]), len = seg.ch[0].length, target = Math.round(lp.bars * 4 * 60 / bpm * a.sr);
+    const semis = (lp.pitch || 0) + (lp.cents || 0) / 100, k = Math.pow(2, semis / 12);
+    let y;
+    if (lp.mode === 'raw') y = L.shift(seg, semis, len);
+    else if (lp.mode === 'pitch') y = L.resample(Math.abs(k - 1) < 1e-4 ? seg : L.wsola(seg, Math.round(len * k)), target);   // re-pitch: el tempo cambia el tono, y además los semitonos
+    else y = L.shift(seg, semis, target);   // warp: duración al tempo y el tono que se pida
     if (y.ch[0].length !== target) y = { sr: y.sr, ch: y.ch.map(x => { const z = new Float32Array(target); z.set(x.subarray(0, target)); return z; }) };
     const g = Math.pow(10, (lp.gain || 0) / 20); if (g !== 1) y = { sr: y.sr, ch: y.ch.map(x => x.map(v => v * g)) };
     return L.fades(y, 0.003, 0.004);
   };
-
+  // desafinación de un audio respecto a La 440 (mediana en cents de las ventanas con tono claro)
+  L.tuning = (a, region) => {
+    const [s0, s1] = region || [0, L.dur(a)], seg = L.slice(a, s0, Math.min(s1, s0 + 30)), m = L.mono(seg), N = 2048, hop = 2048, cs = [];
+    for (let p = 0; p + N <= m.length; p += hop) { const hz = L.yin(m.subarray(p, p + N), a.sr, 40, 1000); if (!hz) continue; const x = 69 + 12 * Math.log2(hz / 440); cs.push(Math.round((x - Math.round(x)) * 100)); }
+    if (cs.length < 3) return null; cs.sort((p, q) => p - q); return { cents: cs[cs.length >> 1], n: cs.length };
+  };
   /* ---------------- análisis ---------------- */
   L.fft = (re, im) => {   // radix 2 en el sitio
     const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }

@@ -153,7 +153,20 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   (se avisa). Un paso de deshacer. Probado: La menor → Do menor (+3 en todas las notas, batería igual), Do menor → Do frigio
   (Re → Re♭), deshacer, solo la escena Verso (+2) sin tocar las demás; 360 px sin desbordes.
 
+- **26.12.76 (18-12-2026): tono de los loops de audio** (petición del usuario: «también podemos aplicar el cambio de tono en los
+  loops de audio grabado si los hay»). `DH.loop.shift`: WSOLA por 2^(st/12) + remuestreo, la duración no cambia; cada loop guarda
+  `pitch` (semitonos) y `cents` (afinación fina) y `DH.loop.render` los aplica junto al warp (en re-pitch se suman al cambio del
+  tempo). «♯ Tono» cambia también los loops del ámbito (botón «Cambiar también los loops», activado); si un loop suena además en
+  escenas fuera del ámbito, se hace una copia (mismo audio) para esas escenas; con «Canción» y acordes del loop, estos se
+  transportan igual. Al audio solo se le cambia el tono, no la escala. En Loops: selector «Tono» (±12), «Llevar al tono de la
+  canción» (detecta la tonalidad del loop y lo mueve por el camino más corto) y «Corregir afinación (La 440)» (`DH.loop.tuning`:
+  mediana en cents de YIN). La etiqueta del clip muestra el tono. Probado: seno de 110 Hz +3 → 131 Hz y −5 → 82,5 Hz con la misma
+  duración; La desafinado +20 ¢ → corregido; canción La → Do con el loop (+3 en las dos escenas), solo Verso +2 (copia del loop,
+  la otra escena igual), deshacer, reproducción sin notas perdidas.
+
 ## Límites conocidos y pendiente
+- Tono de los loops: con WSOLA (como el warp); a partir de ±5 semitonos se nota el procesado, sobre todo en voces y guitarras con
+  mucho ataque. Sin formantes ni modos de stretch como los de Koala/Live.
 - Move: las celdas son muestras en mono (el Drum Sampler no tiene modo gate en la plantilla: una nota larga suena lo que dura
   su muestra); el loop va como audio por escena. Para tener los sintes del propio Move (Drift, Wavetable…) haría falta un set del
   Move con una pista de sinte. Como mucho 8 escenas, 16 piezas de batería y 16 notas por pista.

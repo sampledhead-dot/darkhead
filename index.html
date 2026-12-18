@@ -189,6 +189,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
         <label class="f sm">Compases<select id="lBarsN"><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option></select></label>
         <label class="f">Ajuste<select id="lMode"><option value="warp">Warp (mantiene el tono)</option><option value="pitch">Re-pitch (cambia el tono)</option><option value="raw">Sin ajustar</option></select></label>
         <label class="f sm">Volumen<select id="lGain"></select></label>
+        <label class="f sm">Tono<select id="lPitch"></select></label>
       </div>
       <div class="bgrp c3"><button id="lStart">Inicio al golpe</button><button id="lGuess">Detectar compases</button><button id="lUseBpm">Usar su tempo</button></div>
       <div class="note">Suena en:</div>
@@ -199,6 +200,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
       <div class="bgrp c2"><button id="tOn">Afinador</button><button id="lAna">Analizar el loop</button></div>
       <div class="note" id="lChords"></div>
       <button id="lApply" disabled>Aplicar tonalidad y acordes a bajo, sinte y teclas</button>
+      <div class="bgrp c2"><button id="lToKey">Llevar al tono de la canción</button><button id="lTune">Corregir afinación (La 440)</button></div>
     </div>
     <div class="bsec fold shut" id="sRecIn"><div class="bt">Entrada para grabar <small id="lInName"></small></div>
       <div class="row"><label class="f">Entrada<select id="lIn"><option value="">Entrada por defecto</option></select></label><button id="lPerm" style="flex:none">Ver entradas</button></div>

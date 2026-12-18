@@ -4,7 +4,7 @@
  * Versión común de Sampled Head: la cambia scripts/version.py. */
 (function () {
   'use strict';
-  const VERSION = '26.12.75';
+  const VERSION = '26.12.76';
   const $ = id => document.getElementById(id);
   // 4 pistas como el Move: la 1 siempre es la batería; las otras 3, el instrumento que se elija (se pueden repetir)
   const NT = 4, TRS = [0, 1, 2, 3];
@@ -288,7 +288,7 @@
   /* ============ ESCENAS ============ */
   function clipLabel(c) {
     if (!c) return '';
-    if (c.loop) { const l = loopById(c.loop); return l ? l.bars + 'c' : '?'; }
+    if (c.loop) { const l = loopById(c.loop); return l ? l.bars + 'c' + (l.pitch ? ' · ' + (l.pitch > 0 ? '+' : '') + l.pitch : '') : '?'; }
     return (c.src ? '♫' : '♪') + (c.notes || []).length + ' · ' + c.bars + 'c';
   }
   function renderGrid() {
@@ -347,37 +347,63 @@
     for (const s of scenes) for (const t of (scope === 'clip' ? [sel.t] : tracks)) { const c = clipOf(s, t); if (c && c.notes && !c.loop && t > 0) out.push(c); }
     return out;
   }
+  // loops de audio afectados: [ {s, t, lp} ] de las escenas del ámbito
+  function tpLoops(scope) {
+    const out = []; if (scope === 'clip' && !isLoopT(sel.t)) return out;
+    const scenes = scope === 'song' ? S.scenes.map((_, s) => s) : [sel.s], tracks = scope === 'clip' ? [sel.t] : loopTracks();
+    for (const s of scenes) for (const t of tracks) { const c = clipOf(s, t), lp = c && c.loop && loopById(c.loop); if (lp) out.push({ s, t, lp }); }
+    return out;
+  }
   function tonoDialog(scope0) {
-    const c = clipOf(sel.s, sel.t), canClip = !!(c && !c.loop && sel.t > 0);
-    const st = { scope: scope0 === 'clip' && !canClip ? 'scene' : scope0 || 'song', root: S.root, scale: S.scale, oct: 0 };
+    const c = clipOf(sel.s, sel.t), canClip = !!(c && sel.t > 0);
+    const st = { scope: scope0 === 'clip' && !canClip ? 'scene' : scope0 || 'song', root: S.root, scale: S.scale, oct: 0, loops: true };
     const draw = () => {
-      const d = tpDelta(st), n = tpTargets(st.scope).reduce((a, c2) => a + c2.notes.length, 0), loops = st.scope !== 'clip' && loopTracks().some(t => S.scenes.some((_, s) => clipOf(s, t)));
+      const d = tpDelta(st), n = tpTargets(st.scope).reduce((a, c2) => a + c2.notes.length, 0), nl = new Set(tpLoops(st.scope).map(x => x.lp.id)).size;
       dialog('<h2>♯ Tono</h2><div class="bgrp c3">' +
         [['song', 'Canción'], ['scene', 'Escena «' + esc(S.scenes[sel.s].name) + '»'], ['clip', canClip ? esc(TRK(sel.t).name) + ' de «' + esc(S.scenes[sel.s].name) + '»' : 'Clip']].map(([k, l]) => '<button data-sc="' + k + '"' + (st.scope === k ? ' class="on"' : '') + (k === 'clip' && !canClip ? ' disabled' : '') + '>' + l + '</button>').join('') + '</div>' +
         '<div class="row"><label class="f sm">Tono<select id="tpR">' + DH.NOTA.map((x, i) => '<option value="' + i + '"' + (i === st.root ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></label>' +
         '<label class="f">Escala<select id="tpS">' + DH.SCALES.map((x, i) => '<option value="' + i + '"' + (i === st.scale ? ' selected' : '') + '>' + x.name + '</option>').join('') + '</select></label></div>' +
         '<div class="bgrp c4"><button id="tpDn">− semitono</button><button id="tpUp">+ semitono</button><button id="tpOd">Octava −</button><button id="tpOu">Octava +</button></div>' +
-        '<p class="note" style="margin:0">' + keyName(S.root, S.scale) + ' → <b style="color:var(--ink)">' + keyName(st.root, st.scale) + '</b> · ' + (d > 0 ? '+' : '') + d + ' semitonos · ' + n + ' notas' + (loops ? '<br>Los loops de audio y la batería no cambian de tono.' : '') + '</p>' +
-        '<div class="bgrp c3"><button id="tpOk" class="on"' + (n ? '' : ' disabled') + '>Aplicar</button><button id="tpUndo"' + (tpUndo ? '' : ' disabled') + '>Deshacer</button><button id="tpX">Cerrar</button></div>');
+        (nl ? '<button id="tpLoops"' + (st.loops ? ' class="on"' : '') + '>' + (st.loops ? '✓ ' : '') + 'Cambiar también ' + (nl === 1 ? 'el loop de audio' : 'los ' + nl + ' loops de audio') + '</button>' : '') +
+        '<p class="note" style="margin:0">' + keyName(S.root, S.scale) + ' → <b style="color:var(--ink)">' + keyName(st.root, st.scale) + '</b> · ' + (d > 0 ? '+' : '') + d + ' semitonos · ' + n + ' notas' + (nl && st.loops ? ' y ' + nl + (nl === 1 ? ' loop' : ' loops') + (st.scale !== S.scale ? ' (al audio solo se le cambia el tono, no la escala)' : '') : '') + '. La batería no cambia.</p>' +
+        '<div class="bgrp c3"><button id="tpOk" class="on"' + (n || (nl && st.loops) ? '' : ' disabled') + '>Aplicar</button><button id="tpUndo"' + (tpUndo ? '' : ' disabled') + '>Deshacer</button><button id="tpX">Cerrar</button></div>');
       $('dlgIn').querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { st.scope = b.dataset.sc; draw(); });
       $('tpR').onchange = () => { st.root = +$('tpR').value; draw(); }; $('tpS').onchange = () => { st.scale = +$('tpS').value; draw(); };
       $('tpUp').onclick = () => { st.root = (st.root + 1) % 12; if (tpDelta(st) === -6) st.oct++; draw(); };
       $('tpDn').onclick = () => { st.root = (st.root + 11) % 12; if (tpDelta(st) === 5) st.oct--; draw(); };
       $('tpOu').onclick = () => { st.oct++; draw(); }; $('tpOd').onclick = () => { st.oct--; draw(); };
       $('tpX').onclick = closeDlg;
-      $('tpUndo').onclick = () => { if (!tpUndo) return; tpUndo.clips.forEach((c2, i) => c2.notes = tpUndo.notes[i]); S.root = tpUndo.root; S.scale = tpUndo.scale; tpUndo = null; afterTono('Tono deshecho'); };
+      if ($('tpLoops')) $('tpLoops').onclick = () => { st.loops = !st.loops; draw(); };
+      $('tpUndo').onclick = () => { if (!tpUndo) return; const u = JSON.parse(tpUndo); S.scenes.forEach((sc, i) => sc.clips = u.clips[i]); S.loops = u.loops; S.root = u.root; S.scale = u.scale; S.loopKey = u.loopKey; S.useLoopChords = u.useLoopChords; S.loops.forEach(touchLoop); tpUndo = null; afterTono('Tono deshecho'); };
       $('tpOk').onclick = () => {
-        const list = tpTargets(st.scope); if (!list.length) return;
-        tpUndo = { clips: list, notes: list.map(c2 => JSON.parse(JSON.stringify(c2.notes))), root: S.root, scale: S.scale };
+        const list = tpTargets(st.scope), ll = st.loops ? tpLoops(st.scope) : []; if (!list.length && !ll.length) return;
+        tpUndo = JSON.stringify({ clips: S.scenes.map(sc => sc.clips), loops: S.loops, root: S.root, scale: S.scale, loopKey: S.loopKey, useLoopChords: S.useLoopChords });
+        const d = tpDelta(st);
         for (const c2 of list) for (const nt of c2.notes) nt.p = tpPitch(nt.p, st);
-        const msg = (st.scope === 'song' ? 'Canción' : st.scope === 'scene' ? 'Escena «' + S.scenes[sel.s].name + '»' : 'Clip') + ' en ' + keyName(st.root, st.scale);
-        if (st.scope === 'song') { S.root = st.root; S.scale = st.scale; if (S.loopKey && S.useLoopChords) S.useLoopChords = false; }
-        afterTono(msg);
+        // loops: el mismo cambio en semitonos; si el loop suena también fuera del ámbito, se hace una copia (mismo audio) para estas escenas
+        const done = new Map();
+        for (const x of ll) {
+          if (!done.has(x.lp.id)) {
+            const inScope = new Set(ll.filter(y => y.lp.id === x.lp.id).map(y => y.s + ':' + y.t));
+            const elsewhere = S.scenes.some((_, s) => TRS.some(t => { const c3 = clipOf(s, t); return c3 && c3.loop === x.lp.id && !inScope.has(s + ':' + t); }));
+            let lp = x.lp;
+            if (elsewhere) { lp = Object.assign(JSON.parse(JSON.stringify(x.lp)), { id: newLoopId(), name: x.lp.name + ' ' + (d > 0 ? '+' : '') + d }); S.loops.push(lp); }
+            lp.pitch = Math.max(-24, Math.min(24, (lp.pitch || 0) + d)); touchLoop(lp); done.set(x.lp.id, lp);
+          }
+          S.scenes[x.s].clips[ck(x.t)] = { loop: done.get(x.lp.id).id };
+        }
+        const msg = (st.scope === 'song' ? 'Canción' : st.scope === 'scene' ? 'Escena «' + S.scenes[sel.s].name + '»' : 'Clip') + ' en ' + keyName(st.root, st.scale) + (ll.length ? ' (con ' + done.size + (done.size === 1 ? ' loop)' : ' loops)') : '');
+        if (st.scope === 'song') {
+          if (S.loopKey && S.useLoopChords && ll.length && st.scale === S.scale) { const k = S.loopKey; k.root = ((k.root + d) % 12 + 12) % 12; k.chords = k.chords.map(c4 => ({ r: ((c4.r + d) % 12 + 12) % 12, m: c4.m })); }
+          else if (S.loopKey && S.useLoopChords) S.useLoopChords = false;
+          S.root = st.root; S.scale = st.scale;
+        }
+        afterTono(msg); prepareAll().catch(() => {});
       };
     };
     draw();
   }
-  function afterTono(msg) { closeDlg(); renderGrid(); renderPads(); fillGen(); if (curView === 'editar') edLayout(); save(); toast(msg); }
+  function afterTono(msg) { closeDlg(); renderGrid(); renderPads(); fillGen(); if (curView === 'editar') edLayout(); if (curView === 'loops') renderLoops(); save(); toast(msg); }
   $('tonoBtn').onclick = () => tonoDialog('song');
   $('songPlay').onclick = async () => { const first = S.scenes.findIndex((_, s) => TRS.some(t => clipOf(s, t))); if (first < 0) { toast('No hay clips: genera una canción en «Generar»'); return; } if (T.playing) stopAll(); try { await launchScene(first, true); } catch (e) { reportError('canción', e); } };
 
@@ -544,7 +570,7 @@
   $('edCopy').onclick = () => { const c = edClip(); if (c) { clipboard = { t: sel.t, c: JSON.parse(JSON.stringify(c)) }; toast('Clip copiado'); } };
   $('edPaste').onclick = () => { if (!clipboard) return toast('No hay nada copiado'); if (clipboard.t !== sel.t && (clipboard.t === 0 || sel.t === 0)) return toast('Ese clip es de otro tipo de pista'); snapshot(); S.scenes[sel.s].clips[ck(sel.t)] = JSON.parse(JSON.stringify(clipboard.c)); renderGrid(); edLayout(); save(); };
   $('edGen').onclick = () => { readGen(); snapshot(); if (genClip(sel.s, sel.t)) { renderGrid(); edLayout(); save(); } };
-  $('edTono').onclick = () => { if (sel.t === 0) return toast('La batería no tiene tono: elige un clip de bajo, sinte o teclas'); tonoDialog('clip'); };
+  $('edTono').onclick = () => { if (sel.t === 0) return toast('La batería no tiene tono: elige un clip de bajo, sinte, teclas o loop'); tonoDialog('clip'); };
 
   /* ============ LOOPS ============ */
   let curLoop = null; const LV = { a: 0, b: 1, undo: new Map(), mono: new Map(), ana: null };
@@ -571,13 +597,13 @@
     if (!S.loops.length) { const n = document.createElement('span'); n.className = 'note'; n.textContent = 'Graba con ● (Pocket Master o micro) o importa un audio o un vídeo.'; w.appendChild(n); }
     const lp = loopById(curLoop); ['lEdit', 'sWarp', 'sDetect'].forEach(id => $(id).hidden = !lp); $('lDel').disabled = !lp;
     $('lInfo').textContent = S.loops.length ? S.loops.length + (S.loops.length === 1 ? ' loop' : ' loops') : '';
-    if (lp) { const d = LP.dur(AUDIO[lp.audio]); if (LV.lp !== lp.id) { LV.lp = lp.id; LV.a = 0; LV.b = d; } LV.b = Math.min(LV.b, d); $('lBarsN').value = lp.bars; $('lMode').value = lp.mode; $('lGain').value = lp.gain || 0; renderLoopInfo(); renderLoopScenes(); requestAnimationFrame(sizeLoop); }
+    if (lp) { const d = LP.dur(AUDIO[lp.audio]); if (LV.lp !== lp.id) { LV.lp = lp.id; LV.a = 0; LV.b = d; } LV.b = Math.min(LV.b, d); $('lBarsN').value = lp.bars; $('lMode').value = lp.mode; $('lGain').value = lp.gain || 0; $('lPitch').value = lp.pitch || 0; renderLoopInfo(); renderLoopScenes(); requestAnimationFrame(sizeLoop); }
     $('lRecBars').value = S.loopIn.bars; $('lLat').value = S.loopIn.lat; $('lCount').value = S.loopIn.count ? '1' : '0';
   }
   function renameLoop(lp) { const n = prompt('Nombre del loop:', lp.name); if (n) { lp.name = n.slice(0, 28); renderLoops(); renderGrid(); save(); } }
   function renderLoopInfo() {
     const lp = loopById(curLoop); if (!lp) return; const rd = lp.region[1] - lp.region[0];
-    $('lTempo').textContent = '≈ ' + loopBpm(lp).toFixed(1).replace('.', ',') + ' BPM · ' + rd.toFixed(2).replace('.', ',') + ' s' + (lp.mode !== 'raw' && Math.abs(loopBpm(lp) - S.bpm) > 0.3 ? ' → ' + S.bpm : '');
+    $('lTempo').textContent = '≈ ' + loopBpm(lp).toFixed(1).replace('.', ',') + ' BPM · ' + rd.toFixed(2).replace('.', ',') + ' s' + (lp.mode !== 'raw' && Math.abs(loopBpm(lp) - S.bpm) > 0.3 ? ' → ' + S.bpm : '') + (lp.pitch ? ' · ' + (lp.pitch > 0 ? '+' : '') + lp.pitch + ' st' : '') + (lp.cents ? ' · ' + (lp.cents > 0 ? '+' : '') + lp.cents + ' ¢' : '');
     $('lKey').textContent = LV.ana && LV.ana.id === lp.id ? DH.NOTA[LV.ana.r.key.root] + ' ' + DH.SCALES[LV.ana.r.key.scale].name.toLowerCase() : '';
   }
   function renderLoopScenes() {
@@ -661,6 +687,19 @@
   $('lBarsN').onchange = () => { const lp = loopById(curLoop); if (!lp) return; lp.bars = +$('lBarsN').value; touchLoop(lp); renderLoops(); renderGrid(); save(); if (prev.src) startPreview(); };
   $('lMode').onchange = () => { const lp = loopById(curLoop); if (!lp) return; lp.mode = $('lMode').value; touchLoop(lp); renderLoopInfo(); save(); if (prev.src) startPreview(); };
   $('lGain').replaceChildren(...[-12, -9, -6, -3, 0, 3, 6, 9, 12].map(v => new Option((v > 0 ? '+' : '') + v + ' dB', v)));
+  $('lPitch').replaceChildren(...Array.from({ length: 25 }, (_, i) => i - 12).map(v => new Option((v > 0 ? '+' : '') + v + (v === 0 ? ' (original)' : ' st'), v)));
+  $('lPitch').onchange = () => { const lp = loopById(curLoop); if (!lp) return; lp.pitch = +$('lPitch').value; touchLoop(lp); renderLoopInfo(); renderGrid(); save(); if (prev.src) startPreview(); };
+  $('lToKey').onclick = () => {
+    const lp = loopById(curLoop); if (!lp) return; const r = LV.ana && LV.ana.id === lp.id ? LV.ana.r : LP.analyze(AUDIO[lp.audio], lp.region, lp.bars); LV.ana = { id: lp.id, r };
+    const d = ((S.root - r.key.root + 6) % 12 + 12) % 12 - 6; lp.pitch = d; touchLoop(lp); renderLoops(); renderGrid(); save(); if (prev.src) startPreview();
+    toast('«' + lp.name + '» está en ' + DH.NOTA[r.key.root] + (r.key.minor ? ' menor' : ' mayor') + ': ' + (d ? (d > 0 ? '+' : '') + d + ' semitonos para ir a ' + DH.NOTA[S.root] : 'ya está en ' + DH.NOTA[S.root]));
+  };
+  $('lTune').onclick = () => {
+    const lp = loopById(curLoop); if (!lp) return; const tu = LP.tuning(AUDIO[lp.audio], lp.region);
+    if (!tu) return toast('No se encuentra un tono claro en el loop (¿es percusión o ruido?)');
+    lp.cents = -tu.cents; touchLoop(lp); renderLoopInfo(); save(); if (prev.src) startPreview();
+    toast(Math.abs(tu.cents) < 3 ? 'Ya está afinado (' + (tu.cents > 0 ? '+' : '') + tu.cents + ' cents)' : 'Estaba ' + (tu.cents > 0 ? '+' : '') + tu.cents + ' cents respecto a La 440: corregido');
+  };
   $('lGain').onchange = () => { const lp = loopById(curLoop); if (!lp) return; lp.gain = +$('lGain').value; touchLoop(lp); save(); if (prev.src) startPreview(); };
   $('lStart').onclick = () => { const lp = loopById(curLoop); if (!lp) return; const a = AUDIO[lp.audio], len = lp.region[1] - lp.region[0], st = LP.firstOnset(LP.slice(a, Math.max(0, lp.region[0] - 0.05), lp.region[1])) + Math.max(0, lp.region[0] - 0.05);
     lp.region = [st, Math.min(LP.dur(a), st + len)]; touchLoop(lp); drawLoop(); renderLoopInfo(); save(); toast('La región empieza en el primer golpe'); };
