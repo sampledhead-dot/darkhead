@@ -145,6 +145,14 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   pista midi para el Move»). Probado: set de «Darkwave ruso» (batería 7 celdas; bajo, sinte y teclas 16 celdas cada uno); tono de
   cada celda medido = su nota (Fa1 = MIDI 29, Re2 = 38, La5 = 440 Hz); clips con las notas en sus pads. Sin abrir en un Move real.
 
+- **26.12.75 (18-12-2026): cambiar el tono sin volver a generar** (petición del usuario: «poder cambiar el tono completo de la
+  canción generada, o de la secuencia generada, sin tener que volver a generar una nueva»). Botón «♯ Tono» en Escenas (y en Editar
+  para el clip): ámbito canción / escena elegida / clip elegido; tono nuevo (por el camino más corto, −6…+5 semitonos), ± semitono,
+  ± octava y escala nueva (cada nota va al mismo grado; con la pentatónica, a la nota más cercana). Se parte de la tonalidad del
+  proyecto; con «Canción» el proyecto pasa a la nueva (generadores y pads la siguen). La batería y los loops de audio no cambian
+  (se avisa). Un paso de deshacer. Probado: La menor → Do menor (+3 en todas las notas, batería igual), Do menor → Do frigio
+  (Re → Re♭), deshacer, solo la escena Verso (+2) sin tocar las demás; 360 px sin desbordes.
+
 ## Límites conocidos y pendiente
 - Move: las celdas son muestras en mono (el Drum Sampler no tiene modo gate en la plantilla: una nota larga suena lo que dura
   su muestra); el loop va como audio por escena. Para tener los sintes del propio Move (Drift, Wavetable…) haría falta un set del

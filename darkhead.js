@@ -4,7 +4,7 @@
  * Versión común de Sampled Head: la cambia scripts/version.py. */
 (function () {
   'use strict';
-  const VERSION = '26.12.74';
+  const VERSION = '26.12.75';
   const $ = id => document.getElementById(id);
   // 4 pistas como el Move: la 1 siempre es la batería; las otras 3, el instrumento que se elija (se pueden repetir)
   const NT = 4, TRS = [0, 1, 2, 3];
@@ -328,6 +328,57 @@
   }
   $('sceneAdd').onclick = () => { S.scenes.push({ name: 'Escena ' + (S.scenes.length + 1), reps: 1, clips: {} }); renderGrid(); save(); };
   $('toGen').onclick = () => show('generar');
+
+  /* ============ TONO: transportar la canción, la escena o el clip sin volver a generar ============ */
+  // La tonalidad de partida es la del proyecto (S.root/S.scale). La batería y los loops no cambian.
+  // Al cambiar de escala, cada nota va al mismo grado de la escala nueva (las cromáticas conservan su distancia al grado).
+  let tpUndo = null;
+  const keyName = (r, sc) => DH.NOTA[r] + ' ' + DH.SCALES[sc].name.toLowerCase();
+  function mapPc(pc, a, b) {
+    if (a === b) return pc; const A = DH.SCALES[a].st, B = DH.SCALES[b].st;
+    if (A.length === B.length) { let i = A.length - 1; while (i > 0 && A[i] > pc) i--; return B[i] + (pc - A[i]); }
+    let best = B[0], bd = 99; for (const x of B) { const d = Math.min(Math.abs(x - pc), 12 - Math.abs(x - pc)); if (d < bd) { bd = d; best = x; } } return best;
+  }
+  function tpDelta(st) { return ((st.root - S.root + 6) % 12 + 12) % 12 - 6 + 12 * st.oct; }
+  function tpPitch(p, st) { const rel = p - S.root, o = Math.floor(rel / 12), pc = rel - o * 12; return Math.max(0, Math.min(127, S.root + tpDelta(st) + o * 12 + mapPc(pc, S.scale, st.scale))); }
+  function tpTargets(scope) {
+    const out = [], tracks = TRS.filter(t => t > 0 && !isLoopT(t));
+    const scenes = scope === 'song' ? S.scenes.map((_, s) => s) : [sel.s];
+    for (const s of scenes) for (const t of (scope === 'clip' ? [sel.t] : tracks)) { const c = clipOf(s, t); if (c && c.notes && !c.loop && t > 0) out.push(c); }
+    return out;
+  }
+  function tonoDialog(scope0) {
+    const c = clipOf(sel.s, sel.t), canClip = !!(c && !c.loop && sel.t > 0);
+    const st = { scope: scope0 === 'clip' && !canClip ? 'scene' : scope0 || 'song', root: S.root, scale: S.scale, oct: 0 };
+    const draw = () => {
+      const d = tpDelta(st), n = tpTargets(st.scope).reduce((a, c2) => a + c2.notes.length, 0), loops = st.scope !== 'clip' && loopTracks().some(t => S.scenes.some((_, s) => clipOf(s, t)));
+      dialog('<h2>♯ Tono</h2><div class="bgrp c3">' +
+        [['song', 'Canción'], ['scene', 'Escena «' + esc(S.scenes[sel.s].name) + '»'], ['clip', canClip ? esc(TRK(sel.t).name) + ' de «' + esc(S.scenes[sel.s].name) + '»' : 'Clip']].map(([k, l]) => '<button data-sc="' + k + '"' + (st.scope === k ? ' class="on"' : '') + (k === 'clip' && !canClip ? ' disabled' : '') + '>' + l + '</button>').join('') + '</div>' +
+        '<div class="row"><label class="f sm">Tono<select id="tpR">' + DH.NOTA.map((x, i) => '<option value="' + i + '"' + (i === st.root ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></label>' +
+        '<label class="f">Escala<select id="tpS">' + DH.SCALES.map((x, i) => '<option value="' + i + '"' + (i === st.scale ? ' selected' : '') + '>' + x.name + '</option>').join('') + '</select></label></div>' +
+        '<div class="bgrp c4"><button id="tpDn">− semitono</button><button id="tpUp">+ semitono</button><button id="tpOd">Octava −</button><button id="tpOu">Octava +</button></div>' +
+        '<p class="note" style="margin:0">' + keyName(S.root, S.scale) + ' → <b style="color:var(--ink)">' + keyName(st.root, st.scale) + '</b> · ' + (d > 0 ? '+' : '') + d + ' semitonos · ' + n + ' notas' + (loops ? '<br>Los loops de audio y la batería no cambian de tono.' : '') + '</p>' +
+        '<div class="bgrp c3"><button id="tpOk" class="on"' + (n ? '' : ' disabled') + '>Aplicar</button><button id="tpUndo"' + (tpUndo ? '' : ' disabled') + '>Deshacer</button><button id="tpX">Cerrar</button></div>');
+      $('dlgIn').querySelectorAll('[data-sc]').forEach(b => b.onclick = () => { st.scope = b.dataset.sc; draw(); });
+      $('tpR').onchange = () => { st.root = +$('tpR').value; draw(); }; $('tpS').onchange = () => { st.scale = +$('tpS').value; draw(); };
+      $('tpUp').onclick = () => { st.root = (st.root + 1) % 12; if (tpDelta(st) === -6) st.oct++; draw(); };
+      $('tpDn').onclick = () => { st.root = (st.root + 11) % 12; if (tpDelta(st) === 5) st.oct--; draw(); };
+      $('tpOu').onclick = () => { st.oct++; draw(); }; $('tpOd').onclick = () => { st.oct--; draw(); };
+      $('tpX').onclick = closeDlg;
+      $('tpUndo').onclick = () => { if (!tpUndo) return; tpUndo.clips.forEach((c2, i) => c2.notes = tpUndo.notes[i]); S.root = tpUndo.root; S.scale = tpUndo.scale; tpUndo = null; afterTono('Tono deshecho'); };
+      $('tpOk').onclick = () => {
+        const list = tpTargets(st.scope); if (!list.length) return;
+        tpUndo = { clips: list, notes: list.map(c2 => JSON.parse(JSON.stringify(c2.notes))), root: S.root, scale: S.scale };
+        for (const c2 of list) for (const nt of c2.notes) nt.p = tpPitch(nt.p, st);
+        const msg = (st.scope === 'song' ? 'Canción' : st.scope === 'scene' ? 'Escena «' + S.scenes[sel.s].name + '»' : 'Clip') + ' en ' + keyName(st.root, st.scale);
+        if (st.scope === 'song') { S.root = st.root; S.scale = st.scale; if (S.loopKey && S.useLoopChords) S.useLoopChords = false; }
+        afterTono(msg);
+      };
+    };
+    draw();
+  }
+  function afterTono(msg) { closeDlg(); renderGrid(); renderPads(); fillGen(); if (curView === 'editar') edLayout(); save(); toast(msg); }
+  $('tonoBtn').onclick = () => tonoDialog('song');
   $('songPlay').onclick = async () => { const first = S.scenes.findIndex((_, s) => TRS.some(t => clipOf(s, t))); if (first < 0) { toast('No hay clips: genera una canción en «Generar»'); return; } if (T.playing) stopAll(); try { await launchScene(first, true); } catch (e) { reportError('canción', e); } };
 
   /* ============ PADS ============ */
@@ -493,6 +544,7 @@
   $('edCopy').onclick = () => { const c = edClip(); if (c) { clipboard = { t: sel.t, c: JSON.parse(JSON.stringify(c)) }; toast('Clip copiado'); } };
   $('edPaste').onclick = () => { if (!clipboard) return toast('No hay nada copiado'); if (clipboard.t !== sel.t && (clipboard.t === 0 || sel.t === 0)) return toast('Ese clip es de otro tipo de pista'); snapshot(); S.scenes[sel.s].clips[ck(sel.t)] = JSON.parse(JSON.stringify(clipboard.c)); renderGrid(); edLayout(); save(); };
   $('edGen').onclick = () => { readGen(); snapshot(); if (genClip(sel.s, sel.t)) { renderGrid(); edLayout(); save(); } };
+  $('edTono').onclick = () => { if (sel.t === 0) return toast('La batería no tiene tono: elige un clip de bajo, sinte o teclas'); tonoDialog('clip'); };
 
   /* ============ LOOPS ============ */
   let curLoop = null; const LV = { a: 0, b: 1, undo: new Map(), mono: new Map(), ana: null };
@@ -1226,5 +1278,5 @@
     loadPackFromDb().catch(e => console.warn(e)).then(loadEmbedded);
     if (!S.scenes.some(sc => Object.keys(sc.clips).length)) setTimeout(() => toast('Empieza en «Generar»: elige un estilo y pulsa «Canción entera»'), 600);
   })();
-  window.DarkHead = { get G() { return mixer; }, get mixer() { return mixer; }, get S() { return S; }, get T() { return T; }, get drums() { return drums; }, get ENG() { return ENG; }, get actx() { return actx; }, get AUDIO() { return AUDIO; }, ensureAudio, launchScene, stopAll, render, arrangement, midiBlob, show, renderGrid, genClip, audioToLoop, prepareAll, loadState, setInst, exportMove, VERSION };
+  window.DarkHead = { get G() { return mixer; }, get mixer() { return mixer; }, get S() { return S; }, get T() { return T; }, get drums() { return drums; }, get ENG() { return ENG; }, get actx() { return actx; }, get AUDIO() { return AUDIO; }, ensureAudio, launchScene, stopAll, render, arrangement, midiBlob, show, renderGrid, genClip, audioToLoop, prepareAll, loadState, setInst, exportMove, tonoDialog, VERSION };
 })();
