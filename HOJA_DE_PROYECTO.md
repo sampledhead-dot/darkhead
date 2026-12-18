@@ -48,8 +48,12 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
 - `dh-move.js` (26.12.73): **exportar a Ableton Move** (`.ablbundle`). Plantilla, tipos numéricos y reglas copiados de CrazyHead
   1.9.4 (validados en un Move real). Pista 1: Drum Rack con las muestras de Bedroom Drummer (cerca + sala, fuerza 0,85) de las notas
   que se usan (máx. 16, por frecuencia; afinación, panorama y volumen de cada pieza; hats en grupo de choke) y los clips con sus
-  notas (editables en el Move). Pistas 2–4: el audio de la pista en cada escena (con sus efectos y envíos, sin máster ni fader) en
-  una celda; el clip la dispara al empezar. Una escena del Move por escena con clips (máx. 8). Volumen y panorama de pista (±50).
+  notas (editables en el Move). **Bajo, sinte y teclas** (26.12.74, idea del usuario a partir de TonoPad): banco afinado, una
+  celda por nota que usa la pista (en orden de grave a agudo; los pads libres siguen la escala hacia arriba, como los bancos de
+  TonoPad), grabada con el sonido y los efectos de la pista sin envíos; los clips llevan sus notas → MIDI editable en el Move.
+  Monofónicas (bajo y presets mono): cada pad dura lo que su nota más larga (máx. 3 s) + cola y van en grupo de choke (la nota
+  siguiente corta la anterior); polifónicas: la duración típica (máx. 4 s) + cola de 1,6 s, sin choke. Con más de 16 notas, las
+  menos usadas van a la misma nota en otra octava (se avisa). **Loop**: el audio de cada escena en una celda; el clip la dispara. Una escena del Move por escena con clips (máx. 8). Volumen y panorama de pista (±50).
 - `darkhead.js`: estado, transporte (reloj en un **Worker** cada 25 ms; anticipación 0,16 s, 0,3 s en el móvil; si el reloj llega
   tarde, lo atrasado se salta en vez de sonar de golpe, y los loops arrancan con su desfase; todo se prepara ANTES de sonar y durante
   la reproducción no se descodifica nada; los cambios de escena/clip entran al compás siguiente; modo canción
@@ -136,10 +140,15 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   BundleInfo presentes, orden Samples → Song.abl → BundleInfo.json), proyectos antiguos convertidos, móvil simulado sin notas
   perdidas, 360 y 1280 px sin desbordes. **Sin abrir en un Move real.**
 
+- **26.12.74 (18-12-2026): Move — bajo, sinte y teclas como bancos afinados con MIDI** (petición del usuario: «En tono pad no
+  teníamos ya la forma de generar bancos para move? … generando los sonidos de la escala exportándolos y ahí genere el banco y la
+  pista midi para el Move»). Probado: set de «Darkwave ruso» (batería 7 celdas; bajo, sinte y teclas 16 celdas cada uno); tono de
+  cada celda medido = su nota (Fa1 = MIDI 29, Re2 = 38, La5 = 440 Hz); clips con las notas en sus pads. Sin abrir en un Move real.
+
 ## Límites conocidos y pendiente
-- Move: bajo, sinte, teclas y loop van como audio de cada escena (no se pueden editar sus notas en el Move) y en mono. Para que
-  vayan como instrumentos del Move (Drift, Wavetable…) hace falta un set del Move con una pista de sinte para copiar su formato.
-  Como mucho 8 escenas y 16 piezas de batería distintas.
+- Move: las celdas son muestras en mono (el Drum Sampler no tiene modo gate en la plantilla: una nota larga suena lo que dura
+  su muestra); el loop va como audio por escena. Para tener los sintes del propio Move (Drift, Wavetable…) haría falta un set del
+  Move con una pista de sinte. Como mucho 8 escenas, 16 piezas de batería y 16 notas por pista.
 - 26.12.72 sin oír en un móvil real ni con el Pocket Master: el arreglo del audio está medido en un móvil simulado. Si sigue
   fallando, mandar el informe .txt (anota las notas perdidas, la latencia y el modo del máster).
 - Detección de acordes: aproximada (tríadas mayores y menores); necesita la región bien ajustada a los compases. El tempo de un

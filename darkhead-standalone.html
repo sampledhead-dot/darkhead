@@ -2922,7 +2922,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
  * Versión común de Sampled Head: la cambia scripts/version.py. */
 (function () {
   'use strict';
-  const VERSION = '26.12.73';
+  const VERSION = '26.12.74';
   const $ = id => document.getElementById(id);
   // 4 pistas como el Move: la 1 siempre es la batería; las otras 3, el instrumento que se elija (se pueden repetir)
   const NT = 4, TRS = [0, 1, 2, 3];
@@ -3904,13 +3904,15 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
       else if (k === 'synth' || k === 'keys') { const sn = S.tracks[t].snd; e.synth = new DH.Synth(oc, st.in); e.synth.maxVoices = 32; e.synth.setPreset(sn.preset || 0); Object.assign(e.synth, { cut: sn.cut || 1, atk: sn.atk || 1, rel: sn.rel || 1 }); }
       eng[t] = e; });
     const st = JSON.parse(JSON.stringify(S)); if (only != null) st.tracks.forEach((x, i) => { x.mute = i !== only; x.solo = false; }); if (opts.noVol && only != null) st.tracks[only].vol = 0;
+    if (opts.noSends && only != null) { st.tracks[only].fx.dly = 0; st.tracks[only].fx.rev = 0; st.tracks[only].pan = 0; }
+    const notesOf = t => opts.notes && t === only ? opts.notes : notesOver(t, A);
     mx.apply(st, S.bpm); mx.setMaster(st.master, true);
     const t0 = opts.exact ? 0 : 0.05, tm = b => t0 + b * spb();
     for (const t of TRS) {
       if (only != null && only !== t) continue; const k = kindOf(t);
-      if (k === 'synth' || k === 'keys' || k === 'drums') for (const n of notesOver(t, A)) fire(t, n, tm(n.t), n.d * spb(), eng);
+      if (k === 'synth' || k === 'keys' || k === 'drums') for (const n of notesOf(t)) fire(t, n, tm(n.t), n.d * spb(), eng);
       else if (k === 'bass') {
-        const bn = notesOver(t, A); if (!bn.length) continue;
+        const bn = notesOf(t); if (!bn.length) continue;
         if (HAS_BH && BH.isReady()) { const ev = []; bn.forEach((n, i) => { ev.push({ t: tm(n.t), on: true, b: 0, note: n.p, vel: n.v, idx: 100 + (i % 400) }, { t: tm(n.t) + n.d * spb() * 0.97, on: false, note: n.p, idx: 100 + (i % 400) }); });
           const x = BH.render({ sr, frames: Math.ceil(secs * sr), bpm: S.bpm, banks: { 0: bassVals(t) }, events: ev }); const b = oc.createBuffer(1, x.length, sr); b.copyToChannel(x, 0); const s = oc.createBufferSource(); s.buffer = b; s.connect(mx.strips[t].in); s.start(0); }
         else { const fb = new DH.Synth(oc, mx.strips[t].in); fb.setPreset(synthIdx('Lead Odyssey')); bn.forEach(n => fb.noteOn(n.p, n.v, tm(n.t), n.d * spb())); }
@@ -3939,7 +3941,8 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
   });
   // ---- Ableton Move: set .ablbundle con las 4 pistas y una escena del Move por escena de DarkHead ----
   //  · batería: Drum Rack con las muestras de Bedroom Drummer de las piezas que se usan (máx. 16) y los clips con sus notas (editables en el Move)
-  //  · bajo, sinte, teclas y loop: el audio de cada escena (con sus efectos, sin el máster) en una celda del Drum Rack; el clip lo dispara al empezar
+  //  · bajo, sinte y teclas: banco afinado como el de TonoPad (una celda por nota, con los efectos de la pista sin envíos; los pads libres siguen la escala) y clips con sus notas
+  //  · loop: el audio de cada escena (con sus efectos, sin el máster) en una celda; el clip la dispara al empezar
   async function exportMove() {
     const MV = DH.move, scenes = S.scenes.map((_, s) => s).filter(s => TRS.some(t => clipOf(s, t)));
     if (!scenes.length) return toast('No hay nada que exportar');
@@ -3947,7 +3950,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
     await busy('Exportando para Move… (se graba el audio de cada escena)', async () => {
       await ensureAudio(); await prepareAll(use);
       const set = JSON.parse(JSON.stringify(MV.TPL)), t0 = set.tracks[0], files = [], uris = {}, enc = new TextEncoder(), tracks = [];
-      set.tempo = Math.round(S.bpm * 100) / 100; let dropped = 0; const tag = fname().replace(/[^A-Za-z0-9_-]+/g, '') || 'DarkHead';
+      set.tempo = Math.round(S.bpm * 100) / 100; let dropped = 0, folded = 0; const tag = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 24) || 'DarkHead';
       const addWav = async (file, x, sr) => { const y = await MV.to48(x, sr); files.push({ name: 'Samples/' + file, data: MV.wav16(y, 48000) }); uris['Samples/' + encodeURIComponent(file)] = 'ableton:/user-library/Samples/DarkHead/' + encodeURIComponent(file); return 'Samples/' + encodeURIComponent(file); };
       const mono = (L, R) => { const m = new Float32Array(L.length); for (let i = 0; i < L.length; i++) m[i] = (L[i] + R[i]) / 2; return m; };
       for (const t of TRS) {
@@ -3975,7 +3978,37 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
           use.forEach((s, k) => { const c = clipOf(s, 0); if (!c) return; const L = clipBeats(c), notes = [];
             for (const n of c.notes || []) { const i = slot.get(DH.ALIAS[n.p] || n.p); if (i == null) { dropped++; continue; } if (n.t >= L) continue; notes.push({ noteNumber: 36 + i, startTime: n.t, duration: Math.max(0.02, Math.min(0.25, L - n.t)), velocity: Math.max(1, Math.min(127, Math.round(n.v * 127))), offVelocity: 0 }); }
             clipAt(k, L, notes); });
-        } else {   // audio de la pista en cada escena: una celda por escena
+        } else if (kindOf(t) !== 'loop') {   // bajo, sinte y teclas: banco afinado (una celda por nota, como TonoPad) y clips con sus notas
+          const used = new Map(), durs = new Map();
+          use.forEach(s => { const c = clipOf(s, t); if (c && c.notes) for (const n of c.notes) { used.set(n.p, (used.get(n.p) || 0) + 1); if (!durs.has(n.p)) durs.set(n.p, []); durs.get(n.p).push(n.d * spb()); } });
+          if (!used.size) { tracks.push(tr0); continue; }
+          let cells = [...used.keys()];
+          if (cells.length > 16) cells = [...used.entries()].sort((a, b) => b[1] - a[1]).slice(0, 16).map(x => x[0]);
+          cells.sort((a, b) => a - b);
+          // pads libres: se completan con las notas siguientes de la escala (para tocar y componer más en el Move)
+          const sc = DH.SCALES[S.scale].st, inScale = p => sc.includes(((p - S.root) % 12 + 12) % 12);
+          for (let p = cells[cells.length - 1] + 1; cells.length < 16 && p < 109; p++) if (inScale(p)) cells.push(p);
+          const pos = new Map(cells.map((p, i) => [p, i]));
+          const cellOf = p => { if (pos.has(p)) return pos.get(p); let best = null, bd = 99; for (const q of cells) { const d = Math.abs(q - p), same = (q - p) % 12 === 0; const sc2 = same ? d / 100 : d; if (sc2 < bd) { bd = sc2; best = q; } } if (best != null) folded++; return pos.get(best); };
+          // una sola grabación con todas las notas separadas; luego se corta cada una
+          // monofónicas (bajo, leads): cada pad dura lo que su nota más larga y la siguiente nota lo corta (grupo de choke);
+          // polifónicas (acordes, pads): la duración típica de la nota, sin choke
+          const mono1 = DH.SYNTH_PRESETS[(S.tracks[t].snd || {}).preset || 0] || {}, isMono = kindOf(t) === 'bass' || !!mono1.mono, choke = isMono ? 1 + t : null;
+          const sp = spb(), med = a => { const x = a.slice().sort((p, q) => p - q); return x[x.length >> 1]; };
+          const lens = cells.map(p => Math.max(0.25, Math.min(isMono ? 3 : 4, durs.has(p) ? (isMono ? Math.max(...durs.get(p)) : med(durs.get(p))) : 1)));
+          const tail = kindOf(t) === 'bass' ? 0.35 : 1.6, slot = Math.max(...lens) + tail + 0.15, nl = cells.map((p, i) => ({ t: i * slot / sp, d: lens[i] / sp, p, v: 0.85 }));
+          const total = cells.length * slot / sp, [L, R2] = await render({ parts: [], beats: total }, { only: t, noVol: true, noSends: true, exact: true, noNorm: true, sr: 48000, notes: nl });
+          const m = mono(L, R2);
+          for (let i = 0; i < cells.length; i++) {
+            const a = Math.round(i * slot * 48000), n = Math.min(m.length - a, Math.round((lens[i] + tail) * 48000)), x = m.slice(a, a + n), f = Math.min(n >> 1, 480); for (let j = 0; j < f; j++) x[n - 1 - j] *= j / f;
+            const uri = await addWav(tag + '_p' + (t + 1) + '_' + String(i + 1).padStart(2, '0') + '_' + DH.noteName(cells[i]).replace(/#/g, 's').replace(/[^A-Za-z0-9]+/g, '') + '.wav', x, 48000);
+            cellAt(i, uri, {}, choke); const vc = rack.chains[i].devices[0].parameters; if (vc.Volume && typeof vc.Volume === 'object') vc.Volume.value = 0; else vc.Volume = 0;
+          }
+          use.forEach((s, k) => { const c = clipOf(s, t); if (!c) return; const L2 = clipBeats(c), notes = [];
+            for (const n of c.notes || []) { if (n.t >= L2) continue; notes.push({ noteNumber: 36 + cellOf(n.p), startTime: n.t, duration: Math.max(0.05, Math.min(n.d, L2 - n.t)), velocity: Math.max(1, Math.min(127, Math.round(n.v * 127))), offVelocity: 0 }); }
+            clipAt(k, L2, notes); });
+          rack.name = R.name + ' ' + DH.NOTA[S.root];
+        } else {   // loop: el audio de cada escena en una celda; el clip la dispara al empezar
           for (let k = 0; k < use.length; k++) {
             const s = use[k]; if (!clipOf(s, t)) continue; const beats = sceneBeats(s);
             const [L, R2] = await render({ parts: [{ s, start: 0, len: beats }], beats }, { only: t, noVol: true, exact: true, noNorm: true, sr: 48000 });
@@ -3989,7 +4022,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
       set.tracks = tracks; MV.fix(set);
       const all = [...files, { name: 'Song.abl', data: enc.encode(MV.json(set)) }, { name: 'BundleInfo.json', data: enc.encode(JSON.stringify({ originalSampleUris: uris }, null, 2)) }];
       dl(DH.zip.make(all), name + '.ablbundle');
-      toast('Set de Move listo: ' + name + '.ablbundle' + (scenes.length > maxSc ? ' (solo las ' + maxSc + ' primeras escenas)' : '') + (dropped ? ' · ' + dropped + ' golpes sin celda' : ''));
+      toast('Set de Move listo: ' + name + '.ablbundle' + (scenes.length > maxSc ? ' (solo las ' + maxSc + ' primeras escenas)' : '') + (dropped ? ' · ' + dropped + ' golpes sin celda' : '') + (folded ? ' · ' + folded + ' notas a otra octava (más de 16 notas en una pista)' : ''));
       step('Move: ' + use.length + ' escenas, ' + files.length + ' muestras');
     });
   }
