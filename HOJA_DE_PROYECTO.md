@@ -40,6 +40,16 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
 - `dh-loop.js` (26.12.72): **loops**. Edición (recortar, normalizar, fundidos, invertir), warp con WSOLA (mantiene el tono) o
   re-pitch, primer golpe, tempo por autocorrelación, compases probables (admite doble/mitad de tempo), cromagrama (FFT),
   tonalidad (Krumhansl) con la escala de DarkHead, acorde de cada compás y afinador YIN.
+- **4 pistas** (26.12.73, como el Move): la 1 es siempre la batería; las otras 3 llevan el instrumento que se elija (bajo, sinte,
+  teclas o loop) y se pueden repetir. Cada pista guarda `inst`, su sonido (`snd`: preset de BassHead con sus valores, o preset y
+  mandos del sinte) y sus efectos; los clips van en `scene.clips.t0…t3`; un motor por pista (`ENG[t]`: Drums, BassHead propio,
+  DH.Synth propio o nada para el loop). El generador recibe la lista de instrumentos (`o.tracks`); una pista repetida usa otra
+  semilla. Las mezclas por estilo se aplican por instrumento (`DH.MIX_KIND`; la repetida, 1,5 dB más baja y abierta al lado contrario).
+- `dh-move.js` (26.12.73): **exportar a Ableton Move** (`.ablbundle`). Plantilla, tipos numéricos y reglas copiados de CrazyHead
+  1.9.4 (validados en un Move real). Pista 1: Drum Rack con las muestras de Bedroom Drummer (cerca + sala, fuerza 0,85) de las notas
+  que se usan (máx. 16, por frecuencia; afinación, panorama y volumen de cada pieza; hats en grupo de choke) y los clips con sus
+  notas (editables en el Move). Pistas 2–4: el audio de la pista en cada escena (con sus efectos y envíos, sin máster ni fader) en
+  una celda; el clip la dispara al empezar. Una escena del Move por escena con clips (máx. 8). Volumen y panorama de pista (±50).
 - `darkhead.js`: estado, transporte (reloj en un **Worker** cada 25 ms; anticipación 0,16 s, 0,3 s en el móvil; si el reloj llega
   tarde, lo atrasado se salta en vez de sonar de golpe, y los loops arrancan con su desfase; todo se prepara ANTES de sonar y durante
   la reproducción no se descodifica nada; los cambios de escena/clip entran al compás siguiente; modo canción
@@ -56,6 +66,7 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   repositorio privado sampledhead-recursos) y `node tools/grooves.js`. La calidad «Completa» sigue necesitando los zips FLAC.
 - `basshead/` (copia de `SH-apps/basshead/basshead.js` + `basshead-bajos.js`) y `sh-core.js` (copia; `SH-apps/sh-core/sync.js`
   ya incluye `darkhead`): así la app funciona sola en escritorio y Android, sin la web.
+- `dh-move.js` va también en la versión de un archivo.
 - `darkhead-standalone.html`: todo en un archivo menos la batería (el código del máster va como texto `#masterdsp` y se carga
   como blob o, desde el disco, como `data:`) (`python3 tools/build_standalone.py`; la cambia también
   `scripts/version.py`). No entra en las apps de escritorio/Android (`exclude`).
@@ -115,7 +126,20 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
     tonalidad y acordes bien con la región exacta, warp de 120 a 100 BPM exacto (9,6 s) y con el tono intacto (110 → 110,02 Hz),
     los generadores siguen los acordes; exportar la escena a −1 dB; proyecto antiguo convertido y sonando.
 
+- **26.12.73 (18-12-2026): 4 pistas con instrumento a elegir y exportar a Ableton Move** (petición del usuario: «Vamos a limitarlo
+  a 4 pistas, para añadir la exportación a Ableton move. En cada pista podremos seleccionar que instrumento es, salvo la batería,
+  pudiendo tener pistas repetidas»). Se elige tocando el nombre de la pista en Escenas o en Sonidos (pistas 2–4). Pasar de notas
+  a loop o al revés quita los clips de esa pista (se pregunta). Proyectos anteriores: batería, bajo, sinte y la 4.ª es el loop si
+  había loops (los clips de teclas se quitan y se avisa) o las teclas si no. Menú ☰ › Exportar › «Set de Ableton Move».
+  Probado en Chrome sin pantalla: dos pistas de sinte con partes distintas, pista de loop sonando, set de Move de 28 archivos
+  (13 celdas de batería, audio por escena en las otras pistas, `isPlaying`, ninguna nota del mismo tono que se toque, rutas de
+  BundleInfo presentes, orden Samples → Song.abl → BundleInfo.json), proyectos antiguos convertidos, móvil simulado sin notas
+  perdidas, 360 y 1280 px sin desbordes. **Sin abrir en un Move real.**
+
 ## Límites conocidos y pendiente
+- Move: bajo, sinte, teclas y loop van como audio de cada escena (no se pueden editar sus notas en el Move) y en mono. Para que
+  vayan como instrumentos del Move (Drift, Wavetable…) hace falta un set del Move con una pista de sinte para copiar su formato.
+  Como mucho 8 escenas y 16 piezas de batería distintas.
 - 26.12.72 sin oír en un móvil real ni con el Pocket Master: el arreglo del audio está medido en un móvil simulado. Si sigue
   fallando, mandar el informe .txt (anota las notas perdidas, la latencia y el modo del máster).
 - Detección de acordes: aproximada (tríadas mayores y menores); necesita la región bien ajustada a los compases. El tempo de un

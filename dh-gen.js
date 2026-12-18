@@ -203,10 +203,14 @@
         const bars = sec === 'Intro' || sec === 'Final' ? 2 : 4;
         const prog = /Estribillo/.test(sec) ? progB : sec === 'Puente' ? progBr : progMain;
         const c = {}, base = Object.assign({}, o, { sec, bars, prog, seed: (o.seed || 1) + Math.floor(R() * 1000) });
-        for (const tr of ['drums', 'bass', 'synth', 'keys']) {
-          if (sec === 'Intro' && tr === 'synth') { c[tr] = null; continue; }
-          const g = DH.gen.clip(tr, base); c[tr] = g.notes.length ? { notes: g.notes, bars, src: g.src } : null;
-        }
+        // pistas: lista de instrumentos (la clave del clip es la posición: t0, t1…); una pista repetida lleva otra semilla
+        const kinds = o.tracks || ['drums', 'bass', 'synth', 'keys'], seen = {};
+        kinds.forEach((tr, i) => {
+          const key = o.tracks ? 't' + i : tr, rep = seen[tr] = (seen[tr] || 0) + 1;
+          if (tr === 'loop') return;
+          if (sec === 'Intro' && tr === 'synth' && rep === 1) { c[key] = null; return; }
+          const g = DH.gen.clip(tr, rep > 1 ? Object.assign({}, base, { seed: base.seed + rep * 7919 }) : base); c[key] = g.notes.length ? { notes: g.notes, bars, src: g.src } : null;
+        });
         scenes.push({ name: sec, clips: c });
       }
       return scenes;

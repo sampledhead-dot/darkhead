@@ -87,6 +87,7 @@
     'Noise rock': MX([[-5, 0, 'Noise rock · Aplastada'], [-5, 0, 'Noise rock · Fuzz'], [-9, -0.4, 'Noise · Ruido sucio'], [-12, 0.4, 'Seco'], [-6.5, 0.35, 'Noise rock · Muro']], { div: 0.75, fb: 0.4, tone: 2500, rev: 'sala', size: 1 }, 'Noise rock · Pesado y abrasivo'),
     'Dub punk': MX([[-6, 0, 'Dub · Caja con eco'], [-4.5, 0, 'Dub · Profundo'], [-9, -0.3, 'Punk · Órgano de garaje'], [-10, 0.3, 'Cold wave · Casete'], [-8, 0.3, 'Gótico · Delay largo']], { div: 0.75, fb: 0.5, tone: 2200, rev: 'placa', size: 1.1 }, 'Punk · Garaje lo-fi')
   };
+  DH.MIX_KIND = { drums: 0, bass: 1, synth: 2, keys: 3, loop: 4 };   // posición de cada instrumento en tracks de DH.MIXPRESETS
   DH.STYLE_MIX = { mcr: 'Post-punk · Martin Hannett', cure: 'The Cure · Pornography', goth: 'Gótico · Sisters of Mercy', bauhaus: 'Dub gótico · Bauhaus', cold: 'Cold wave', molchat: 'Darkwave ruso', club: 'Darkwave club', ebm: 'EBM', siniestro: 'Siniestro 82 / Movida', death: 'Deathrock', punk: 'Punk', noise: 'Noise rock', sumo: 'Dub punk' };
 
   /* ---------------- presets de máster: los de SampledHead Editor (Ozone 9 + estilos) ---------------- */
@@ -141,6 +142,9 @@
       this.vol.gain.setTargetAtTime(on ? dB(tr.vol) : 0, t, 0.015);
       if (this.pan.pan) this.pan.pan.setTargetAtTime(tr.pan || 0, t, 0.02);
       this.sd.gain.setTargetAtTime(fx.dly || 0, t, 0.02); this.sr.gain.setTargetAtTime(fx.rev || 0, t, 0.02);
+    }
+    setKind(id) {   // la pista cambia de instrumento: frecuencias de su EQ
+      this.id = id; const f = DH.EQF[id] || DH.EQF.synth; this.lo.frequency.value = f[0]; this.mid.frequency.value = f[1]; this.hi.frequency.value = f[2];
     }
     meter(on) {   // medidor (solo mientras se ve el mezclador)
       if (on && !this.an) { this.an = this.ctx.createAnalyser(); this.an.fftSize = 512; this.an.smoothingTimeConstant = 0; this.gate.connect(this.an); this.buf = new Float32Array(512); }
