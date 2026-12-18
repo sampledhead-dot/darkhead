@@ -28,7 +28,21 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   darkwave club) y el papel de sinte y teclas; canción por secciones (Intro, Verso, Estribillo, Verso 2, Puente, Estribillo 2,
   Final); **grooves del paquete**: los 496 MIDIs de Bedroom Drummer (solo 4/4 y por partes; se elige una canción y se usan sus
   partes, y su tempo).
-- `darkhead.js`: estado, transporte (lookahead de 160 ms; los cambios de escena/clip entran al compás siguiente; modo canción
+- `dh-mix.js` (26.12.72): **mezclador**. Canal por pista (corte de graves, EQ de 3 bandas con frecuencia de medios, compresor,
+  saturación, chorus/flanger/ensemble, volumen, panorama, envíos a delay y reverb); los módulos apagados no se conectan (no gastan
+  CPU). Bus de delay ping-pong y bus de reverb por tipos (`DH.REVERBS`: sala, placa, hall, gated de los 80, catedral; en el móvil
+  como mucho 1,8 s). Máster con la cadena de **SampledHead Editor** (`master-dsp.js`, `MasterDSP` copiado tal cual, procesador
+  «master-fx» en un AudioWorklet): en directo «completo», «ligero» (sin dinámica multibanda ni exciter; por defecto en el móvil) o
+  «apagado»; al exportar, siempre completo; detrás, un recorte suave de seguridad. Presets: `DH.FXPRESETS` por instrumento (11 de
+  batería, 10 de bajo, 12 de sinte/teclas, 9 de loop), `DH.MIXPRESETS` (13 mezclas completas, una por estilo, `DH.STYLE_MIX`).
+- `dh-master-presets.js`: 190 presets de máster (3 propios + 21 de estilo + 58 de géneros + 108 generales, de los 391 de Ozone 9
+  convertidos en SampledHead Editor). Generado: no editar a mano.
+- `dh-loop.js` (26.12.72): **loops**. Edición (recortar, normalizar, fundidos, invertir), warp con WSOLA (mantiene el tono) o
+  re-pitch, primer golpe, tempo por autocorrelación, compases probables (admite doble/mitad de tempo), cromagrama (FFT),
+  tonalidad (Krumhansl) con la escala de DarkHead, acorde de cada compás y afinador YIN.
+- `darkhead.js`: estado, transporte (reloj en un **Worker** cada 25 ms; anticipación 0,16 s, 0,3 s en el móvil; si el reloj llega
+  tarde, lo atrasado se salta en vez de sonar de golpe, y los loops arrancan con su desfase; todo se prepara ANTES de sonar y durante
+  la reproducción no se descodifica nada; los cambios de escena/clip entran al compás siguiente; modo canción
   con vueltas por escena), vistas, pads (teclado y MIDI), editor (canvas con pellizco y Ctrl+rueda), mezcla (volumen, pan, M/S,
   delay, reverb, drive, chorus, presets de efecto por pista; máster con compresor, casete y limitador), sonidos, grabación de
   loops (AudioWorklet, compensación de latencia), proyectos (IndexedDB `darkhead` sin versión fija: `projects`, `packs`),
@@ -42,7 +56,8 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   repositorio privado sampledhead-recursos) y `node tools/grooves.js`. La calidad «Completa» sigue necesitando los zips FLAC.
 - `basshead/` (copia de `SH-apps/basshead/basshead.js` + `basshead-bajos.js`) y `sh-core.js` (copia; `SH-apps/sh-core/sync.js`
   ya incluye `darkhead`): así la app funciona sola en escritorio y Android, sin la web.
-- `darkhead-standalone.html`: todo en un archivo menos la batería (`python3 tools/build_standalone.py`; la cambia también
+- `darkhead-standalone.html`: todo en un archivo menos la batería (el código del máster va como texto `#masterdsp` y se carga
+  como blob o, desde el disco, como `data:`) (`python3 tools/build_standalone.py`; la cambia también
   `scripts/version.py`). No entra en las apps de escritorio/Android (`exclude`).
 - Iconos: `icon-*.png` (generador común `android/scripts/iconos-logo-gen.py`, entrada `darkhead`) y `../icons/darkhead.png`.
 
@@ -55,6 +70,11 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   va directo al plugin en Ableton (requisito del usuario: cambiar la batería por el VST en Live conservando lo hecho).
 - Informe de error .txt automático y botón visible (sh-core `SH.report`). Probar en Chrome sin pantalla a 360, 412 y escritorio.
 - Regla común de móvil: pestañas grandes abajo, botones ≥ 44 px, textos ≥ 12 px, pellizco en el editor, sin desplazamiento horizontal.
+- **Estética de SampledHead App** (petición del usuario, 18-12-2026): colores y tipos de letra de la app (Barlow / Barlow Condensed,
+  fondo `#101216`), secciones plegables con título en versalitas y color por apartado, faders verticales como su Mixer, pads como
+  los suyos, poco texto, desplegables en vez de explicaciones. Cada pestaña tiene su color.
+- **Audio en el móvil**: nada de descodificar ni redibujar todo en cada fotograma mientras suena; límite de voces (batería 24 en
+  el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
 - **26.12.70 (17-12-2026): primera versión de pruebas** (petición del usuario: «una primera versión de la app en la plataforma para
@@ -74,9 +94,35 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   útiles), canción «The Cure oscuro» con grooves de una sola canción del paquete, kit entero preparado (720 muestras en ~10 s),
   la escena suena y se exporta (batería: pico −7,9 dB), sin errores ni desplazamiento horizontal.
 
+- **26.12.72 (18-12-2026): sonido estable, estética de SampledHead App, mezclador, máster y loops** (petición del usuario: «falla
+  mucho el sonido y el tempo… cambios de tempo repentinos, aceleraciones… se pone más lento y crashea el audio»; «inspirarnos más en
+  sampled Head app… menos texto y menos desplazamiento y más desplegables»; grabar/cargar audio, editarlo, afinador y detector de
+  notas, acordes y escalas para los generadores, región y warp, varios loops y elegir cuál suena en cada escena; mezclador como el de
+  SampledHead App con desplegables de efectos y presets por instrumento; presets de máster y de mezcla con los de iZotope y lo que
+  sabemos de post-punk, noise rock, dark wave, punk y gótico).
+  - Audio: reloj en un Worker, notas atrasadas descartadas (antes salían de golpe: las «aceleraciones»), preparar antes de tocar,
+    límites de voces, «parar» corta de verdad los pads del sinte, reverb por tipos y corta en el móvil, máster ligero en directo,
+    latencia estable en el móvil (Sonidos › Audio del dispositivo), módulos apagados sin conectar, pantalla a menos fotogramas.
+  - Pantallas nuevas: Pads (pistas en pestañas de color, octava, ● Notas), Mezcla (faders con medidores, mezcla completa, efectos
+    por instrumento, delay y reverb, máster con medidor de pico, LUFS y reducción), Loops (lista, forma de onda con región y
+    rejilla de compases, pellizco, recortar/normalizar/fundidos/invertir/deshacer, compases, warp/re-pitch/sin ajustar, volumen,
+    «Suena en» por escena, afinador, análisis y aplicar a los generadores), Generar con interruptores (grooves, sonidos y mezcla,
+    acordes del loop) y estilo nuevo «Noise rock»; escalas Mayor y Mixolidio.
+  - Proyectos de 26.12.70/71: se convierten solos (efectos por pista, envíos, máster y loops a la biblioteca).
+  - Probado en Chrome sin pantalla (360×800, 412×915, 1280×860, archivo único desde el disco): sin errores ni desplazamiento
+    horizontal; canción «The Cure oscuro» con su mezcla y máster (worklet cargado, −9,7 LUFS, pico −4 dB); móvil simulado (Android,
+    CPU 6 veces más lenta) tocando 17 s y cambiando de pantalla: **0 notas perdidas**, máster ligero; loop sintético Lam-Fa-Do-Sol:
+    tonalidad y acordes bien con la región exacta, warp de 120 a 100 BPM exacto (9,6 s) y con el tono intacto (110 → 110,02 Hz),
+    los generadores siguen los acordes; exportar la escena a −1 dB; proyecto antiguo convertido y sonando.
+
 ## Límites conocidos y pendiente
+- 26.12.72 sin oír en un móvil real ni con el Pocket Master: el arreglo del audio está medido en un móvil simulado. Si sigue
+  fallando, mandar el informe .txt (anota las notas perdidas, la latencia y el modo del máster).
+- Detección de acordes: aproximada (tríadas mayores y menores); necesita la región bien ajustada a los compases. El tempo de un
+  audio importado puede salir mal con acordes largos: se toma el archivo entero desde el primer golpe y se ajusta a mano.
+- Un loop importado no se corta solo por transitorios (no hay «chop» a pads todavía).
 - Las apps de Windows, Mac y Android salen de la compilación de GitHub de SH-apps: sin probar todavía en un ordenador o móvil reales.
-- La primera vez que se toca cada escena, las muestras se descargan y descodifican (en la web puede tardar unos segundos).
+- Antes de sonar se preparan las muestras de la canción (en la web y en el móvil puede tardar unos segundos la primera vez).
 - Sin probar con oídos, en un móvil real, con el Pocket Master real ni con todos los zips de Bedroom Drummer a la vez (unos 430 MB
   en el dispositivo; en móvil, mejor cargar solo los kits que se usen).
 - Notas 81 y 82 de los MIDIs de Bedroom Drummer: suenan como ride (83) y campana (86) hasta confirmarlas de oído.

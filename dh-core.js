@@ -297,7 +297,7 @@
       const v = vel * 127; let L = s.find(l => v >= l.vlo && v <= l.vhi);
       if (!L) L = s.reduce((a, b) => Math.abs((b.vlo + b.vhi) / 2 - v) < Math.abs((a.vlo + a.vhi) / 2 - v) ? b : a);
       const k = mapName + note; this.rrc[k] = ((this.rrc[k] || 0) + 1) % L.rrs.length; const r = L.rrs[this.rrc[k]];
-      const b = this.cache.get(r.zip + '/' + r.file); if (!b) this.decode(r).catch(() => {}); return b || null;
+      const b = this.cache.get(r.zip + '/' + r.file); if (!b && !this.noDecode) this.decode(r).catch(() => {}); return b || null;
     }
     // toca una nota a la hora t; dest opcional (para exportar)
     hit(note, vel, t, ctxOut) {
@@ -305,8 +305,8 @@
       const ps = this.piece[pi]; if (ps.mute) return;
       const ctx = this.ctx, chan = this.chan[pi];
       // choke de los hats: un hat corta al anterior
-      if (pi === 8 || pi === 9) { for (const c of this.choke) try { c.g.gain.setTargetAtTime(0, t, 0.012); c.s.stop(t + 0.1); } catch (e) {} this.choke = []; }
-      if ((n === 75 || n === 80 || n === 87) && this.lastCym) { try { this.lastCym.g.gain.setTargetAtTime(0, t, 0.02); } catch (e) {} }
+      if (pi === 8 || pi === 9) { for (const c of this.choke) try { c.g.gain.setTargetAtTime(0, t, 0.012); c.s.stop(t + 0.1); c.end = t + 0.1; } catch (e) {} this.choke = []; }
+      if ((n === 75 || n === 80 || n === 87) && this.lastCym) { try { this.lastCym.g.gain.setTargetAtTime(0, t, 0.02); this.lastCym.s.stop(t + 0.2); this.lastCym.end = t + 0.2; } catch (e) {} }
       const rate = Math.pow(2, ps.pitch / 12), list = [];
       if (this.src === 'bd' && this.hasPack()) {
         const m = this.mapsFor(DH.PIECES[pi].id), bc = this.bufFor(m.close, n, vel);
@@ -316,12 +316,16 @@
       } else if (this.synth[n]) list.push([this.synth[n], 0.2 + 0.8 * vel]);
       for (const [b, gv] of list) {
         const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = rate;
-        const g = ctx.createGain(); g.gain.value = gv * (this.src === 'bd' ? 1 : 1); s.connect(g); g.connect(ctxOut ? ctxOut[pi] : chan.g);
-        s.start(Math.max(t, ctx.currentTime)); const o = { s, g };
+        const g = ctx.createGain(); g.gain.value = gv; s.connect(g); g.connect(ctxOut ? ctxOut[pi] : chan.g);
+        const at = Math.max(t, ctx.currentTime); s.start(at); const o = { s, g, at, end: at + b.duration / rate };
         if (pi === 8 || pi === 9) this.choke.push(o);
         if (pi === 6 || pi === 7 || pi === 10) this.lastCym = o;
+        // límite de voces (en el móvil, demasiadas muestras a la vez saturan el hilo de audio): se apaga la más antigua
+        const A = this.active || (this.active = []); for (let i = A.length - 1; i >= 0; i--) if (A[i].end < at) A.splice(i, 1);
+        A.push(o); while (A.length > (this.maxVoices || 40)) { const v = A.shift(); try { v.g.gain.setTargetAtTime(0, at, 0.015); v.s.stop(at + 0.08); } catch (e) {} }
       }
     }
+    stopAll(t) { t = t || this.ctx.currentTime; for (const v of this.active || []) { try { v.g.gain.setTargetAtTime(0, t, 0.02); v.s.stop(t + 0.12); } catch (e) {} } this.active = []; this.choke = []; }
     async index(zipBlobs, onProg) { const bd = await DH.indexPack(zipBlobs, onProg); this.bd = bd; this.cache.clear(); return bd; }
   }
   // índice del paquete a partir de los zips guardados (no necesita audio)
@@ -404,17 +408,29 @@
       o.set(0.375, 0.35); return o;
     },
     reverb(ctx) {
-      const inp = ctx.createGain(), cv = ctx.createConvolver(), out = ctx.createGain(), pre = ctx.createDelay(0.2);
-      inp.connect(pre); pre.connect(cv); cv.connect(out); pre.delayTime.value = 0.02;
-      const o = { input: inp, output: out };
-      o.set = (secs, damp) => {
-        const sr = ctx.sampleRate, n = Math.floor(sr * secs), b = ctx.createBuffer(2, n, sr), R = DH.rng(99);
-        for (let c = 0; c < 2; c++) { const x = b.getChannelData(c); let lp = 0; const a = Math.exp(-2 * Math.PI * (damp || 5000) / sr);
-          for (let i = 0; i < n; i++) { const t = i / n; lp = a * lp + (1 - a) * (R() * 2 - 1); x[i] = lp * Math.pow(1 - t, 2.2) * (i < sr * 0.004 ? i / (sr * 0.004) : 1); } }
-        cv.buffer = b;
+      const inp = ctx.createGain(), cv = ctx.createConvolver(), out = ctx.createGain(), pre = ctx.createDelay(0.2), hp = ctx.createBiquadFilter();
+      hp.type = 'highpass'; hp.frequency.value = 180; inp.connect(hp); hp.connect(pre); pre.connect(cv); cv.connect(out); pre.delayTime.value = 0.02;
+      const o = { input: inp, output: out, key: '' };
+      // tipos: sala, placa, hall, gated (caja de los 80, Hannett), catedral. size multiplica la duración; maxLen la limita (móvil)
+      o.set = (type, size, maxLen) => {
+        const T = DH.REVERBS[type] || DH.REVERBS.sala, len = Math.max(0.25, Math.min(maxLen || 6, T.len * (size || 1))), key = type + '|' + len.toFixed(2);
+        if (key === o.key) return; o.key = key; pre.delayTime.value = T.pre;
+        const sr = ctx.sampleRate, n = Math.floor(sr * len), b = ctx.createBuffer(2, n, sr), R = DH.rng(99);
+        for (let c = 0; c < 2; c++) { const x = b.getChannelData(c); let lp = 0; const a = Math.exp(-2 * Math.PI * T.damp / sr);
+          for (let i = 0; i < n; i++) { const t = i / n; lp = a * lp + (1 - a) * (R() * 2 - 1);
+            const env = T.gated ? (t < 0.78 ? 1 - t * 0.35 : Math.max(0, 1 - (t - 0.78) / 0.22) * 0.7) : Math.pow(1 - t, T.shape);
+            x[i] = (T.dense ? lp * 0.6 + (R() * 2 - 1) * 0.4 * (1 - t) : lp) * env * (i < sr * 0.003 ? i / (sr * 0.003) : 1); } }
+        cv.buffer = b; out.gain.value = T.gain || 1;
       };
-      o.set(2.6); return o;
+      o.set('sala', 1); return o;
     }
+  };
+  DH.REVERBS = {
+    sala: { name: 'Sala', len: 1.0, damp: 6500, pre: 0.008, shape: 3 },
+    placa: { name: 'Placa', len: 1.8, damp: 9500, pre: 0.004, shape: 1.7, dense: true, gain: 0.8 },
+    hall: { name: 'Hall', len: 2.8, damp: 4500, pre: 0.03, shape: 2.2 },
+    gated: { name: 'Gated (caja de los 80)', len: 0.5, damp: 8000, pre: 0.002, gated: true, gain: 0.9 },
+    catedral: { name: 'Catedral', len: 4.6, damp: 3200, pre: 0.045, shape: 1.8, gain: 0.85 }
   };
 
   /* ======================= sinte polifónico ======================= */
@@ -440,7 +456,7 @@
   function noiseBuf(ctx) { if (NOISE && NOISE.sampleRate === ctx.sampleRate && NOISE._ctx === ctx) return NOISE; const n = ctx.sampleRate * 2, b = ctx.createBuffer(1, n, ctx.sampleRate), x = b.getChannelData(0), R = DH.rng(7); for (let i = 0; i < n; i++) x[i] = R() * 2 - 1; b._ctx = ctx; NOISE = b; return b; }
   const ORGW = new WeakMap();
   class Synth {
-    constructor(ctx, out) { this.ctx = ctx; this.out = out; this.voices = new Map(); this.p = DH.SYNTH_PRESETS[0]; this.cut = 1; this.atk = 1; this.rel = 1; this.monoV = null; }
+    constructor(ctx, out) { this.ctx = ctx; this.out = out; this.live = []; this.p = DH.SYNTH_PRESETS[0]; this.cut = 1; this.atk = 1; this.rel = 1; this.monoV = null; this.maxVoices = 16; }
     setPreset(k) { this.p = DH.SYNTH_PRESETS[k] || DH.SYNTH_PRESETS[0]; }
     noteOn(note, vel, t, dur, dest) {
       const ctx = this.ctx, P = this.p, f0 = DH.mtof(note + 12 * (P.oct || 0)); t = Math.max(t, ctx.currentTime);
@@ -470,17 +486,25 @@
       amp.gain.setValueAtTime(0, t); amp.gain.linearRampToValueAtTime(1, t + ae[0] + 0.002); amp.gain.setTargetAtTime(ae[2], t + ae[0] + 0.002, ae[1] / 3 + 0.001);
       if (fromF && P.glide) oscs.forEach(o => { if (o.noise) return; const tf = f0 * o.m; o.o.frequency.setValueAtTime(fromF * o.m, t); o.o.frequency.setTargetAtTime(tf, t, P.glide); });
       oscs.forEach(o => { try { o.o.start(t); } catch (e) {} });
-      const v = { oscs, amp, flt, ae, end: t + dur, note };
+      const v = { oscs, amp, flt, ae, end: t + dur, note, stopAt: t + dur + ae[3] * 1.6 + 0.05 };
       if (dur < 29) this.release(v, t + dur);   // las notas «sostenidas» (pads) las suelta quien las tocó
       if (P.mono && !dest) this.monoV = v;
+      if (!dest) {   // límite de voces: la más antigua se apaga rápido (pads largos que se solapan)
+        const L = this.live; for (let i = L.length - 1; i >= 0; i--) if (L[i].stopAt < t) L.splice(i, 1);
+        L.push(v); while (L.length > this.maxVoices) { const o = L.shift(); try { o.amp.gain.cancelScheduledValues(t); o.amp.gain.setTargetAtTime(0, t, 0.02); o.oscs.forEach(x => { try { x.o.stop(t + 0.12); } catch (e) {} }); } catch (e) {} }
+      }
       return v;
     }
     release(v, t) {
       v.end = t; const r = v.ae[3];
       try { v.amp.gain.cancelScheduledValues(t); v.amp.gain.setTargetAtTime(0, t, r / 4 + 0.003); } catch (e) {}
-      v.oscs.forEach(o => { try { o.o.stop(t + r * 1.6 + 0.05); } catch (e) {} });
+      v.stopAt = t + r * 1.6 + 0.05; v.oscs.forEach(o => { try { o.o.stop(v.stopAt); } catch (e) {} });
     }
-    allOff() { this.monoV = null; }
+    allOff(t) {   // parar: suelta todo enseguida
+      t = t || this.ctx.currentTime; this.monoV = null;
+      for (const v of this.live) { if (v.stopAt < t) continue; try { v.amp.gain.cancelScheduledValues(t); v.amp.gain.setTargetAtTime(0, t, 0.03); v.oscs.forEach(o => { try { o.o.stop(t + 0.2); } catch (e) {} }); } catch (e) {} }
+      this.live = [];
+    }
   }
   DH.Synth = Synth;
 })(typeof window !== 'undefined' ? window : globalThis);

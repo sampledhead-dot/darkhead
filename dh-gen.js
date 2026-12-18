@@ -10,7 +10,9 @@
     { name: 'Frigio', st: [0, 1, 3, 5, 7, 8, 10] },
     { name: 'Dórico', st: [0, 2, 3, 5, 7, 9, 10] },
     { name: 'Menor armónica', st: [0, 2, 3, 5, 7, 8, 11] },
-    { name: 'Pentatónica menor', st: [0, 3, 5, 7, 10], harm: 0 }
+    { name: 'Pentatónica menor', st: [0, 3, 5, 7, 10], harm: 0 },
+    { name: 'Mayor', st: [0, 2, 4, 5, 7, 9, 11] },
+    { name: 'Mixolidio', st: [0, 2, 4, 5, 7, 9, 10] }
   ];
   DH.PROGS = [
     { name: 'i – VI – VII', d: [0, 5, 6, 6] }, { name: 'i – iv', d: [0, 0, 3, 3] }, { name: 'i – bII (frigio)', d: [0, 0, 1, 1] },
@@ -44,6 +46,7 @@
     { id: 'siniestro', name: 'Siniestro 82 / Movida', ref: 'Parálisis Permanente, Gabinete Caligari, Alaska y los Pegamoides', bpm: 150, scale: 0, progs: [3, 0, 6], drum: 'siniestro', bass: 'siniestro', bassPreset: 'Post punk corcheas', synth: ['lead', 'Lead Odyssey'], keys: ['organo', 'Órgano Frío'] },
     { id: 'death', name: 'Deathrock', ref: 'Christian Death, 45 Grave, Kælan Mikla', bpm: 150, scale: 1, progs: [2, 4], drum: 'deathrock', bass: 'deathrock', bassPreset: 'Post punk fuzz', synth: ['ruido', 'Ruido Industrial'], keys: ['cuerdas', 'Cuerdas Omni'] },
     { id: 'punk', name: 'Punk', ref: 'Ramones, Sex Pistols, Eskorbuto', bpm: 176, scale: 4, progs: [7, 1], drum: 'punk', bass: 'punk', bassPreset: 'Post punk corcheas', synth: null, keys: null },
+    { id: 'noise', name: 'Noise rock', ref: 'Sonic Youth, Big Black, The Jesus Lizard, Swans', bpm: 138, scale: 1, progs: [2, 4, 1], drum: 'motorik', bass: 'punk', bassPreset: 'Post punk fuzz', synth: ['ruido', 'Ruido Industrial'], keys: null },
     { id: 'sumo', name: 'Dub punk', ref: 'Sumo, The Clash, The Ruts', bpm: 84, scale: 2, progs: [8, 1], drum: 'onedrop', bass: 'onedrop', bassPreset: 'Dub profundo', synth: ['organo', 'Órgano Frío'], keys: ['piano', 'Piano Casete'] }
   ];
   DH.SECTIONS = ['Intro', 'Verso', 'Estribillo', 'Verso 2', 'Puente', 'Estribillo 2', 'Final'];
@@ -54,6 +57,9 @@
     const S = DH.SCALES[sc], st = S.st.length === 7 ? S.st : DH.SCALES[0].st;
     const at = k => st[k % 7] + 12 * Math.floor(k / 7);
     return { root: root + at(deg), tri: [at(deg), at(deg + 2), at(deg + 4), at(deg + 6)].map(x => root + x) };
+  }
+  function chordFrom(c) {   // {r: clase de nota 0–11, m: menor} → la misma forma que chordOf
+    const iv = c.m ? [0, 3, 7, 10] : [0, 4, 7, 11]; return { root: c.r, tri: iv.map(x => c.r + x) };
   }
   const inRange = (n, lo, hi) => { while (n < lo) n += 12; while (n > hi) n -= 12; return n; };
   function scaleNotes(sc, root, lo, hi) { const st = DH.SCALES[sc].st, out = []; for (let n = lo; n <= hi; n++) if (st.includes(((n - root) % 12 + 12) % 12)) out.push(n); return out; }
@@ -167,7 +173,9 @@
     clip(track, o) {   // o: {style, sec, bars, root, scale, prog, seed, dens, useGrooves, bpm}
       const st = DH.STYLES.find(s => s.id === o.style) || DH.STYLES[0], R = DH.rng((o.seed || 1) * 977 + track.length * 31 + DH.SECTIONS.indexOf(o.sec) * 7);
       const prog = DH.PROGS[o.prog != null ? o.prog : st.progs[0]].d, bars = o.bars || 4, notes = [];
-      const chords = []; for (let b = 0; b < bars; b++) chords.push(chordOf(o.scale, o.root, prog[b % prog.length]));
+      const chords = [];
+      if (o.chords && o.chords.length) for (let b = 0; b < bars; b++) chords.push(chordFrom(o.chords[b % o.chords.length]));   // acordes detectados en un loop
+      else for (let b = 0; b < bars; b++) chords.push(chordOf(o.scale, o.root, prog[b % prog.length]));
       lastVoicing = null;
       if (track === 'drums') {
         if (o.useGrooves && DH.grooves.list.length) {
