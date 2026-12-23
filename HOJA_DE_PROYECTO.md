@@ -164,7 +164,34 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   duración; La desafinado +20 ¢ → corregido; canción La → Do con el loop (+3 en las dos escenas), solo Verso +2 (copia del loop,
   la otra escena igual), deshacer, reproducción sin notas perdidas.
 
+- **26.12.85 (23-12-2026): proyecto de Ableton Live, 8 estilos nuevos, kits de máquina, vueltas cortas y exportación arreglada**
+  (petición del usuario: «Haz la nueva versión de las apps… en Dark Head puedes ya incluir algunas de las novedades»).
+  - **Exportar › Proyecto de Ableton Live 12 (.als, .zip)**: `dh-live.js` (generador) y `dh-live-tpl.js` (trozos XML de sets
+    guardados con el Live 12.3.2 del usuario; se regenera con `tools/plantilla_live.py`). Pistas: batería con el plugin
+    **Bedroom Drummer** (estado con el kit de bombo, caja, tom, goliat y charles: `soundSelect1–5`), la misma batería en Drum Rack con
+    las muestras y sus capas de fuerza (suena una de las dos: con sonidos sueltos, la de muestras), bajo/sinte/teclas en Sampler (una
+    muestra cruda por nota) con EQ Eight, Compressor, Saturator, Chorus o Flanger, loops como audio, pista «Voz» preparada, retornos de
+    reverb y delay y el audio de DarkHead de cada pista silenciado. Session con una escena por escena, Arrangement con la canción y marcadores.
+    Las muestras van con `RelativePathType 1`: con 3 Live no las encuentra si falta la carpeta «Ableton Project Info».
+    **Abierto en Live 12.3.2 (Windows)**: sin avisos, plugin con el kit correcto, notas y efectos en su sitio. Grabado y comparado con
+    DarkHead («Disco-punk», estribillo): mismo reparto de frecuencias (±3 dB por banda hasta 6 kHz) y nivel corregido con `L.CAL`.
+  - **Estilos nuevos**: Secuencias 83, Disco-punk, Tribal gótico, Industrial, Shoegaze, Dream pop, Pop ruidoso y Revival 2000, con sus
+    patrones (algunos de 2 compases, y otro para el estribillo: `drumC`), bajos, mezcla, kit y tiempo humano. `own`: la batería sale siempre
+    del patrón del estilo, no de los grooves.
+  - **Vueltas cortas**: un clip puede durar 3, 5, 6, 7, 10 o 12 semicorcheas (`clip.steps`) y gira sobre el compás. ◂ ▸ mueven el clip un paso.
+  - **Tiempo humano** (`S.feel`, `DH.feelOff`): caja atrás o adelante, suelto y swing; no cambia las notas y va también a lo exportado.
+  - **Kits completos** (`DH.KITSETS`), sonidos sueltos en cada pieza (`kit = '1:nombre'`) y, por pieza, envío a reverb y a delay y retraso en ms.
+  - **Graves limpios** en saturación y modulación (`fx.xo`, Linkwitz-Riley de 4.º orden); en los presets de bajo, a 150 Hz.
+  - **Volumen equilibrado**: `DH.TRIM` (por sonido) y `DH.FXTRIM` (por preset de efectos), medidos en LUFS. El bajo salía 8–12 dB por encima.
+    Solo al aplicar una mezcla o generar con «Sonidos y mezcla»: los proyectos guardados no cambian.
+  - **Arreglado**: las pistas sueltas y el WAV empezaban 50 ms tarde; exportar monta solo la pista que hace falta y enseña una barra con el
+    tiempo que queda; los zips llevan fecha válida; en el set de Move solo un clip por pista va marcado como sonando (era lo más
+    probable de que Live y Move Manager lo rechazaran; **sin comprobar en un Move**).
+  - Probado en Chrome sin pantalla a 360, 412 y 1280 px: sin errores ni desbordes, 0 notas perdidas.
+
 ## Límites conocidos y pendiente
+- Proyecto de Live: no se copian el máster, los envíos por pieza, los volúmenes por pieza en el plugin ni el kit de platos (`soundSelect6–8` sin
+  identificar). Los efectos son equivalencias. Sin abrir en Mac.
 - Tono de los loops: con WSOLA (como el warp); a partir de ±5 semitonos se nota el procesado, sobre todo en voces y guitarras con
   mucho ataque. Sin formantes ni modos de stretch como los de Koala/Live.
 - Move: las celdas son muestras en mono (el Drum Sampler no tiene modo gate en la plantilla: una nota larga suena lo que dura
@@ -181,7 +208,7 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   en el dispositivo; en móvil, mejor cargar solo los kits que se usen).
 - Notas 81 y 82 de los MIDIs de Bedroom Drummer: suenan como ride (83) y campana (86) hasta confirmarlas de oído.
 - Solo 4/4. Sin automatizaciones. Grabar notas desde los pads cuantiza a semicorcheas.
-- Pendiente: exportar a Ableton `.als` con el VST de Bedroom Drummer cargado y su estado (faltan dos sets de Live del usuario),
+- Pendiente: calcular los clips en segundo plano para que Android no se sature, mover y copiar clips en Escenas, voz dentro de la app,
   abrir/exportar proyectos de Koala, MPC Sample y SP-404MK2, bajos sintéticos propios de DarkHead (`dhsynth`), efectos que faltan
   (flanger con resonancia, ADT, gated reverb, Time Modulator), DarkHead en sh-core («Enviar a…» desde otras apps), app de escritorio
   y Android (necesita su repositorio).

@@ -51,11 +51,11 @@ nav button.on{background:var(--tc);color:#101216}nav button.on i{color:#101216}
 .fold>.bt{cursor:pointer}.fold>.bt::after{content:'▾';font-size:12px;opacity:.7}.fold.shut>.bt::after{content:'▸'}
 .fold.shut>:not(.bt){display:none!important}
 .bgrp{display:grid;gap:5px}.bgrp button,.bgrp label.btn{padding:8px 2px;font-size:12.5px;min-width:0}
-.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.c7{grid-template-columns:.7fr .7fr .7fr .7fr .7fr 1fr 1fr}.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .note{color:var(--mute);font-size:12px}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute);min-width:0;flex:1 1 120px}
-.f.sm{flex:0 1 92px}
+.f.sm{flex:0 1 92px}.bsec>.f{flex:none}
 select,input[type=number],input[type=text]{background:var(--chip);border:0;border-radius:8px;height:44px;padding:0 8px;min-width:0;width:100%}
 input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margin:0}
 /* rejilla de mandos: etiqueta + valor + deslizador */
@@ -123,6 +123,9 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 .foot{color:var(--mute);font-size:12px;text-align:center;margin:6px 0 2px;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 .foot button{background:transparent;border:1px solid var(--chip);min-height:36px;padding:0 10px;color:var(--mute)}
 #toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000d;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;max-width:92vw;z-index:9999;display:none}
+#work{position:fixed;left:0;right:0;bottom:calc(70px + env(safe-area-inset-bottom));z-index:9997;display:flex;justify-content:center;pointer-events:none;padding:0 12px}
+#work>div{background:var(--panel);border-radius:12px;box-shadow:0 6px 24px #000c;padding:12px 14px;width:100%;max-width:440px;display:flex;flex-direction:column;gap:7px;font-size:13px}#work span{color:var(--mute);font-size:12px;min-height:16px}
+.pcrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:4px 10px;align-items:center;font-size:12px;background:var(--panel);border-radius:8px;padding:8px}.pcrow>span{grid-column:1/-1;font-weight:700}.pcrow label{min-width:0;display:block}.pcrow small{color:var(--mute);font-size:12px}.pcrow button{padding:0;grid-column:4;grid-row:2/span 2;align-self:stretch}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:9998;padding:12px}
 .dlg.on{display:flex}
 .dlg>div{background:var(--panel);border-radius:14px;padding:14px;max-width:560px;width:100%;max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
@@ -166,9 +169,9 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
   <section class="view" id="v-editar">
     <div class="row">
       <b id="edTitle" style="flex:1 1 140px;font:700 15px 'Barlow Condensed',sans-serif;letter-spacing:.04em"></b>
-      <select id="edBars" style="width:84px;flex:none" aria-label="Compases"><option value="1">1 c</option><option value="2">2 c</option><option value="4" selected>4 c</option><option value="8">8 c</option></select>
+      <select id="edBars" style="width:104px;flex:none" aria-label="Compases"><option value="1">1 c</option><option value="2">2 c</option><option value="4" selected>4 c</option><option value="8">8 c</option><optgroup label="Vueltas cortas"><option value="s3">3 pasos</option><option value="s5">5 pasos</option><option value="s6">6 pasos</option><option value="s7">7 pasos</option><option value="s10">10 pasos</option><option value="s12">12 pasos</option></optgroup></select>
     </div>
-    <div class="bgrp c5"><button id="zOut">−</button><button id="zIn">+</button><button id="edUndo">↶</button><button id="edCopy">Copiar</button><button id="edPaste">Pegar</button></div>
+    <div class="bgrp c7"><button id="edL" aria-label="Mover el clip un paso atrás">◂</button><button id="edR" aria-label="Mover el clip un paso adelante">▸</button><button id="zOut">−</button><button id="zIn">+</button><button id="edUndo">↶</button><button id="edCopy">Copiar</button><button id="edPaste">Pegar</button></div>
     <div id="edwrap"><canvas id="ed"></canvas></div>
     <div class="bgrp c3"><button id="edGen">🎲 Generar</button><button id="edTono">♯ Tono</button><button id="edClear">Vaciar</button></div>
   </section>
@@ -220,8 +223,9 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
         <label class="f">Acordes<select id="gProg"></select></label>
       </div>
       <div class="row">
-        <label class="f">Densidad<input type="range" id="gDens" min="0" max="1" step="0.05" value="0.5"></label>
-        <label class="f sm">Semilla<input type="number" id="gSeed" value="1"></label>
+        <label class="f" style="flex:1 1 92px">Tiempo<select id="gFeel"></select></label>
+        <label class="f" style="flex:1 1 84px">Densidad<input type="range" id="gDens" min="0" max="1" step="0.05" value="0.5"></label>
+        <label class="f sm" style="flex:0 1 74px">Semilla<input type="number" id="gSeed" value="1"></label>
         <button id="gDice" style="flex:none;width:48px;align-self:flex-end">🎲</button>
       </div>
       <div class="bgrp c3"><button id="gGroove">Grooves reales</button><button id="gSounds">Sonidos y mezcla</button><button id="gLoopCh">Acordes del loop</button></div>
@@ -254,8 +258,8 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
       <div class="prog"><i id="packBar"></i></div>
       <div class="bgrp c3"><label class="btn">Zips FLAC…<input type="file" id="packIn" accept=".zip,application/zip" multiple hidden></label><button id="packPrep">Preparar</button><button id="packDel">Borrar zips</button></div>
     </div>
-    <div class="bsec fold shut" id="sKits" style="--acc:var(--c0)"><div class="bt">Kit de cada pieza <small id="kitsInfo"></small></div><div class="kn" id="kits"></div></div>
-    <div class="bsec fold shut" id="sPieces" style="--acc:var(--c0)"><div class="bt">Volumen, tono y panorama de cada pieza</div><div id="pieces" style="display:flex;flex-direction:column;gap:6px"></div></div>
+    <div class="bsec fold shut" id="sKits" style="--acc:var(--c0)"><div class="bt">Kit de cada pieza <small id="kitsInfo"></small></div><label class="f">Kit completo<select id="kitSet"></select></label><div class="kn" id="kits"></div></div>
+    <div class="bsec fold shut" id="sPieces" style="--acc:var(--c0)"><div class="bt">Mezcla de cada pieza</div><div id="pieces" style="display:flex;flex-direction:column;gap:6px"></div></div>
     <div id="trkSounds" style="display:flex;flex-direction:column;gap:10px"></div>
     <div class="bsec fold shut" id="sAudio"><div class="bt">Audio del dispositivo <small id="audInfo"></small></div>
       <div class="row">
@@ -278,6 +282,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 </nav>
 </div>
 <div id="toast"></div>
+<div id="work" hidden><div><b id="workT"></b><div class="prog"><i id="workB"></i></div><span id="workN"></span></div></div>
 <div class="dlg" id="dlg"><div id="dlgIn"></div></div>
 <!-- botones que usa el menú común -->
 <div hidden>
@@ -285,7 +290,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
   <button id="mDl">Descargar el proyecto (.darkhead)</button><label id="mOpenFile">Abrir un archivo .darkhead…<input type="file" id="openFileIn" accept=".darkhead,.json,application/json" hidden></label>
   <label id="mImp">Audio o vídeo como loop…<input type="file" id="impIn" accept="audio/*,video/*,.wav,.mp3,.flac,.m4a,.ogg,.mp4,.mov,.webm" hidden></label>
   <button id="eMidiSong">MIDI de la canción (.mid)</button><button id="eMidiScene">MIDI de la escena elegida</button>
-  <button id="eWavSong">WAV de la canción</button><button id="eWavScene">WAV de la escena elegida</button><button id="eMove">Set de Ableton Move (.ablbundle)</button><button id="eStems">Pistas sueltas para Ableton (WAV + MIDI, .zip)</button>
+  <button id="eWavSong">WAV de la canción</button><button id="eWavScene">WAV de la escena elegida</button><button id="eLive">Proyecto de Ableton Live 12 (.als, .zip)</button><button id="eMove">Set de Ableton Move (.ablbundle)</button><button id="eStems">Pistas sueltas para Ableton (WAV + MIDI, .zip)</button>
   <button id="hGuide">Guía de uso</button>
 </div>
 <script>
@@ -1570,12 +1575,13 @@ registerProcessor('basshead', BassHeadProc);`;
       const enc = new TextEncoder(), parts = [], cds = []; let off = 0;
       const crcT = DH.zip._crcT || (DH.zip._crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })());
       const crc = d => { let c = 0xffffffff; for (let i = 0; i < d.length; i++) c = crcT[(c ^ d[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+      const now = new Date(), dt = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1, dd = Math.max(0, now.getFullYear() - 1980) << 9 | (now.getMonth() + 1) << 5 | now.getDate();
       for (const f of files) {
-        const nm = enc.encode(f.name), c = crc(f.data), lh = new DataView(new ArrayBuffer(30));
-        lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint32(14, c, true); lh.setUint32(18, f.data.length, true); lh.setUint32(22, f.data.length, true); lh.setUint16(26, nm.length, true);
+        const nm = enc.encode(f.name), c = crc(f.data), lh = new DataView(new ArrayBuffer(30)), fl = nm.length === f.name.length ? 0 : 0x0800;
+        lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, fl, true); lh.setUint16(10, dt, true); lh.setUint16(12, dd, true); lh.setUint32(14, c, true); lh.setUint32(18, f.data.length, true); lh.setUint32(22, f.data.length, true); lh.setUint16(26, nm.length, true);
         parts.push(lh.buffer, nm, f.data);
         const ch = new DataView(new ArrayBuffer(46));
-        ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint32(16, c, true); ch.setUint32(20, f.data.length, true); ch.setUint32(24, f.data.length, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+        ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, fl, true); ch.setUint16(12, dt, true); ch.setUint16(14, dd, true); ch.setUint32(16, c, true); ch.setUint32(20, f.data.length, true); ch.setUint32(24, f.data.length, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
         cds.push(ch.buffer, nm); off += 30 + nm.length + f.data.length;
       }
       const cdSize = cds.reduce((s, b) => s + (b.byteLength || b.length), 0), e = new DataView(new ArrayBuffer(22));
@@ -1694,6 +1700,17 @@ registerProcessor('basshead', BassHeadProc);`;
     hatc: ['Bedroom', 'Garage'], hato: ['Bedroom', 'Garage'], crashl: ['Bedroom', 'Garage'], crashr: ['Bedroom', 'Garage'], ride: ['Bedroom', 'Garage'],
     tamb: ['Bedroom'], stick: ['Bedroom']
   };
+  // Kits completos con los sonidos sueltos de Bedroom Drummer (familias con el nombre que les da el plugin)
+  DH.KITSETS = {
+    'Bedroom (real)': {}, 'Garage (real)': { kick: 'Garage', snare: 'Garage', rim: 'Garage', tom: 'Garage', floor: 'Garage', hatc: 'Garage', hato: 'Garage', crashl: 'Garage', crashr: 'Garage', ride: 'Garage' },
+    'Seco y corto (real)': { kick: 'Snappy', snare: 'Snappy', rim: 'Snappy', tom: 'Edgy', floor: 'Edgy' }, 'Oscuro (real)': { kick: 'Midnight', snare: 'Midnight', rim: 'Midnight', tom: 'Sticky', floor: 'Sticky' },
+    'Máquina 80s': { kick: '1:80s Kick', snare: '1:IOF 80s Snare', tom: '1:80s Tom', floor: '1:Boomy Tom', hatc: '1:Classic Hat', hato: '1:Burn Open Hat', rim: '1:Classic Cowbell', tamb: '1:Classic Tambourine Perc' },
+    'Máquina Iron': { kick: '1:Iron Kick', snare: '1:Iron Snare', hatc: '1:Iron Closed Hat', hato: '1:Iron Open Hat', tom: '1:Hard Tom', floor: '1:Skyscraper Tom', rim: '1:Vandal Perc' },
+    'Máquina Sabotage': { kick: '1:Sabotage Kick', snare: '1:Sabotage Snare', hatc: '1:Sabotage Closed Hat', hato: '1:Sabotage Open Hat', rim: '1:Sabotage Clap', tom: '1:Ghosts Tom', floor: '1:Ignorant Tom' },
+    'Máquina Digi': { kick: '1:Digi Kick', snare: '1:Game Snare', hatc: '1:Simple Hat', hato: '1:Coma Open Hat', rim: '1:Senses Perc', tom: '1:Classic Weird Tom', floor: '1:Whale Tom' },
+    'Máquina Trippy': { kick: '1:Trippy Kick', snare: '1:Trippy Snare', hatc: '1:Trippy Closed Hat', hato: '1:Okay Bro Open Hat', rim: '1:Trippy Clap', tom: '1:Trippy Tom 1', floor: '1:Trippy Tom 2', tamb: '1:Trippy Shaker' }
+  };
+  DH.ONESHOT_OF = { kick: / Kick/, snare: / Snare/, tom: / Tom/, floor: / Tom/, hatc: /Hat/, hato: /Open Hat/, rim: /Perc|Clap|Cowbell|Rim/, crashl: /Cymbal/, crashr: /Cymbal/, ride: /Ride|Cymbal/, tamb: /Tamb|Shaker/, stick: null };
   DH.BD_MAPNAME = { kick: 'Kick', snare: 'Snare', rim: 'Rim', tom: 'Tom', floor: 'Floor', hatc: 'Hat Closed', hato: 'Hat', crashl: 'Crash L', crashr: 'Crash R', ride: 'Ride', tamb: 'Tambourine', stick: 'Drumstick' };
 
   // ---- batería sintética incluida (se genera al arrancar; suena sin paquetes)
@@ -1734,8 +1751,8 @@ registerProcessor('basshead', BassHeadProc);`;
   }
 
   class Drums {
-    constructor(ctx, out) {
-      this.ctx = ctx; this.out = out; this.synth = {}; this.src = 'synth';
+    constructor(ctx, out, sends) {   // sends: {rev, dly} — entradas de los envíos por pieza (Strip)
+      this.ctx = ctx; this.out = out; this.synth = {}; this.src = 'synth'; this.sends = sends || null;
       this.kit = {}; for (const p of DH.PIECES) this.kit[p.id] = DH.BD_KITS[p.id][0];
       this.room = 0.35; this.quality = 'normal';
       this.piece = DH.PIECES.map(() => ({ vol: 0, pitch: 0, pan: 0, mute: false }));
@@ -1746,10 +1763,12 @@ registerProcessor('basshead', BassHeadProc);`;
       const sr = ctx.sampleRate;
       for (const n of Object.keys(DH.NOTE_NAMES).map(Number)) { const x = synthHit(sr, n); if (x) { const b = ctx.createBuffer(1, x.length, sr); b.copyToChannel(x, 0); this.synth[n] = b; } }
     }
-    applyMix() { this.piece.forEach((s, i) => { const c = this.chan[i]; c.g.gain.value = s.mute ? 0 : Math.pow(10, s.vol / 20); if (c.p) c.p.pan.value = s.pan; }); }
+    applyMix() { this.piece.forEach((s, i) => { const c = this.chan[i];
+      if (this.sends) for (const k of ['rev', 'dly']) { const v = s[k] || 0; if (v > 0 && !c[k]) { c[k] = this.ctx.createGain(); (c.p || c.g).connect(c[k]); c[k].connect(this.sends[k]); } if (c[k]) c[k].gain.value = v; }
+      c.g.gain.value = s.mute ? 0 : Math.pow(10, s.vol / 20); if (c.p) c.p.pan.value = s.pan; }); }
     hasPack() { return !!(this.bd && Object.keys(this.bd.maps).length); }
     // ---- Bedroom Drummer: elegir las muestras de una pieza
-    mapsFor(pid) { const k = this.kit[pid], base = k + ' ' + DH.BD_MAPNAME[pid]; return { close: base + ' Close', room: base + ' RVRB' }; }
+    mapsFor(pid) { const k = this.kit[pid]; if (k && k.startsWith('1:')) return { close: '#' + k.slice(2), room: null }; const base = k + ' ' + DH.BD_MAPNAME[pid]; return { close: base + ' Close', room: base + ' RVRB' }; }
     layersFor(rows) {   // reduce capas de velocidad según la calidad
       const byVel = new Map(); for (const r of rows) { const k = r.vlo + '-' + r.vhi; if (!byVel.has(k)) byVel.set(k, []); byVel.get(k).push(r); }
       const L = [...byVel.values()].sort((a, b) => a[0].vlo - b[0].vlo);
@@ -1758,7 +1777,7 @@ registerProcessor('basshead', BassHeadProc);`;
       return [...new Set(pick)].map(g => ({ vlo: g[0].vlo, vhi: g[0].vhi, rrs: g.sort((a, b) => a.rr - b.rr).slice(0, nRR) }));
     }
     sel(mapName, note) {
-      if (!this.bd) return null; const rows = (this.bd.maps[mapName] || []).filter(r => r.lo <= note && note <= r.hi); if (!rows.length) return null;
+      if (!this.bd || !mapName) return null; const rows = mapName[0] === '#' ? (this.bd.oneshots || []).filter(r => r.name === mapName.slice(1)).slice(0, 1) : (this.bd.maps[mapName] || []).filter(r => r.lo <= note && note <= r.hi); if (!rows.length) return null;
       const key = mapName + '|' + note + '|' + this.quality; if (!this.bd.selc) this.bd.selc = {};
       return this.bd.selc[key] || (this.bd.selc[key] = this.layersFor(rows));
     }
@@ -1784,7 +1803,7 @@ registerProcessor('basshead', BassHeadProc);`;
       const want = []; const ns = notes ? [...new Set(notes.map(n => DH.ALIAS[n] || n))] : DH.PIECES.flatMap(p => p.notes);
       for (const n of ns) {
         const pi = DH.pieceOfNote(n); if (pi < 0) continue; const m = this.mapsFor(DH.PIECES[pi].id);
-        for (const mn of this.room > 0.01 ? [m.close, m.room] : [m.close]) { const s = this.sel(mn, n); if (s) for (const L of s) for (const r of L.rrs) want.push(r); }
+        for (const mn of this.room > 0.01 && m.room ? [m.close, m.room] : [m.close]) { const s = this.sel(mn, n); if (s) for (const L of s) for (const r of L.rrs) want.push(r); }
       }
       let done = 0; const todo = want.filter(r => !this.cache.has(r.zip + '/' + r.file));
       const workers = Array.from({ length: 3 }, async () => { while (todo.length) { const r = todo.shift(); try { await this.decode(r); } catch (e) { console.warn('[DarkHead] muestra', r.file, e); } done++; if (onProg) onProg(done, done + todo.length); } });
@@ -1801,15 +1820,15 @@ registerProcessor('basshead', BassHeadProc);`;
     hit(note, vel, t, ctxOut) {
       const n = DH.ALIAS[note] || note, pi = DH.pieceOfNote(n); if (pi < 0) return;
       const ps = this.piece[pi]; if (ps.mute) return;
-      const ctx = this.ctx, chan = this.chan[pi];
+      const ctx = this.ctx, chan = this.chan[pi]; if (ps.lag) t += ps.lag / 1000;
       // choke de los hats: un hat corta al anterior
       if (pi === 8 || pi === 9) { for (const c of this.choke) try { c.g.gain.setTargetAtTime(0, t, 0.012); c.s.stop(t + 0.1); c.end = t + 0.1; } catch (e) {} this.choke = []; }
       if ((n === 75 || n === 80 || n === 87) && this.lastCym) { try { this.lastCym.g.gain.setTargetAtTime(0, t, 0.02); this.lastCym.s.stop(t + 0.2); this.lastCym.end = t + 0.2; } catch (e) {} }
       const rate = Math.pow(2, ps.pitch / 12), list = [];
       if (this.src === 'bd' && this.hasPack()) {
         const m = this.mapsFor(DH.PIECES[pi].id), bc = this.bufFor(m.close, n, vel);
-        if (bc) list.push([bc, 1]);
-        if (this.room > 0.01) { const br = this.bufFor(m.room, n, vel); if (br) list.push([br, this.room * 1.4]); }
+        if (bc) list.push([bc, m.room ? 1 : 0.63 * (0.15 + 0.85 * vel)]);   // los sonidos sueltos no traen capas de fuerza
+        if (this.room > 0.01 && m.room) { const br = this.bufFor(m.room, n, vel); if (br) list.push([br, this.room * 1.4]); }
         if (!list.length && this.synth[n]) list.push([this.synth[n], vel]);   // aún descodificando: suena la sintética
       } else if (this.synth[n]) list.push([this.synth[n], 0.2 + 0.8 * vel]);
       for (const [b, gv] of list) {
@@ -2043,7 +2062,21 @@ registerProcessor('basshead', BassHeadProc);`;
     deathrock: { 36: 'x-------x-------', 38: '--------x-------', 51: 'o-o-o-o-o-o-o-o-', 45: '---o-------o----' },
     onedrop: { 36: '--------x-------', 42: '--------x-------', 57: 'o-o-o-o-o-o-o-o-', 68: '--------------o-' },
     siniestro: { 36: 'x-----x-x-----x-', 38: '----x-------x---', 57: 'o-o-o-o-o-o-o---', 68: '--------------o-' },
-    bauhaus: { 36: 'x--x------x-----', 42: '----x-------x---', 51: '------o-------o-', 57: 'o---o---o---o---' }
+    bauhaus: { 36: 'x--x------x-----', 42: '----x-------x---', 51: '------o-------o-', 57: 'o---o---o---o---' },
+    // 26.12.85 (guía de técnicas): un patrón de 32 pasos dura dos compases
+    sec83: { 36: 'x---x---x---x---x---x---x-x-x-xx', 38: '----x-------x-------x-------x---', 57: 'o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.o.', 68: '--o---o---o---o---o---o---o---o-' },
+    sec83b: { 36: 'x---x---x---x---x---x---x-x-x-xx', 38: '----x-------x-------x-------x-xx', 68: '--x---x---x---x---x---x---x---x-', 45: '---------------------------o--o-' },
+    disco: { 36: 'x-------x-------', 38: '----x-------x---', 68: '--x---x---x---x-' },
+    discob: { 36: 'x---x---x---x---', 38: '----x-------x---', 68: '--x---x---x---x-', 91: 'o.oooo.oo.oooo.o' },
+    tribal: { 36: 'x-------x-------', 51: 'x--o--x-o--o--x-', 45: '--o--x---o---x--' },
+    tribalb: { 36: 'x---x---x---x---', 38: '----x-------x---', 51: 'x-ox--o-x-ox--o-' },
+    pared: { 36: 'x-----x-x-------', 38: '------------x---', 91: 'x-o-x-o-x-o-x-o-' },
+    indus: { 36: 'x--x------x-----', 38: '--------x-------', 42: 'x..x..x.x..x..x.' },
+    indusb: { 36: 'x--x--x---x-x---', 38: '----x-------x---', 42: 'x..x..x.x..x..x.', 73: 'x---------------' },
+    shoe: { 36: 'x-----x---x-----', 38: '----x-------x---', 83: 'x-o-x-o-x-o-x-o-' },
+    revival: { 36: 'x---x---x-x-x---', 38: '----x-------x---', 57: 'x-o-x-o-x-o-x-o-' },
+    revivalb: { 36: 'x---x---x-x-x---', 38: '----x-------x---', 68: 'x-x-x-x-x-x-x-x-' },
+    dream: { 36: 'x-----x-----x---', 38: '--------x-------', 57: 'x---o---x---o---' }
   };
   DH.STYLES = [
     { id: 'mcr', name: 'Post-punk Manchester', ref: 'Joy Division, primeros New Order', bpm: 140, scale: 0, progs: [0, 5, 3], drum: 'jd', bass: 'hook', bassV: 'gallup', bassPreset: 'Post punk púa', synth: ['lead', 'Lead Transcendent'], keys: ['cuerdas', 'Cuerdas Omni'] },
@@ -2058,8 +2091,26 @@ registerProcessor('basshead', BassHeadProc);`;
     { id: 'death', name: 'Deathrock', ref: 'Christian Death, 45 Grave, Kælan Mikla', bpm: 150, scale: 1, progs: [2, 4], drum: 'deathrock', bass: 'deathrock', bassPreset: 'Post punk fuzz', synth: ['ruido', 'Ruido Industrial'], keys: ['cuerdas', 'Cuerdas Omni'] },
     { id: 'punk', name: 'Punk', ref: 'Ramones, Sex Pistols, Eskorbuto', bpm: 176, scale: 4, progs: [7, 1], drum: 'punk', bass: 'punk', bassPreset: 'Post punk corcheas', synth: null, keys: null },
     { id: 'noise', name: 'Noise rock', ref: 'Sonic Youth, Big Black, The Jesus Lizard, Swans', bpm: 138, scale: 1, progs: [2, 4, 1], drum: 'motorik', bass: 'punk', bassPreset: 'Post punk fuzz', synth: ['ruido', 'Ruido Industrial'], keys: null },
-    { id: 'sumo', name: 'Dub punk', ref: 'Sumo, The Clash, The Ruts', bpm: 84, scale: 2, progs: [8, 1], drum: 'onedrop', bass: 'onedrop', bassPreset: 'Dub profundo', synth: ['organo', 'Órgano Frío'], keys: ['piano', 'Piano Casete'] }
+    { id: 'sumo', name: 'Dub punk', ref: 'Sumo, The Clash, The Ruts', bpm: 84, scale: 2, progs: [8, 1], drum: 'onedrop', bass: 'onedrop', bassPreset: 'Dub profundo', synth: ['organo', 'Órgano Frío'], keys: ['piano', 'Piano Casete'] },
+    // drumC / drumB: patrón del estribillo y del puente · own: la batería sale siempre del patrón del estilo · kit: kit completo · feel: tiempo humano
+    { id: 'sec83', name: 'Secuencias 83', ref: 'New Order, Section 25, Cabaret Voltaire', bpm: 128, scale: 0, progs: [4, 0, 3], drum: 'sec83', drumC: 'sec83b', own: 1, kit: 'Máquina 80s', bass: 'octavas', bassPreset: 'Moog seco', synth: ['poli', 'Secuencia MS-20'], keys: ['pad', 'Coro Vocal'] },
+    { id: 'disco', name: 'Disco-punk', ref: 'PiL, Gang of Four, ESG', bpm: 118, scale: 2, progs: [4, 8, 1], drum: 'disco', drumC: 'discob', own: 1, kit: 'Seco y corto (real)', feel: 'atras', bass: 'ostinato', bassPreset: 'Post punk púa', synth: ['golpes', 'Órgano Frío'], keys: null },
+    { id: 'tribal', name: 'Tribal gótico', ref: 'Siouxsie and the Banshees, The Creatures', bpm: 140, scale: 1, progs: [2, 4, 3], drum: 'tribal', drumC: 'tribalb', own: 1, kit: 'Oscuro (real)', feel: 'adelante', bass: 'tresillos', bassPreset: 'Post punk corcheas', synth: ['marimba', 'Piano Casete'], keys: ['pad', 'Coro Vocal'] },
+    { id: 'indus', name: 'Industrial', ref: 'Throbbing Gristle, Skinny Puppy, SPK', bpm: 102, scale: 1, progs: [4, 2], drum: 'indus', drumC: 'indusb', own: 1, kit: 'Máquina Iron', bass: 'nota', bassPreset: 'Reese corto', synth: ['poli5', 'Secuencia SH-101'], keys: ['ruido', 'Ruido Industrial'] },
+    { id: 'shoe', name: 'Shoegaze', ref: 'My Bloody Valentine, Slowdive', bpm: 106, scale: 5, progs: [9, 0, 8], drum: 'shoe', kit: 'Bedroom (real)', feel: 'atras', bass: 'largas', bassPreset: 'Post punk fuzz', synth: ['pad', 'Pad Disintegration'], keys: ['cuerdas', 'Solina Ensemble'] },
+    { id: 'dream', name: 'Dream pop', ref: 'Cocteau Twins', bpm: 94, scale: 5, progs: [5, 9, 6], drum: 'dream', own: 1, kit: 'Máquina 80s', bass: 'redondo', bassPreset: 'Post punk púa', synth: ['arpegio', 'Arpegio Frío'], keys: ['pad', 'Juno Pad Frío'] },
+    { id: 'pared', name: 'Pop ruidoso', ref: 'The Jesus and Mary Chain', bpm: 114, scale: 5, progs: [8, 7, 9], drum: 'pared', own: 1, kit: 'Garage (real)', bass: 'motorik', bassPreset: 'Post punk corcheas', synth: null, keys: null },
+    { id: 'revival', name: 'Revival 2000', ref: 'Interpol, Idles, Fontaines D.C.', bpm: 152, scale: 0, progs: [9, 6, 3], drum: 'revival', drumC: 'revivalb', kit: 'Seco y corto (real)', bass: 'adams', bassPreset: 'Post punk púa', synth: ['organo', 'Órgano Frío'], keys: null }
   ];
+  // tiempo humano: caja antes o después (fracción de negra), azar y swing (retraso de las semicorcheas pares)
+  DH.FEELS = { maquina: { name: 'Máquina' }, atras: { name: 'Caja atrás', sn: 0.01 }, adelante: { name: 'Caja adelante', sn: -0.0075 }, suelto: { name: 'Suelto', rnd: 0.02 }, swing: { name: 'Swing suave', sw: 0.035 }, swing2: { name: 'Swing marcado', sw: 0.07 } };
+  DH.feelOff = function (feel, drum, n, abs) {   // desfase en negras; el azar sale de la posición, así suena igual al repetir y al exportar
+    const f = DH.FEELS[feel]; if (!f) return 0; let o = 0; const st = Math.round(n.t * 4);
+    if (f.sw && Math.abs(n.t * 4 - st) < 0.02 && st % 2) o += f.sw;
+    if (f.sn && drum && (n.p === 38 || n.p === 35)) o += f.sn;
+    if (f.rnd) { const x = Math.sin((abs == null ? n.t : abs) * 127.1 + n.p * 311.7) * 43758.5453; o += ((x - Math.floor(x)) * 2 - 1) * f.rnd * (drum && n.p === 36 ? 0.4 : 1); }
+    return o;
+  };
   DH.SECTIONS = ['Intro', 'Verso', 'Estribillo', 'Verso 2', 'Puente', 'Estribillo 2', 'Final'];
 
   const vel = c => c === 'x' ? 1 : c === 'o' ? 0.78 : c === '.' ? 0.38 : 0;
@@ -2076,29 +2127,30 @@ registerProcessor('basshead', BassHeadProc);`;
   function scaleNotes(sc, root, lo, hi) { const st = DH.SCALES[sc].st, out = []; for (let n = lo; n <= hi; n++) if (st.includes(((n - root) % 12 + 12) % 12)) out.push(n); return out; }
 
   // ---------------- batería
-  function drumBar(style, sec, R, dens, fill, first) {
-    const pat = DP[style.drum] || DP.jd, out = [], hum = () => (R() - 0.5) * 0.08;
+  function drumBar(style, sec, R, dens, fill, first, bar) {
+    const pk = /Estribillo/.test(sec) && style.drumC ? style.drumC : sec === 'Puente' && style.drumB ? style.drumB : style.drum, neu = !!(style.own || style.drumC);
+    const pat = DP[pk] || DP.jd, out = [], hum = () => (R() - 0.5) * 0.08;
     const soft = sec === 'Intro' || sec === 'Final', big = /Estribillo/.test(sec), bridge = sec === 'Puente';
     for (const k in pat) {
-      let n = +k; const s = pat[k];
+      let n = +k; const s = pat[k].length === 32 ? pat[k].slice(((bar || 0) % 2) * 16, ((bar || 0) % 2) * 16 + 16) : pat[k];
       if (soft && (n === 38 || n === 42) && style.drum !== 'coldwave') continue;
       if (bridge && (n === 57 || n === 58)) n = 83;            // puente: ride
-      if (big && n === 57 && style.drum !== 'ebm') n = 59;     // estribillo: hat semiabierto
+      if (big && n === 57 && style.drum !== 'ebm' && !neu) n = 59;     // estribillo: hat semiabierto
       for (let i = 0; i < 16; i++) { const v = vel(s[i]); if (v) out.push({ t: i / 4, d: 0.25, p: n, v: Math.min(1, Math.max(0.15, v + hum())) }); }
     }
     // fantasmas en la caja y bombos extra según la densidad
-    if (!soft && dens > 0.35) for (let i = 0; i < 16; i++) { if (i % 4 === 0) continue; if (R() < (dens - 0.35) * 0.25 && !out.some(n => n.p === 38 && n.t === i / 4)) out.push({ t: i / 4, d: 0.25, p: 38, v: 0.25 + R() * 0.12 }); }
+    if (!soft && dens > 0.35 && !(style.own && /M.quina/.test(style.kit || ''))) for (let i = 0; i < 16; i++) { if (i % 4 === 0) continue; if (R() < (dens - 0.35) * 0.25 && !out.some(n => n.p === 38 && n.t === i / 4)) out.push({ t: i / 4, d: 0.25, p: 38, v: 0.25 + R() * 0.12 }); }
     if (dens > 0.6 && R() < dens - 0.4) out.push({ t: 3.5 + (R() < 0.5 ? 0 : 0.25), d: 0.25, p: 36, v: 0.7 });
     if (first && (big || sec === 'Verso 2')) { out.push({ t: 0, d: 0.5, p: R() < 0.5 ? 73 : 78, v: 0.95 }); }
     if (fill) {   // relleno en el último tiempo (o dos)
       const from = dens > 0.6 ? 2 : 3; for (let i = out.length - 1; i >= 0; i--) if (out[i].t >= from && out[i].p !== 36) out.splice(i, 1);
-      const seq = style.drum === 'deathrock' || style.drum === 'jd' ? [45, 45, 51, 51] : R() < 0.5 ? [38, 38, 45, 51] : [38, 38, 38, 38];
+      const seq = style.drum === 'deathrock' || style.drum === 'jd' || style.drum === 'tribal' ? [45, 45, 51, 51] : R() < 0.5 ? [38, 38, 45, 51] : [38, 38, 38, 38];
       for (let i = from * 4; i < 16; i++) out.push({ t: i / 4, d: 0.25, p: seq[i % 4], v: 0.55 + 0.45 * (i - from * 4) / (16 - from * 4) });
     }
     return out;
   }
   // ---------------- bajo
-  function bassBar(kind, ch, next, sc, root, R, motif, sec) {
+  function bassBar(kind, ch, next, sc, root, R, motif, sec, bar) {
     const r = inRange(ch.root, 28, 39), f5 = r + 7, oc = r + 12, out = [];
     const N = (s, len, p, v) => out.push({ t: s / 4, d: len / 4 * 0.92, p, v: v == null ? 0.82 : v });
     const nr = next ? inRange(next.root, 28, 39) : r;
@@ -2130,6 +2182,17 @@ registerProcessor('basshead', BassHeadProc);`;
         N(2, 1, r, 0.9); N(6, 2, r + 7, 0.8); N(8, 1, r, 0.95); N(11, 1, r + 3, 0.75); N(14, 1, r + 10, 0.8); break;
       case 'darkclub':
         for (let i = 0; i < 8; i++) N(i * 2, 1.5, i % 2 ? oc : r, i % 2 ? 0.8 : 0.95); break;
+      case 'octavas':   // semicorcheas con saltos de octava; el segundo compás responde
+        for (let i = 0; i < 16; i++) { if (i % 4 === 1) continue; N(i, 0.8, i % 4 === 2 ? oc : i === 15 ? r + 10 : r, i % 4 === 0 ? 0.95 : 0.76); } break;
+      case 'ostinato':   // dos compases que no cambian en toda la canción
+        if (bar % 2 === 0) { N(0, 2, r, 0.95); N(3, 1, r, 0.75); N(6, 2, f5, 0.85); N(8, 1, oc, 0.95); N(10, 1, r + 10, 0.8); N(12, 2, f5, 0.85); N(14, 1, r + 3, 0.75); }
+        else { N(0, 2, r, 0.95); N(3, 1, r, 0.75); N(6, 1, r + 3, 0.85); N(7, 1, r + 5, 0.8); N(8, 4, f5, 0.95); N(14, 2, r - 2, 0.85); } break;
+      case 'tresillos':   // 3+3+2 con quinta y octava
+        [[0, 3, r], [3, 3, f5], [6, 2, oc], [8, 3, r], [11, 3, f5], [14, 2, bar % 2 ? r + 10 : oc]].forEach(([s, l, p], i) => N(s, l, p, i % 3 ? 0.8 : 0.95)); break;
+      case 'nota':   // una sola nota, 3+3+2
+        [0, 3, 6, 8, 10, 11, 14].forEach((s, i) => N(s, 1.4, r, i % 2 ? 0.8 : 0.98)); break;
+      case 'largas': N(0, 14, r, 0.85); if (R() < 0.6) N(14, 2, nr === r ? f5 : nr + (nr > r ? -2 : 2), 0.72); break;
+      case 'redondo': N(0, 6, r, 0.9); N(6, 2, r + 7, 0.72); N(8, 4, oc, 0.82); N(12, 4, R() < 0.5 ? f5 : r + 4, 0.74); break;
       default: for (let i = 0; i < 8; i++) N(i * 2, 2, r);
     }
     if (sec === 'Intro' || sec === 'Final') { const keep = out.filter(n => n.t % 1 === 0); return keep.length ? keep : out; }
@@ -2153,10 +2216,20 @@ registerProcessor('basshead', BassHeadProc);`;
       case 'arpegio': { const v = voice(ch.tri, 60, 3), seq = [0, 1, 2, 1]; for (let i = 0; i < 8; i++) N(i * 2, 2, v[seq[i % 4]], 0.72); break; }
       case 'campanas': { const v = ch.tri.map(x => inRange(x, 76, 88)); for (let i = 0; i < 8; i++) if (R() < 0.3 || i === 0) N(i * 2, 4, v[Math.floor(R() * v.length)], 0.6 + R() * 0.3); break; }
       case 'piano': { const v = voice(ch.tri, 60, 3); N(0, 4, v[0], 0.7); if (R() < 0.7) N(6, 2, v[2], 0.6); N(8, 6, v[1], 0.65); break; }
+      case 'golpes': { const v = voice(ch.tri, 57, 3); [2, 6, 11, 14].forEach(s => { if (R() < 0.8) v.forEach(p => N(s, 0.8, p, 0.75)); }); break; }
+      case 'marimba': { const v = ch.tri.slice(0, 3).map(x => inRange(x, 62, 76)), q = [0, 2, 1, 0, 2, 1, 2, 1]; for (let i = 0; i < 8; i++) N(i * 2, 1.5, v[q[i]] + (i % 4 === 3 ? 12 : 0), i % 3 === 0 ? 0.88 : 0.66); break; }
       case 'ruido': if (bar % 2 === 0) N(0, 28, inRange(ch.root, 48, 59), 0.55); break;
     }
     return out;
   }
+  // secuencia de «steps» semicorcheas sobre el pedal de la tónica (raíz, quinta, séptima y octava: valen para todos los acordes)
+  function polySeq(steps, sc, root, R) {
+    const st = DH.SCALES[sc].st, r = inRange(root, 57, 68), set = [0, 12, 7, st.includes(10) ? 10 : 7, 12, 3 + (st.includes(3) ? 0 : 1)], out = [];
+    let last = 0; const pick = () => { let x = last; while (x === last) x = set[Math.floor(R() * set.length)]; return last = x; };
+    for (let i = 0; i < steps; i++) { if (i % 3 === 1 && R() < 0.35) continue; out.push({ t: i / 4, d: 0.2, p: r + (i === 0 ? 0 : pick()), v: i % 3 === 0 ? 0.92 : 0.68 }); }
+    return out;
+  }
+  DH.polySeq = polySeq;
   // ---------------- grooves del paquete (MIDIs de Bedroom Drummer)
   DH.grooves = {
     list: [],   // {name, bpm, song, part, kind:'groove'|'fill', notes, bars}
@@ -2189,16 +2262,18 @@ registerProcessor('basshead', BassHeadProc);`;
       else for (let b = 0; b < bars; b++) chords.push(chordOf(o.scale, o.root, prog[b % prog.length]));
       lastVoicing = null;
       if (track === 'drums') {
-        if (o.useGrooves && DH.grooves.list.length) {
+        if (o.useGrooves && DH.grooves.list.length && !st.own) {
           const g = DH.grooves.pick(o.bpm || st.bpm, o.sec, R, 'groove', o.grooveSong); if (g) { const n = fromGroove(g, bars); n.src = g.name; return { notes: n, src: g.name }; }
         }
-        for (let b = 0; b < bars; b++) drumBar(st, o.sec, R, o.dens == null ? 0.5 : o.dens, b === bars - 1 && bars > 1 && o.sec !== 'Final', b === 0).forEach(n => notes.push(Object.assign(n, { t: n.t + b * 4 })));
+        for (let b = 0; b < bars; b++) drumBar(st, o.sec, R, o.dens == null ? 0.5 : o.dens, b === bars - 1 && bars > 1 && o.sec !== 'Final', b === 0, b).forEach(n => notes.push(Object.assign(n, { t: n.t + b * 4 })));
       } else if (track === 'bass') {
         const kind = (o.sec === 'Verso' || o.sec === 'Verso 2') && st.bassV ? st.bassV : st.bass, motif = hookMotif(R);
-        for (let b = 0; b < bars; b++) bassBar(kind, chords[b], chords[b + 1] || chords[0], o.scale, o.root, R, motif, o.sec).forEach(n => notes.push(Object.assign(n, { t: n.t + b * 4 })));
+        for (let b = 0; b < bars; b++) bassBar(kind, chords[b], chords[b + 1] || chords[0], o.scale, o.root, R, motif, o.sec, b).forEach(n => notes.push(Object.assign(n, { t: n.t + b * 4 })));
       } else {
         const role = (track === 'synth' ? st.synth : st.keys); if (!role) return { notes: [] };
         if (track === 'synth' && (o.sec === 'Verso' || o.sec === 'Verso 2') && role[0] === 'lead' && R() < 0.5) return { notes: [] };
+        // secuencias de 3, 5 o 7 tiempos de semicorchea agrupados: no encajan con el compás y van girando sobre él
+        if (role[0] === 'poli' || role[0] === 'poli5') { const steps = role[0] === 'poli' ? 12 : 10; return { notes: polySeq(steps, o.scale, o.root, R), steps }; }
         const motif = hookMotif(R);
         for (let b = 0; b < bars; b++) partBar(role[0], chords[b], o.scale, o.root, R, motif, o.sec, b).forEach(n => notes.push(Object.assign(n, { t: n.t + b * 4 })));
       }
@@ -2208,7 +2283,7 @@ registerProcessor('basshead', BassHeadProc);`;
     song(o) {
       const st = DH.STYLES.find(s => s.id === o.style) || DH.STYLES[0], scenes = [];
       const secs = o.sections || DH.SECTIONS, R = DH.rng(o.seed || 1);
-      if (o.useGrooves && DH.grooves.list.length && !o.grooveSong) { const gs = DH.grooves.song(o.bpm || st.bpm, R); if (gs) { o = Object.assign({}, o, { grooveSong: gs.song, bpm: gs.bpm }); scenes.grooveSong = gs; } }
+      if (o.useGrooves && DH.grooves.list.length && !o.grooveSong && !st.own) { const gs = DH.grooves.song(o.bpm || st.bpm, R); if (gs) { o = Object.assign({}, o, { grooveSong: gs.song, bpm: gs.bpm }); scenes.grooveSong = gs; } }
       const progMain = o.prog != null ? o.prog : st.progs[0], progB = st.progs[1] != null ? st.progs[1] : progMain, progBr = st.progs[2] != null ? st.progs[2] : progB;
       for (const sec of secs) {
         const bars = sec === 'Intro' || sec === 'Final' ? 2 : 4;
@@ -2220,7 +2295,7 @@ registerProcessor('basshead', BassHeadProc);`;
           const key = o.tracks ? 't' + i : tr, rep = seen[tr] = (seen[tr] || 0) + 1;
           if (tr === 'loop') return;
           if (sec === 'Intro' && tr === 'synth' && rep === 1) { c[key] = null; return; }
-          const g = DH.gen.clip(tr, rep > 1 ? Object.assign({}, base, { seed: base.seed + rep * 7919 }) : base); c[key] = g.notes.length ? { notes: g.notes, bars, src: g.src } : null;
+          const g = DH.gen.clip(tr, rep > 1 ? Object.assign({}, base, { seed: base.seed + rep * 7919 }) : base); c[key] = g.notes.length ? Object.assign({ notes: g.notes, bars, src: g.src }, g.steps ? { steps: g.steps } : {}) : null;
         });
         scenes.push({ name: sec, clips: c });
       }
@@ -2261,18 +2336,21 @@ registerProcessor('basshead', BassHeadProc);`;
       'Punk · Garaje en directo': P({ hp: 30, lo: 2, mid: 1.5, midF: 1200, hi: 1.5, comp: 0.7, drive: 0.35, rev: 0.12 }),
       'Noise rock · Aplastada': P({ hp: 30, lo: 1, mid: 2.5, midF: 1200, hi: 3, comp: 0.85, drive: 0.6, rev: 0.08 }),
       'Deathrock · Tribal': P({ hp: 30, lo: 3, mid: -1.5, midF: 400, hi: 1, comp: 0.5, rev: 0.35, dly: 0.08 }),
+      'Máquina 80s · Caja con puerta': P({ hp: 30, lo: 2, mid: -2, midF: 600, hi: 2.5, comp: 0.45, drive: 0.15, piece: { snare: { rev: 0.65 }, tom: { rev: 0.45 }, floor: { rev: 0.45 } } }),
+      'Shoegaze · Hundida': P({ hp: 40, lo: 1, mid: 1, midF: 800, hi: -3, comp: 0.7, drive: 0.25, rev: 0.4 }),
       'Dub · Caja con eco': P({ hp: 30, lo: 2, mid: -2, midF: 400, hi: -1, comp: 0.45, dly: 0.3, rev: 0.25 })
     },
     bass: {
       'Seco': P({}),
-      'Post-punk · Hook (agudo con chorus)': P({ hp: 60, lo: -2, mid: 3, midF: 800, hi: 2.5, comp: 0.5, drive: 0.1, mod: 'chorus', modAmt: 0.45, rev: 0.08 }),
-      'The Cure · Gallup (flanger y fuzz)': P({ hp: 40, lo: 0, mid: 2, midF: 600, hi: 1, comp: 0.5, drive: 0.35, mod: 'flanger', modAmt: 0.55 }),
-      'Gótico · Púa con chorus': P({ hp: 40, lo: 2, mid: 1.5, midF: 800, hi: 1, comp: 0.6, mod: 'chorus', modAmt: 0.35, rev: 0.06 }),
-      'Dark wave · Sinte grave': P({ hp: 30, lo: 2, mid: 0, midF: 600, hi: -2, comp: 0.5, mod: 'chorus', modAmt: 0.15 }),
-      'Cold wave · Chorus frío': P({ hp: 50, lo: 0, mid: 1, midF: 800, hi: 0, comp: 0.4, mod: 'chorus', modAmt: 0.6, rev: 0.2 }),
-      'EBM · Secuencia dura': P({ hp: 35, lo: 2, mid: 1, midF: 600, hi: 1, comp: 0.6, drive: 0.3 }),
-      'Punk · Púa saturada': P({ hp: 40, lo: 1, mid: 3, midF: 1200, hi: 1, comp: 0.7, drive: 0.4 }),
-      'Noise rock · Fuzz': P({ hp: 40, lo: 0, mid: 4, midF: 1200, hi: 2, comp: 0.6, drive: 0.8 }),
+      'Post-punk · Hook (agudo con chorus)': P({ hp: 60, lo: -2, mid: 3, midF: 800, hi: 2.5, comp: 0.5, drive: 0.1, mod: 'chorus', modAmt: 0.45, rev: 0.08, xo: 150 }),
+      'The Cure · Gallup (flanger y fuzz)': P({ hp: 40, lo: 0, mid: 2, midF: 600, hi: 1, comp: 0.5, drive: 0.35, mod: 'flanger', modAmt: 0.55, xo: 150 }),
+      'Gótico · Púa con chorus': P({ hp: 40, lo: 2, mid: 1.5, midF: 800, hi: 1, comp: 0.6, mod: 'chorus', modAmt: 0.35, rev: 0.06, xo: 150 }),
+      'Dark wave · Sinte grave': P({ hp: 30, lo: 2, mid: 0, midF: 600, hi: -2, comp: 0.5, mod: 'chorus', modAmt: 0.15, xo: 150 }),
+      'Cold wave · Chorus frío': P({ hp: 50, lo: 0, mid: 1, midF: 800, hi: 0, comp: 0.4, mod: 'chorus', modAmt: 0.6, rev: 0.2, xo: 150 }),
+      'EBM · Secuencia dura': P({ hp: 35, lo: 2, mid: 1, midF: 600, hi: 1, comp: 0.6, drive: 0.3, xo: 150 }),
+      'Punk · Púa saturada': P({ hp: 40, lo: 1, mid: 3, midF: 1200, hi: 1, comp: 0.7, drive: 0.4, xo: 150 }),
+      'Noise rock · Fuzz': P({ hp: 40, lo: 0, mid: 4, midF: 1200, hi: 2, comp: 0.6, drive: 0.8, xo: 150 }),
+      'Dub · Redondo delante': P({ hp: 30, lo: 3, mid: -1.5, midF: 400, hi: -2, comp: 0.6 }),
       'Dub · Profundo': P({ hp: 25, lo: 4, mid: -1, midF: 600, hi: -4, comp: 0.5, dly: 0.25 })
     },
     synth: {
@@ -2319,10 +2397,23 @@ registerProcessor('basshead', BassHeadProc);`;
     'Deathrock': MX([[-5.5, 0, 'Deathrock · Tribal'], [-5, 0, 'The Cure · Gallup (flanger y fuzz)'], [-10, -0.35, 'Noise · Ruido sucio'], [-10, 0.35, 'Gótico · Catedral'], [-7.5, 0.3, 'The Cure · Flanger']], { div: 0.75, fb: 0.35, tone: 2600, rev: 'hall', size: 1.1 }, 'Dark wave · Mordiente'),
     'Punk': MX([[-5, 0, 'Punk · Garaje en directo'], [-5, 0, 'Punk · Púa saturada'], [-10, -0.4, 'Punk · Órgano de garaje'], [-11, 0.4, 'Punk · Órgano de garaje'], [-6.5, 0.4, 'Punk · Saturada']], { div: 0.5, fb: 0.2, tone: 3000, rev: 'sala', size: 0.8 }, 'Punk · Directo y alto'),
     'Noise rock': MX([[-5, 0, 'Noise rock · Aplastada'], [-5, 0, 'Noise rock · Fuzz'], [-9, -0.4, 'Noise · Ruido sucio'], [-12, 0.4, 'Seco'], [-6.5, 0.35, 'Noise rock · Muro']], { div: 0.75, fb: 0.4, tone: 2500, rev: 'sala', size: 1 }, 'Noise rock · Pesado y abrasivo'),
-    'Dub punk': MX([[-6, 0, 'Dub · Caja con eco'], [-4.5, 0, 'Dub · Profundo'], [-9, -0.3, 'Punk · Órgano de garaje'], [-10, 0.3, 'Cold wave · Casete'], [-8, 0.3, 'Gótico · Delay largo']], { div: 0.75, fb: 0.5, tone: 2200, rev: 'placa', size: 1.1 }, 'Punk · Garaje lo-fi')
+    'Dub punk': MX([[-6, 0, 'Dub · Caja con eco'], [-4.5, 0, 'Dub · Profundo'], [-9, -0.3, 'Punk · Órgano de garaje'], [-10, 0.3, 'Cold wave · Casete'], [-8, 0.3, 'Gótico · Delay largo']], { div: 0.75, fb: 0.5, tone: 2200, rev: 'placa', size: 1.1 }, 'Punk · Garaje lo-fi'),
+    // 26.12.85
+    'Secuencias 83': MX([[-5, 0, 'Máquina 80s · Caja con puerta'], [-5, 0, 'EBM · Secuencia dura'], [-9, -0.25, 'EBM · Seco y duro'], [-10, 0.3, 'Dark wave · Brillo 80s'], [-8, 0.3, 'Guitarra post-punk · Chorus y eco']], { div: 0.75, fb: 0.3, tone: 3500, rev: 'gated', size: 1 }, 'Dark wave · Mordiente'),
+    'Disco-punk': MX([[-5, 0, 'Post-punk · Hannett (seca con gated)'], [-4, 0, 'Dub · Redondo delante'], [-6, -0.4, 'Punk · Órgano de garaje'], [-10, 0.4, 'Juno · Chorus I'], [-7.5, 0.35, 'Guitarra post-punk · Chorus y eco']], { div: 0.75, fb: 0.35, tone: 2600, rev: 'placa', size: 0.8 }, 'Post-punk · Angular y seco'),
+    'Tribal gótico': MX([[-5, 0, 'The Cure · Pornography (tom-tom)'], [-5.5, 0, 'The Cure · Gallup (flanger y fuzz)'], [-9, -0.35, 'Post-punk · Espacio Hannett'], [-10, 0.3, 'Gótico · Catedral'], [-8, 0.35, 'The Cure · Flanger']], { div: 0.75, fb: 0.32, tone: 2800, rev: 'hall', size: 1.1 }, 'Gótico · Oscuro y grande'),
+    'Industrial': MX([[-5, 0, 'Noise rock · Aplastada'], [-5, 0, 'EBM · Secuencia dura'], [-10, -0.25, 'EBM · Seco y duro'], [-11, 0.3, 'Noise · Ruido sucio'], [-7.5, 0.3, 'Noise rock · Muro']], { div: 0.5, fb: 0.45, tone: 2400, rev: 'sala', size: 0.9 }, 'Cold wave · Metálico'),
+    'Shoegaze': MX([[-7, 0, 'Shoegaze · Hundida'], [-5.5, 0, 'Dark wave · Sinte grave'], [-7.5, -0.35, 'The Cure · Disintegration'], [-8, 0.35, 'Solina · Ensemble'], [-5.5, 0, 'Noise rock · Muro']], { div: 1, fb: 0.4, tone: 2600, rev: 'catedral', size: 1.1 }, 'Dark wave · Profundo y envolvente'),
+    'Dream pop': MX([[-7, 0, 'Máquina 80s · Caja con puerta'], [-5.5, 0, 'Cold wave · Chorus frío'], [-8.5, -0.3, 'The Cure · Disintegration'], [-9.5, 0.3, 'Juno · Chorus II'], [-7.5, 0.25, 'Gótico · Delay largo']], { div: 0.75, fb: 0.42, tone: 3400, rev: 'hall', size: 1.3 }, 'Dark wave · Profundo y envolvente'),
+    'Pop ruidoso': MX([[-6, 0, 'Shoegaze · Hundida'], [-5.5, 0, 'Punk · Púa saturada'], [-9, -0.35, 'Noise · Ruido sucio'], [-10, 0.35, 'Punk · Órgano de garaje'], [-5, 0.15, 'Noise rock · Muro']], { div: 0.5, fb: 0.3, tone: 2600, rev: 'placa', size: 1.3 }, 'Noise rock · Pesado y abrasivo'),
+    'Revival 2000': MX([[-5, 0, 'Punk · Garaje en directo'], [-5, 0, 'Post-punk · Hook (agudo con chorus)'], [-7, -0.3, 'Punk · Órgano de garaje'], [-10, 0.3, 'Juno · Chorus I'], [-7, 0.35, 'Guitarra post-punk · Chorus y eco']], { div: 0.5, fb: 0.22, tone: 3200, rev: 'sala', size: 0.9 }, 'Post-punk · Revival moderno')
   };
+  // compensación de volumen por sonido (dB): los presets de sinte medían hasta 29 dB de diferencia con las mismas notas (23-12-2026)
+  DH.TRIM = {"synth": {"Cuerdas Omni": 3.0, "Solina Ensemble": 3.5, "Pad Disintegration": 3.0, "Juno Pad Frío": 3.0, "Juno Brass": 3.0, "Lead Transcendent": 2.0, "Lead Odyssey": 9.0, "Secuencia MS-20": 9.0, "Secuencia SH-101": 6.0, "Campana DX": 1.0, "Órgano Frío": -1.5, "Piano Casete": 4.5, "Coro Vocal": 14, "Arpegio Frío": 7.0, "Ruido Industrial": 14}, "bass": {"Moog redondo": -1.0, "Moog G-funk": -1.0, "Moog seco": 0.5, "Rhodes grave": -2, "Rhodes con wah": -0.5, "Rhodes sucio": -2, "Reese corto": 0.5, "FM eléctrico": -2, "FM con pegada": -0.5, "FM suave": -1.0, "HH dedo boom bap": 0.5, "HH apagado seco": 0.5, "Funk slap y pop": 1.5, "Funk solo slap": 1.5, "Funk púa con wah": 2.5, "Funk dedo": 2.0, "Soul Motown": -0.5, "Soul Stax": 0.5, "Soul apagado": 0.5, "Jazz dedo": -1.0, "Jazz fusion": -0.5, "Nu soul profundo": -0.5, "Post punk púa": 1.0, "Post punk fuzz": -0.5, "Post punk corcheas": 0.5, "Disco octavas": 2.5, "Rock medio": -1.0}};
+  // y por preset de efectos: la compresión y la saturación suben el volumen hasta 17 dB (medido en LUFS con la misma parte)
+  DH.FXTRIM = {"drums": {"Seco": 13.5, "Post-punk · Hannett (seca con gated)": 6.5, "Gótico · Caja de ritmos grande": 6.5, "The Cure · Pornography (tom-tom)": 5.5, "Dark wave · Máquina 80s": 4.5, "Cold wave · Lo-fi apagada": 3.0, "EBM · Seca y dura": 3.5, "Punk · Garaje en directo": 1.5, "Noise rock · Aplastada": -2.5, "Deathrock · Tribal": 6.5, "Máquina 80s · Caja con puerta": 5.5, "Shoegaze · Hundida": 3.0, "Dub · Caja con eco": 7.0}, "bass": {"Seco": 5.0, "Post-punk · Hook (agudo con chorus)": -8.0, "The Cure · Gallup (flanger y fuzz)": -9.5, "Gótico · Púa con chorus": -8.0, "Dark wave · Sinte grave": -8.0, "Cold wave · Chorus frío": -7.5, "EBM · Secuencia dura": -10.0, "Punk · Púa saturada": -11.0, "Noise rock · Fuzz": -12.5, "Dub · Redondo delante": -3.5, "Dub · Profundo": -4.0}, "synth": {"Seco": 8.0, "Juno · Chorus I": 4.0, "Juno · Chorus II": 4.0, "Solina · Ensemble": 4.0, "Post-punk · Espacio Hannett": 7.0, "The Cure · Disintegration": 4.0, "Gótico · Catedral": 3.5, "Cold wave · Casete": -1.0, "Dark wave · Brillo 80s": -1.5, "EBM · Seco y duro": -9.0, "Noise · Ruido sucio": -7.5, "Punk · Órgano de garaje": -1.5}};
   DH.MIX_KIND = { drums: 0, bass: 1, synth: 2, keys: 3, loop: 4 };   // posición de cada instrumento en tracks de DH.MIXPRESETS
-  DH.STYLE_MIX = { mcr: 'Post-punk · Martin Hannett', cure: 'The Cure · Pornography', goth: 'Gótico · Sisters of Mercy', bauhaus: 'Dub gótico · Bauhaus', cold: 'Cold wave', molchat: 'Darkwave ruso', club: 'Darkwave club', ebm: 'EBM', siniestro: 'Siniestro 82 / Movida', death: 'Deathrock', punk: 'Punk', noise: 'Noise rock', sumo: 'Dub punk' };
+  DH.STYLE_MIX = { mcr: 'Post-punk · Martin Hannett', cure: 'The Cure · Pornography', goth: 'Gótico · Sisters of Mercy', bauhaus: 'Dub gótico · Bauhaus', cold: 'Cold wave', molchat: 'Darkwave ruso', club: 'Darkwave club', ebm: 'EBM', siniestro: 'Siniestro 82 / Movida', death: 'Deathrock', punk: 'Punk', noise: 'Noise rock', sumo: 'Dub punk', sec83: 'Secuencias 83', disco: 'Disco-punk', tribal: 'Tribal gótico', indus: 'Industrial', shoe: 'Shoegaze', dream: 'Dream pop', pared: 'Pop ruidoso', revival: 'Revival 2000' };
 
   /* ---------------- presets de máster: los de SampledHead Editor (Ozone 9 + estilos) ---------------- */
   DH.MASTER_PRESETS = [];   // [{c, n, p}] — los rellena dh-master-presets.js
@@ -2344,7 +2435,16 @@ registerProcessor('basshead', BassHeadProc);`;
       this.sd = c.createGain(); this.sr = c.createGain(); this.sd.gain.value = 0; this.sr.gain.value = 0;
       this.vol.connect(this.pan); this.pan.connect(this.gate); this.gate.connect(dest);
       this.gate.connect(this.sd); this.sd.connect(bus.delay.input); this.gate.connect(this.sr); this.sr.connect(bus.reverb.input);
+      // envíos de las piezas de la batería: siguen el fader de la pista
+      this.prv = c.createGain(); this.pdl = c.createGain(); this.prv.connect(bus.reverb.input); this.pdl.connect(bus.delay.input);
+      this.pieceSends = { rev: this.prv, dly: this.pdl };
       this.key = null; this.an = null;
+    }
+    // «graves limpios»: por debajo del corte la señal no pasa por saturación ni modulación (Linkwitz-Riley de 4.º orden)
+    cross() {
+      if (this.xo) return this.xo; const c = this.ctx, f = t => { const b = c.createBiquadFilter(); b.type = t; b.Q.value = 0.7071; return b; };
+      const l1 = f('lowpass'), l2 = f('lowpass'), h1 = f('highpass'), h2 = f('highpass'), i = c.createGain(); l1.connect(l2); h1.connect(h2); i.connect(l1); i.connect(h1);
+      return this.xo = { input: i, low: l2, output: h2, f: v => { for (const b of [l1, l2, h1, h2]) b.frequency.value = v; } };
     }
     // conecta solo los módulos que están en uso (lo que no suena no gasta CPU)
     wire(fx) {
@@ -2352,30 +2452,33 @@ registerProcessor('basshead', BassHeadProc);`;
       if (fx.hp > 0) on.push(this.hp);
       if (fx.lo || fx.mid || fx.hi) on.push(this.lo, this.mid, this.hi);
       if (fx.comp > 0) on.push(this.comp, this.mk);
+      const col = fx.drive > 0 || (fx.mod && fx.modAmt > 0), xo = fx.xo > 0 && col ? this.cross() : null; if (xo) { xo.f(fx.xo); on.push(xo); }
       if (fx.drive > 0) on.push(this.drive);
       if (fx.mod && fx.modAmt > 0) on.push(this.mod);
       on.push(this.vol);
-      const key = on.map(n => n === this.in ? 'i' : n === this.hp ? 'h' : n === this.lo ? 'e' : n === this.comp ? 'c' : n === this.drive ? 'd' : n === this.mod ? 'm' : n === this.vol ? 'v' : '').join('');
+      const key = on.map(n => n === this.in ? 'i' : n === this.hp ? 'h' : n === this.lo ? 'e' : n === this.comp ? 'c' : n === this.drive ? 'd' : n === this.mod ? 'm' : n === this.vol ? 'v' : n === this.xo ? 'x' : '').join('');
       if (key === this.key) return; this.key = key;
       for (const n of [this.in, this.hp, this.hi, this.mk, this.drive.output, this.mod.output]) try { n.disconnect(); } catch (e) {}
       this.lo.disconnect(); this.mid.disconnect(); this.comp.disconnect(); this.lo.connect(this.mid); this.mid.connect(this.hi); this.comp.connect(this.mk);
+      if (this.xo) { try { this.xo.low.disconnect(); this.xo.output.disconnect(); } catch (e) {} if (xo) xo.low.connect(this.vol); }
       const outOf = n => n === this.lo ? this.hi : n === this.comp ? this.mk : n.output || n, inOf = n => n.input || n;
       const seq = on.filter(n => n !== this.mid && n !== this.hi && n !== this.mk);
       for (let i = 0; i < seq.length - 1; i++) outOf(seq[i]).connect(inOf(seq[i + 1]));
     }
     set(tr, fx, on) {
-      const c = this.ctx, t = c.currentTime, f = DH.EQF[this.id] || DH.EQF.synth;
+      const c = this.ctx, t = c.currentTime, f = DH.EQF[this.id] || DH.EQF.synth, off = !!c.startRendering;   // al exportar, los valores entran de golpe (sin rampa en el primer golpe)
+      const to = (p, v, k) => { if (off) p.value = v; else p.setTargetAtTime(v, t, k); };
       this.wire(fx);
-      this.hp.frequency.setTargetAtTime(Math.max(20, fx.hp || 20), t, 0.02);
-      this.lo.gain.setTargetAtTime(fx.lo || 0, t, 0.02); this.mid.gain.setTargetAtTime(fx.mid || 0, t, 0.02); this.hi.gain.setTargetAtTime(fx.hi || 0, t, 0.02);
-      this.mid.frequency.setTargetAtTime(fx.midF || f[1], t, 0.02);
+      to(this.hp.frequency, Math.max(20, fx.hp || 20), 0.02);
+      to(this.lo.gain, fx.lo || 0, 0.02); to(this.mid.gain, fx.mid || 0, 0.02); to(this.hi.gain, fx.hi || 0, 0.02);
+      to(this.mid.frequency, fx.midF || f[1], 0.02);
       const a = fx.comp || 0; this.comp.threshold.value = -6 - 24 * a; this.comp.ratio.value = 1.5 + 4.5 * a; this.comp.attack.value = this.id === 'drums' ? 0.012 : 0.006; this.comp.release.value = 0.16; this.mk.gain.value = dB(a * 6);
       this.drive.set(fx.drive || 0);
       const m = fx.modAmt || 0;
       if (fx.mod === 'flanger') this.mod.set(m * 0.8, 0.22, 0.95, 0.003, 0.55); else if (fx.mod === 'ensemble') this.mod.set(m * 0.9, 1.1, 0.9, 0.005, 0); else this.mod.set(m * 0.85, 0.6, 0.55, 0.007, 0);
-      this.vol.gain.setTargetAtTime(on ? dB(tr.vol) : 0, t, 0.015);
-      if (this.pan.pan) this.pan.pan.setTargetAtTime(tr.pan || 0, t, 0.02);
-      this.sd.gain.setTargetAtTime(fx.dly || 0, t, 0.02); this.sr.gain.setTargetAtTime(fx.rev || 0, t, 0.02);
+      const lv = on ? dB(tr.vol) : 0; to(this.vol.gain, lv, 0.015); to(this.prv.gain, lv, 0.015); to(this.pdl.gain, lv, 0.015);
+      if (this.pan.pan) to(this.pan.pan, tr.pan || 0, 0.02);
+      to(this.sd.gain, fx.dly || 0, 0.02); to(this.sr.gain, fx.rev || 0, 0.02);
     }
     setKind(id) {   // la pista cambia de instrumento: frecuencias de su EQ
       this.id = id; const f = DH.EQF[id] || DH.EQF.synth; this.lo.frequency.value = f[0]; this.mid.frequency.value = f[1]; this.hi.frequency.value = f[2];
@@ -2419,7 +2522,7 @@ registerProcessor('basshead', BassHeadProc);`;
       this.sum = c.createGain(); this.fader = c.createGain(); this.safe = c.createWaveShaper(); this.out = c.createGain();
       const k = new Float32Array(2048); for (let i = 0; i < 2048; i++) { const x = i / 1023.5 - 1, a = Math.abs(x); k[i] = a < 0.9 ? x : Math.sign(x) * (0.9 + 0.1 * Math.tanh((a - 0.9) / 0.1)); } this.safe.curve = k;
       this.delay = DH.fx.delay(c); this.reverb = DH.fx.reverb(c); this.delay.output.connect(this.sum); this.reverb.output.connect(this.sum);
-      this.strips = ids.map(id => new Strip(c, id, this.sum, this));
+      this.strips = ids.map(id => id ? new Strip(c, id, this.sum, this) : null);   // null: pista que no hace falta (exportar una sola)
       this.tracks = this.strips;   // compatibilidad: G.tracks[i].in
       this.sum.connect(this.fader); this.fader.connect(this.safe); this.safe.connect(this.out); this.out.connect(c.destination);
       this.node = null; this.liveMode = 'full'; this.meterCb = null; this.mt = null; this.lastPreset = null;
@@ -2440,7 +2543,7 @@ registerProcessor('basshead', BassHeadProc);`;
       const sd = S.sends;
       this.delay.set(Math.min(3.9, (sd.div || 0.75) * 60 / bpm), sd.fb == null ? 0.35 : sd.fb, sd.tone || 3000);
       this.reverb.set(sd.rev || 'sala', sd.size || 1, this.light ? 1.8 : 6);
-      this.fader.gain.setTargetAtTime(dB(S.master.vol || 0), this.ctx.currentTime, 0.02);
+      if (this.ctx.startRendering) this.fader.gain.value = dB(S.master.vol || 0); else this.fader.gain.setTargetAtTime(dB(S.master.vol || 0), this.ctx.currentTime, 0.02);
       this.setMaster(S.master);
     }
     setMaster(m, force) {
@@ -2692,6 +2795,149 @@ registerProcessor('basshead', BassHeadProc);`;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<script>
+/* DarkHead: trozos de un set de Live 12.3.2 para exportar .als. Generado con tools/plantilla_live.py: no editar a mano. */
+(function(G){G.DH.LIVE_TPL='H4sIAAAAAAAC/+x9aZPbRpLoX1F4Y7+tmqgqnA4/R/Rp94xkyaIsz05MxATVRKv5xCZ6QFLH7Nv//rJwEFcBKCSSbLAbclgigWIhK5GZlVdl/s8PN8vFw+vFfPHDjz/8JP89h+8vruf/5x8/GP/44cX7xb0ff/z5p1fB/fX8xYfZcptcejFJLn5Y+F/LN863YeivNtPNLNzU3LtcZdOZ6XTBQ/y38ofyhuJX0dh3/nK2WXzxVb95s9pd3YRbP77xZrt5PQs/+2F5ul8X87m/qgUiu60AZRKv4LfZfQZIfOd0tQo2AGGwKt04D5ZBBgNzErBn29XN3etgXl1QdOf37Wy1WayLEyYj5FubLj6tZptt6Je+rn/+6Z1/H2z82celX7ize+sA/vbeD2eboIKaC38V3C9WqltyrjIgk5pHwZ0yUJPSgMvVF38ZPMhbu4/RlLkb05swWC79UP70Lczih1/8EBDk325U0LxbfLpT3pjUTBSB5C/9G4lk+QZv7oJQNcGbzZ2vvDEpTfHK/wS42426nS3XCTW+m92rLv8SBsEXmGGzWaw+rdPv11W6Kw+8ANoAtM9Vk34ABN4sNt9P74PtqkLfV4CK4OtpAnH8rbC25JHX61eL1efcEzLWkkxwvZEkBHOsM9quPuC0PGv+5pkatPO72erGz37JDMXtym//sr1/uF7N/W+nZXh2d86aIL1c1eJzUkTZL+FiDr9dfPPnVUZKZ5Z3VdzE7PTFL+bXK8Dhl9nyLQxe7kbwZEG/bYKlnyGXJ7JwNXt4H8hfK95L9FTF9UkCcuj7//aVQi++lRd4RkoFf87CB+Ws72ef85T6kqW/uF791f+u+MH0Zrb0r1e3QXg/i1H5LggqoBRka8bB5Z/+BoIH+ACe9D6c3XzOfcwLuniQ3Pjkx8svsC3lNr0XF9uYhpMXlzLOjuje3N7mrtmShuU80QOS5U5yz8gv205BT8HKfYThb/1wB9EUCESKRPn51WK9iQWhYoT8/jYMPs4+LpYAEsiE7UM0uHzxev6Lv4opE37lf9vk3lMKd/NvolXWT8Jziy+MS9FxNlt9jgXjeTAL136FTLIBV4tV9TZA9ymc3Utm/1S9GyFmvoAnAmsCH/09CO5bB8W7QIXcCqNAaSjM5dpOzbDSbC+FI1QjI8LVAC8aVw/h9MFfLkHyw+5164NydVNhkdObmwXoLZvZsmGsSJEr71yBQiUZUM6vEnuX3x5gr1wDewxN4uWALIq8vNAugz9J1d+ff/ivSC0+3c4XgdSLow+PpBi7KMXYpVWM3R6KsVuvGEsk//MBnvtx9s8LeOKv/mzeSVm2R1151JX1deVUso7K8qgsd1WW8yt4gtrydHb/sPTf+bdy3cmHdON4O9vcvf/+4JdfS/5+SUwrLqlmeBX9+uazwl2S3sqhJJEf4eITkMFSgjld/Dv7ncOYaZrFQefhTabbCNNLlLVpsA1v/F8XOX5OiTNd/KvZegM7ysUsp/swx3MNwxSOmZ/mPADK+7aJLkRY/GM9+1Sc3Eh3hNvZdrlJjYrcvLZpFMck7yP/dNPc8W58d/0+ON1uAklRFeU99z7frNb+BoTcHyCq48/RZj1b5y6oqDz9nZxftbf+Es5W2+UsBNn4PljlmEsoBgCC5La527ithFGW25vNNsJGeQhPhoBBtFovQCt656+D5baAOLs0RIrSAqi8NCDdEKvi8DyQCPsGZsWV5IpVDimKMdV5eKpyfV/dKJj118XvKhEzy8FavLyO/7levfJXn3LMZGRDQE9T35SqajTHaQgTLDaL2RIYRSV0zsNgvb6NngOCbOOrHnO9ArUUdsvPVV02f7uAjiKUjb/f3VdNcL1O+CF+kmIFhREwl8q7keDz7WJzc1eyNpPnRLcKdmaB0z4A4d1XpFfEGJGivM5/yYyEqX+T8yWc+bNN7uuk+htW+I1Z/I2r/g0v/ubEYJYdsU7+pyeGYCk/TQpgT2df/HnuChD/dBP6gA2gFxidXE4MeCUNXa+nwerTe//+IXgFCnzObMhLk50NJa2r9TLYSMNKfof3vsmp00pjKh0H2pi8EU2YXQNRBv6PBwVov/n+HGRgtBurCGM3B8B0D9Zf5HxJIyE5XxETEZalaurP3wfB8u1s5S/lnpO/LoXMbkuVW1q8raT3d06Q3a2upuP1OtprwHhMprxeXQQ3QJm5rSaH89iKD/158is5pUqQRwu9gM38e4rfynOjCzEvnM3WNWpRfh65RrBGbm+lNv/FL2zw/OXr64vr+EdyD+oSLHkNRlIohdnVIlxv5PtT/HoSP70UWEkYSG6Z8SuqNZuUQ6LVJY6wipYW3fwDFKrlXMkjF/6XxY2/ls67P8PZwwMwSfSWqyTeNOY0DKW3S75vObxpqNQmXwGRNo2R9AD6zWwH7//8b+nHuY/x8/3d96u6pU5yv45tnkbMRQLoLdAMWGKRKGgaAO5W0EnU2raKJCX/J0gLG+TA22C9gU0dXtA6nivCblV7k+8QDKbFKk9FyVJbLuQkXMq88XyVDSe5W9EwcDJAPvtXXxrzmdLk7kRyHsLKhXX0wk/n4IKEK7Nl6W6JAIqyvjSPxGe6oPO7IACml8QXqRx9ERJLOZBr22X0yA+L9QJsTyVgzXBEW9T16mELXs+t9AxI8g8/5QguGQGuQ7A1ASWTaQLEH5K/wIvwAHQK+yf8dvcbGHvy4nqVivavdePYJFFWXz/kPBN/B826YDmlNC/Fn3TMSgN+lTN4U8tqVnM71QIKT4EvkQZ05q/mIJHX77erPGg55lbgSO6VjViLB+yQdnK6XE5S7m5G3I8vYCwgb92KvSNAXRVPETJBZ22jOBgyeQ1ipxVlrwF0P3wKyFKhRiKwGVvJCIgxrfxWZGWDjp+uKpj6Fjl3O2qXEBGZrdS7+lnozz7D9IpBOQH7ZlXz0NfgCZgtFfNmW0XyKmN92/IcL9aPbz7XCf5J+bcxhZyfv1mBnvD+DnzTd7BHRaHXnMvATCH6ljPenRwuFRNM5MKyLSb1+yj8wW9nEJT0gQmbFK+3ATiH/EQnYJ6TUoCkkJ01Aaab9KFGvtZqWCMbmN/TagdHjvpN5A7KLKjSDYlrH+KM4eIhdhFdN+zx07tgC0HJu+BrPENBC8+N66rfF1xqeWBLN7TZo1bJncIvU7Vefv5VrjUs6GmruR45GyeGARa2zbnjWE7C7hEpAbhxtOSd1EGLlKj+VZ4s80RZnqmWcVwDwzg72i7PxlpnK/9WvqwIdUkQ4Oy7JAKlpVDEfc3LYMf8MjjpyxCHfBmThEMgXQAsupBMsrvmkCT7bnVT8BZMwV5VelJmK5XjBC5r0qQmFb6kIzyLlPBsDOFF6Jk+QALRFDZEP4Dvr/Tw9ZIdGGE2swgRBrOhEFbBVfHCOz3kPQLuHFLcuf1xB6iKffa0KGvfJU48z+I2Fy6Oax1SrkUhMsXbzjEyjZOkov3hz8U8F27yRC6KJIMsiSOlA8rrUYHW/xtfYPWV8aY3NSkvLdoTG1T7SWJ6SXN96v9rK7PrjtwS84xnZInZoyV2cEssDX3I9xQRRLCSWa8wy+Vqe1+WGH/1/Yd3/k0QzrNxr4A3VzeqJBk5d/oCdwGUMKPXJKt6XeKANJSX8w5fr3dX38JS82vMYVk+63Q1j+7sxpejSqrpJyrYJkXw42VLeXINof17NT3I8EvEEDk1P0sxTCcoSjvpot99iVl4fWJkEqDdCFT8XDUny+ast4xY7ZxMNSfP5hQIOLlqTpHNaSLmFKo5zWxOCzGnqZrTyua0EXNaqjntbE4HMaetmtPJ5nQRczqqOd1sTg8xp6ua00u1UMMwEHN6Spo3skkxjMTUnMSyWVGspOQlxrNZMczElNzERDYrhp2Ykp+Ymc2KYSim5ChmZbNiWIopeYrZ2awYpmJKrmJONiuGrZiSr5ibzYphLKbkLJaxFsOwFlPyFs94i2F4iyt5i2e8xThmVvU+lfEWQ21USt7iGW8xDG9xJW/xjLcYhre4krd4xlsMw1tcyVs84y2G4S2u5C2e8RbD8BZX8hbPeItheIsreYtnvMUxvMWVvCUy3uIY3hJK3hIZb3EMbwklb4mMtziGt4RaC8x4i6PUQCVviYy3OIa3hJK3RMZbHMNbQslbIuMtjuEtoeQtkfEWx/CWUPKWyHiLY3hLKHlLZLwlMLwllLxlZrwlMLxlKnnLzHhLYHjLVPKWmfGWwPCWqeQtM+MtgeEtU21jZbwlUEaWkrfMjLcEhrdMJW+ZGW8JDG+ZSt4yM94SGN4ylbxlZrwlMLxlKnnLzHjLxPCWqeQtK+MtE8NblpK3rIy3TAxvWUresjLeMjG8ZSl5y8p4y8TwlqXkLSvjLRPDW5bag5HxlolyYSh5y8p4y8TwlqXkLSvjLRPDW5aSt6yMt0wMb1lK3rIy3rIwvGUpecvOeMvC8Jat5C074y0Lw1u2krfsjLcsDG/ZSt6yM96yMLxlK3nLznjLwvCWreQtO+MtC8Nbtto/mPFWQ+C33vNkK3nLznjLwvCWreQtO+MtC8NbtpK37Iy3bAxv2UrecjLesjG85Sh5y8l4y8bwlqPkLSfjLRvDW46St5yMt2wMbzlK3nIy3rIxvOUoecvJeMvG8Jaj5C0n4y0bs285au97xls2yv2u5C0n4y0bw1uOkrecjLccDG85St5yM95yMLzlKnnLzXjLwfCWq+QtN+MtB8NbrpK33Iy3HAxvuUrecjPecjC85Sp5y814y8HwlqvkLTfjLQfDW66St9yMtxwMb7nq2FbGWw4quKXkLTfjLRfDW66St7yMt1wMb3lK3vIy3nIxvOUpecvLeMvF8Jan5C0v4y0Xw1uekre8jLdcDG95St7yMt5yMbzlKXnLy3jLxfCWp+QtL+MtF8NbnpK3vIy3XAxveerIccZbHip0XBM7zpjLwwWP1dFjI2Mvj6PmVcePjYzBUNkYMIF63ozFUBkZMIF63ozJUFkZMIF63ozNUJkZMIF63ozRUNkZMIF63ozVUBkaMIF63ozZUFkaMIF63h27MVSmBkygzqowsnlR/FaXrcGyeVH8VpOvkSVsMFzCRk3GRpaywXApGzU5G1nSBsMlbdRkbWRpGwyXtlGTt5ElbjBc4kZN5kaWusFwqRs1uRtZ8gbDJW/UZG9k6RsMl76hzt9gWQIHQyVwMHUGB8tSOBgqhYPxmvyojN8YLkFKzW9ZGgdDpXEwdR4HyxI5GCqRg6kzOViWysFQqRxMncvBsmQOhkrmYOpsDpalczBUOgdT53OwLKGDoRI6mDqjg2UpHQyV0sHUOR0sS+pgqKQOJrM6JpXs4UnpvENSG/EpHIAARPFndADCGQ9APKkDEHHRriM8+pACHp9Hqz0tqJHupZ4hqQr5EKyj+kb1D2jfjhsnUlSfVD+Lc51jo62TRXU3QRhDkbT6NbWrArWTREU7v9VP3b4E1e9TQo0rfNXP3q4TNM2jKvNZ/zJ09I+22VRFQ+uf6HZ4Yv37j6RRxF9Rqe63CWHmDv5CYMExmcvNvIwoo0z31+hTSaxyKmlS0RsKRdeSKnoRyLL6+TIDNpYzhdHFb+/8PxehH1+KqjtGyKq2vYiQ9xGk3LtCYwnPTjUTEO/qUqo7fejV7DuoJ1k590o1y9LI8+0a5N7i34nki8uULmfrdbzRVAqo32ygJF7pHk/3hu+yxFCpLFLaagSORz8USiaz/IywG4Tfc4pIsj3KYt3+HCZeVwseyTXIO69lGe0G7VG5zsmuyKYsvzmTBZ929TdPd98S1jfHApx0BTjNlxF+D12B0xwLcI4FOMcCnGMBTsICnK8ZWQHOsfzmWH5zLL85lt8cy29KQ9t9Pj5PznR9nnz0eY7lN5troXGPshaaxpHDsfxm/cvQOFvZ5WXw4y+/CasQY/nNvVdEFCYp4VlPvvymLSgRpnF65AmV37RJS5fa9jMtvwl8ZpNyrXO05TcBeHcsvzkMS0w8o0YInI/ZJ0PNPuFj9kmVOTXKVvTLPtGoYEGWfaKhR5Bkn2jUz8Bmn2gU0eiRfaJRTIMs+0TrUDFp9ontPPfsk6ecxGpaz0iNEKMaMSaxHpMaYe9bjXAOqEa4B1Ij3P2pEd4+1QiNekx0aoR3aDVCq2rHmMSKSmKtzz6dZBmTUYP1CBlh1Mp8u9wsYuSEbX3Wj0GXARJzn8uBHLnWg+sygHiYexOsLvzbGRDP7n4Ck8Q9pP760S/e+XLZX/y3s81dISvDSfkqu7+7l7DABDKL4G3LzLl1IvHCFFO50Qnvfa8WF3sVTXzzWaEQpbdy5JaQYbj4tACukyso5EIbxfvn4U0lES56tb8ucm823QxSdMQrg4cmKcZ55kspU41cucXH2N+fHpmxFoUaKRl/trq5K9zLSZg8pqOFJB9yQ0bqKVDPpIKyszD4Cq8qyTgtLAx2l/D7j9Pvq83d+j8K6weCiaaQkuYv68q7zJFWI6MbI6PvidFzn2MW2s2WPm4eXfhxFk/x40Li70fFMxQcmBMk5DbeGzgi8jVcbHxQ3TbyYAEcs9jef8ypQyKqAxa9Wsjmi0IxGdRwTCTV02AvjIXZq2AGGdTvZvfq5GmYIooB3c6q8f+i4JE0CLvu/F3wMbel5ybL7qqSCbK77+TLeeuHi2DeMAj0nOB+6uek8EsOVbWEJWxvF8YtLf1VEDwkmkIgT01fp5p2jSyPfgn2ZbihzXMwSCLPUjmhS3OQs6HSHApYir+88lefNnfEsWcynNmkOHPwOMvQFDzoauc58qxf4aByR7PVBQ/DJgyPkjA8VOZgEUnBgwy9D1T2eIwUXRyLrhhFk7Jsf+fDXrn26bjKG1Te3m5501W8sxEtcli9wVeZwhKb1EG4f24ogqXPDxYpP9g99uIdqqbbj2/WN1LRodxfPGdIRBKvTUY+CuGV6PtkhwDpM3wIYnQV1E+xM8jhVYPdH3yt6rs5N1+qVUeKfOb99+EUNnEurOlWsWG6ONJ0SUnTw5BmEVO7b1eLFfEG99JSMLVlYBDHDYMQcVyjoGET4mJURYT36jY4vZcuzmHqBtzgpHgTqPTrEqLS3xJLQ26YRyMNMxTohmUmiZyLvVldUNceRuCGNWjMyfhQ5OuJF5+P3fifZjffpaOsE//VIsJhB0r2tRqTffPLIlwcP9DizMbFxQs6X4Q328Xm1cOvD0SrE4NYXWFdyZezh9+C1wHRMs0DLZPpLDNd2TQWZkTiyBmUOErWBrHsf+mtUGoruhu9UB0EyH7fcbd3KD1q3EF51BI8RRLsd92TkrYX/XFd/QMwwoj+RMVGKy8ViT6XFH0o7XyHuHdR1Rq9c6Ze9J9rpzUrUfx+wi0U1lxS1dxFqeYRsv42UB3cJdXBXZQODri5CCFAuHcUcROHI5MUR6j4SYKgTDc/3WwgnipzTHQ5kRmJVLK05VjlJ3lkGtidgDS2wnGxlTz64s+vwFe6HCqXkgp/18NjLMFS/KWDZnXgw92wSo9U9HsMj7METRf+zey7PsNannci1Q7H1USdAnM2mkc90n3BQ+0LOYRFHztw6KHDgtwj3SM8C42vBEnR5w78yQ7Pn6S7gOegMZZgaQp1TyF9d8jbAKmHnuM89EU0QT6ZD4VOO0i1qDqAYYjHkGqC1FMvDKQ5kENZ8mXARCdIvfQC56Uvoin5NmTpJgyTFGtWD6zt8BSlPtD4a4VhD8KjmV9U8KAvhsCwieSQ0Pfp8MQWEoSmkDAcUjJxsekxqTSCOk8bfSyKHrLIxOGLMvtKMAPHVhmW5N8f/OUUUrnJDSFDhTYknTFGijdUGlYRV+dbKLm+2shcZUiWqJ5koosgCiaGF0HcR2D+pcOrADkcRzCk+xdD7V8pjmrC0OkvM58YzHH2PYlFD9FKFMwmxSrK5skjKfoMPBncLDbfB6p/MpcUZx4aZxmeoq+QNDJQh7XgpGYOZ2iURTiaFBIk8gdf4nyT9Pr0bvbQLXtEK/HGPp40xAQBcREBqG8Q1YbsUqLvZdoPpn2vEHYV/vRa1zwuhzSPy+1VkC/6dz8qGV3iG6UWy3FabBlR8XdIu9yLLkuFOVI9luP02DKm4u9DT7ZkghRzJh5zOUyBgAvgtP1ssORmkSLNRhYITnCUfho8k5LuB8ztg7UMV+mVd9o10g/OoqTbAjf64C3CUvpl6LKNk+4KnPdBnDKX/IiTNTjpvsHNwydrDKbVgVw/6YbC7eeQyMFJtxPuPq9EDk66qeA6nRwikWM//CpIdxZca5LjSusQpPuFMA+f1vHYJEe6RQj7uSV5cEG6Xwj3MZI8hqSzCNIdxDSeRQIIN0l3DpMPLAGEm2JMACEwr0zSvFHTeuIJINwkzRo1nWeSAMJN0tRR09t3Akguqv9m5UOlzE12QdbyuV5hvCmu1yMWi2Vxi/QggoWKxuZRlih3dFuBxQdx7LewLrlg6Pd7PERCajZZJpZIdjibVNhuUoxLn26/wT3qcL1lHU24PkVAlORAjIXjSVqIVg+ogH/XJwY5IpxjIocUB+lHRo4O9+jQwWQXke8X61hcgUBcxRVpY0TdqyqwZ4NUUqs0RekK6z8pTDFJQQZ15dhAT0EG4+8Ioc9DLcluEy4VDxvwCq6g2PBHiBVUh+aXk35mT2tpLLc0/rSWxnNLE09raSK3NPNpLc3MLc16WkuD5fyyDD6C1vDzT1De/UMQ9asp1fDa3QB9Qer1iUGiLLzub6DWPrTGKhS+zI5XZAYDFDQBS6CwkCTtdPoATWbmh8oVwZpapP5s28A14s4jCrSNvwfS3FrcbgZbH5TbpB5tG+XRLmLqbRBuZrJfRUDnzLDFIFpql5eWfe8chmOWIMkhYmgnt03q5LZRTu4yAnc9NiLgy3Iz34SjOCBlnuZDSQBZ4uZMBO+QfcM2qU/dRvnUd2hKPuwrx5UUb6Q+ddvrgbcMXcmF69XNcjv347wluuKHxpD8D+qlTjLeu14nR49U+o6s0S01LFWbmbjQXeFO7peTnd4VdT70Nxto0APf0n5ub2efKjPKXetyLluoflisF9AwSNlKBroTruZr9a147rh2OzQaBG2xQv8f/HCzgKXHg/4eBJWGrtA2Ed5PPNnlSjYuUve0idGWtgxsAHlSQkH8w+lycQMXmpE8KQ/Od+IJo/6Ii11/xLQPVPpCn0KLROE4z6ZFIqx1aC0SmV7nNKOhc9oTa49WYrKn1wpxH00QrQb6iGXZWsbSXshg2hrqOG7v15O/Lm4+R3+9uHj9t5Ovsy/9Cek8CP0XrxYfw1n4vZaovn79epJ0qzu5Ce4nxkD7JUZY+g/5939y49fFZv2jRNaPcoLr+T8hKmRq9VCcjC33BtFyz4L2B8Izsw0I0XGv3GZ+uA33YKsjtHdhtmfQcA9WaZPibHAN9wCmseEeijA8SsJwn3bDPVggI0XXwBvuAYTH3nBPw0x0x357uH57gDqLlB0G228PYBv77R1Tvz14YS4paT6XfnvCoazsDrM9k357sFJOirdH67ensWN65nE0jYvQsQMx8zYdbcEI4VKmCcBsfLDdPajOCsIiBSnKzKdfFQJWaZHizH5OVSFgvQ4p9tyBVoUgJDdKL4TrGE+9EASskXQfcPhw+3sQ4ox0I3DMZ1b7AZZMuis49oAbfBBSHelm4LjPocADrJN0R3CNYRV4EK7LxgIPBOYQZYNNmE087QIPsEKTFF/W8yjwACu1SfHm7LvAw14aYNB5Z11S76yLbLmp1wBD5UuqltnP7tRMB/ToCMdk7q7rQOJOTwv003rorOPw0MWLz+ebRrnBMi+LZp/1jAPts1bzPptbFuHihqFExAs6X4Q328Xm1cOvD0Sr44NYXWFdyZezh9/g5BDRMsUg6ruUVtbBOGgXR+6wAgbJ2q5C/196K+RZ4ZlWxAvVYTSO1W89UovbQ1ncCZ4iCfa7bsDE9qI/kZ2jaSCIJF7CPJXehkMfqe3t4RoApoiDBM/9hy5PuIXDFKW97RlIexsQ9Ldhhnc9g5EiCOVwBdxchJB3PszOWLAqQYojXHXiGEFPoDsAYMAixac92GAvHZc6pBhzn0Gs1zNIRT+uX9bRxno9RrovMD7UDgBU1MZI9whmPvlQr8dIdwFcm6zDhHrpiIx0G8D1yDrmSK/HSPcEbgw40ktGdJx0J+D8WQR6PU66H+A6YO0x0Otxawz0EphC3CYlE+eJB3o97pLiy3smgV5PUJ5+8ATbd6CXMmroCT68qOFeItkOrwLkcBzBkO5fuI5cmpHszCcWtY9P4s+DtBIFqc2Da9OVR1L0GXgyuFlsvg9U/xSkRg+uM1cJT9HXqIb9MB3WgtTMwTXfynA0KSRFVHNM0uvTu9lDt4wRnROu3vF0RUgRUGyZEX/TQ8hLxnX3Cik8yvCn17oeEXRIjwi6+C7xKbY6qmQnwozjuubBT1eS5gPj4pNllMXfh90vHtZKelIEF7gsYyr+PvATvS5pONPFhTMrmEo7oQ+W3EgzVnAxywxH6afBMylpogoublnFVXrl3Wo+VBYl3RZwscsCltIvQ5dtpGFLFxe2VODqKaRtuKQhTpeZh0/bGE6DZFg/6YbC7OdwfJ80/uky93kd3ycNfrrcGGpKx374lTQM6nL+9M/yk4ZAXW4ePsHjsUmOdIvg9rM72M9J9wvuPka6x5B0Fk66gwjjeZz5F6Q7h+BDO/MvxJgKQmBeCdIz7MJ66mf+BenZdeE8lzP/gvSMuvD2nQqSi+9XusvLetHXK4w3xfV6RGWxLG5SZuG4JioLJ4+yRLmj2wpMPohDv4V1yQW/2W6Oh0hIzSbTxBLJDmeTCttNihFq6NoO94gD965pHVPb+ggBUboDZeqaa9rHUfACVp6rdkFWCsIz2SDqXMQLkifGt/7q5ju99yBOP/CihiaVrAxcyqfJSZOABPaMfYKxd9CYh5AuzEFsNNmizkAPlN/0ltcjz4TjsuhM0sxDE+VLynA0hYQvP6A7jWA6w9A7csuaPixWew+SGicWjhpI0+hND9fNXCLo7d1svf+D/8LGyVCLNG3eQinsCYZgL177m+FiinS3sVC7TYqi3a6zn/QYssxmyyTFmdVrh85wNb0PAt3GXjsBdECskR6ZsnA93xIUdemUPaACHBap+Lc8fBxdOho30Onzkx+SHfexjWE199qt78/FXJuvDs1VpA04PFwDjgQ/k8ymrB4WiC6CvQ3/rk8Mcp+Dc0w+hxQH6UdGjg736NABOICd7GIdUyfQ/ypurBsj6l7VmDwbpCLS0hSlK6z/pDDFJAUZfOLHBnoKMkQYjxD6PNSS7DbhUvGwAa/gCnomf4SNtDo0v5z0M3taS2O5pfGntTSeW5p4WksTuaWZT2tpZm5p1tNaGiznl2XwEbSGn3+CLvUfgsWNvy67z3c3QF+QwaNE/1T2j0/14kILz0y9z/RDqJ8J4abCQpJTjtOH0J/ND3UgARvPI02asgycry2PKNA2/h7ImN7idsC19C3StCkLZZEUMfU2CDeze8hUoPNcu9ahkqcay0BMykvLvnfO9WSWIHFvMHQmFalfzcX51coIjAounPmreQR8WW6+fvBrBqTM01wDAyBLnHeJ4B1yAhKpA8/FOfB2aEo+7OsgJSneSBO3cF67CrqSC9erm+V27nfxh2pkPwzLk6de6iTjvet14rlSrFE2G5cKVkHbSRYRl1Iv3MkpSpOd2vVh4X+d+pvNYvUJvsWt4X1IwflUmVFuWpfzBTSO/7BYLz4ulRNP/ZtgNV+rb8Vzx03oz+9moCxWyP+DH24WsPJ40N+D4L7sg7xey9cTT3a5mgEcc+XTYqydgY7yOdhuGkCelFAQ/3C6XNzAhWYkT8qDJ29A/1ysAP74xs8//NcPD7Nw88OPP/z0ervcLOJ1vYVLu9SWF9erxeaPhzkEsU9DX07lr6/C4P7NCgJPa4lxucjTW4gDvwOFKwf8r7P19f0DbAqAVPmzt8FitVlnJPIbKODrU4Dm+3qxvphtZrtbNdz0G+wuu2t/XYDqfvH6b/m3l98mMjqEVwK3vqg07mmwDFRIB2bX1JBTFjoPg/X6FnLIFD/I7imZL3tYWm5H75BI87OZ1rNLT4zRGISHW3zpie8gyAT4yB2Eicdd+JvtqkLg7+FaJIiqG016IrnCwVEaXxlLrxarz0o2jfhhupEMUZoovnW5muee7RhJLlN6hAhyy2Xmh+LnNT9UsfEOg+UbaqRMCg9Pz470g0TgICk+PELYO/82apQVf4ABM8mab2ebO5lUVFYS8/d39+KJ1jJH84VM0lxDp4Dt/XoiJcIkFQsnX2dfUkrI/Tahm/yjdiQgH3PzuSBkzoPQf/Fq8TGchd+Lw3LS6evXrydSBm6C1clNcD9JVp/KWrnY6eLfOWRyZtvFMefhTe5sgPC8VDxtwxv/10XO05FgdofBV7P1Bl4ViM/cihwLzqoKO63tE08jtS7/2yaj3T/WsI0WJt+9zdsZ7AYX23BWEKmSOpzCkOSd5h/u2TsbJnlR7wO5Jf45Cx8qAbscTSSb1E79qLJ0MkKmVP0SLublzLLk9jv/k/Tw7O66hbvTzfelr2ZlCeDbEBQu2OJl+xL5/fUs/OyHhS/ZxgjKhFSOkm9nyamIbNryb1jxNycGM20Tcp9lL97Cz0/gYM6u+UsVDIWI+CUERXM5C0GSvwc9aF1JpMwPACLYhtkUdvKkq+X2ZrON9crSkBSY80Ai6htg6SoI72ewm1ffUjamosAynryM9wDNegGWosLPZZeGpGecylb9bkD1McauoqbEl1oBi9WXn3/6Y+2H8Wd5FVSW3AWVNpb+Tr6r6eLTaiYRVfq6loLrPtj4UioU7uQShsFv6AN/BWGZji/8VXAPQkFxS86lELLKRyVHTvJATUoDUk6SAvmbP69ClLBpdFcFFrNT6lrMr0G6hF9my7cwONdvK1XdNsEyR5apM3M1e3gfFJg5082ipyrfQQb3RM26UmVdgJabaZ2ZxpoKg+RGZqWVLsqHlC7FoqV0Eejl4vtqdr+42f1irVhNNiw3i2pgg5KtREZJb5cqfQj7k1Tp5bb4SxhsHy78LzBjvjejSr2OLkpro1qZ9vLbw2w191WvKTVhFIMK7EZkIXPmDqq0rVxY5jRId1pFbAJeDmgWwCPrV4v15s9w9gDk+iLCSW6QJCvfz9aaKF5yl08NVMnEkhquAdffKu8wN/B8uXhIUVQ7+C2sxd9EO3CWYFC6IXENNtxNuHiIaf56fQXLr7Fs74Ltcg5/f41nKOhTBX4Ii6qW476I1K2/LjYJBaxWwaaogSj0mUJiRPFG3sUIz1uDuQAqgAIYSfTSAN3d+p//TcgWzud9hU3TB+myiQ1MkJIfc+4OYThWygiz1c2dnyAo/SZfdoN1f72GoNA2XDUNz1uykZm0bvVzgBCJeX5dP5kMXMU3X8/A05o45SqKU+GmDMbtO+ZUZDlNVyGwCqEHHGZDecAruCpeYMNFnk2KPKc/8lgZeXy4yHNJkef1Rx4vI08MFnmeQYk8j/VHnigjzxwu8jgp8kR/5Jll5FnDRR7phuERbBhWGXn2cJFHumF4BBuGXUaeM1zkkW4YHsGG4ZSR5w4Vedyg3DC4QbBhuGXkecNFHidFHsGG4VWUZGO42DNJsUewY7CqjcGGiz6bFH0URkbFymB8uOhzSdFHsGuwip3BBmtocEa6bzCCfYNVLA1mDhd9pDsHI9g5WMXWYNZw0Ue6dTCKrSO1Ni4W6wdIIpLOWPBZ7SaK7r1gOSdgYSArDeR1A3lpoKgbKEoDzbqBZmmgVTfQKg206wbapYFO3UCnNNCtG+iWBnp1A70ywo1ajFfeTf3LKb8dVvt6WPn9sNoXxMpviNW+IlZ+R6z2JbHyW2KF1xTnGeQJ0xYnwuLQvkaoxrH8OEs1gmvOlK1WeCeO7RnC46pxZlVe5G9bzbft5ttO8223+bbXfDtHUer7rOU+b7kvWu63oC5HGozbkGnvuAVCzgJEefqoGcDaBvC2AaJtgNk2wGobYLcNcNoGuG0DvFZEtaOyFZesFZmsFZusFZ2sjE/ISrnxE+nyi7/yw8VNNCBHHbkgWe1o1mk07zRadBptqvIi6gZbXQbbneBwOo12O432ur2bjq+y27tk3V4m6/Y2cxStNdyqCe0WFLmmaHF9Kno2CjLdF6s0C3e4+jOp74ChfAclTBW+7hJVy6eV4DyMIxyTuWlfU5lrACmRkPkGP/P/vPNXf6xuIZsin5lg7M6L5lID8jkG04flYgO5JDLpCRLsC8ejUq1HpmCk468B0PUahr2GpKpQRVYJTS2DMCcsC7pgfJM13eRNN0UlbSx3M+MM7lZuWk03M0Fme5WbTtNNV1H4fnfTa7qZE0Kqu6zxLm+8Kxrvmo13rcpdSeLXhVTa3I2pX2ijCnFsDidQ09YJEXk35SrF1Nk6LALwA2Sexpt2ckFm/q1l7nbMbOUxl9+iA0fRdZkHB+JhDtmH/47uq3fz5p+w7j/h3X8iuv/E7P4Tq/tP7O4/cbr/xO3+Ew/xKjGvH/H+GYIAGIICGIIEmBYN7JhMj2Oy4azbcN5tuOg23Ow2vCNm7G7DnW7D3W7DvY6vqetr7fheWccXyzq+Wdbx1TYrxNn+0a4aF3S3uBl7WvVDWbhDaqfy0FAxjZZlitZaHj8FNWsNmfjzN7e/QbZo5N5SquXyUdM4m7Q5h3MKiavr5iFvZ/OGdcLdmlP0LNGHZI64nKNhB0+m1xg5KWWcy2T0j5EKmqajxwppWya6RB0Qwu2tHx3cLOQJv1vcS2qoySJuyRx+DWclQjiLNb9ahOuNTJBW/HoSPx6ONieJ1ArExuuLyCg2hOQhp/kiyF3PLTLJxY0P/sLxi2VmXax3xlB1hqiZW+5bjLxuZzQN5AnN9I0qnwmoAY2zJv87NjSkmRP/NipxmB3ss1Iu+HXx6W4J/wOCd+ZJ4fRBflLNjO9IEVYVIoluKN/k7u4UDKXq8Rq50Oj48CwPZ60ZlbzpJn1Y/jRhj2M+h8GZ+2zOYfBUWj6Vcxi5cRURGkmhmHVztHqURzKm0KrqM1mZXZk1MSSS360uPtN+6P6e0NbX4jYXLsqhR9lbVv7BOPRSvKW1AobZAxr+CFJcmX06vMsNfgUbIRSejTRj2HGAgX/1lw+SEuVXKRPhqGr80IJQgfZKk/fycCJYFolmcw3enJN3xn9FGs71KhFJUiQnHvEplMzLCQj2snpO7FXwtW54fvCL//di9gIk2ouz7Ro+JzraaleNKquxInX5QokAIz2RCkqjVO3L1WFYJseVt3cdK/JP0RaFkzJWL1fbSt2ZSelNRKZDk6pe0ENicS/fqvTr3fiLLzCVXEp2rD81dmDe8r20SMf5XfDZj9T/GjUyfsAkMwSkgfB2uYUaCDEk0kzIf6c8sprb8w6sKwlhiueiK8FazWdzZhWhFO2suEJNjozM81VDYCExtYJ/wQ+jsatNoZwJ9LEIv/8Yc8z6Pz5M34sfr99c/Sc3YHrg/x/P/HkIRargguQ5ON6/8/5HT5Bv9i/rCtw7NGYhp0RaZ9ibRxd+/LLeiB/h2ZvwR8u2hGWa/KVt2vZLG1SDl7Zlmy8dbt/Cf3PI/zWLRmURPVnZe2qVMZUo6xsYBADH36UwyiH+z8UKnCR/y0ouJFwUX//v3XWH747PRpva9ephm6sVYRTvwpZXuJ2Gvq7XULjrxpccmUphFWHGbyKBOvqcJ5UOmjAgsRwCNh5t59uJlfRSjJE3quJdb+Xmng94F6VCqmRlw16DkJJlYKoKWbOwrJuhUW7IEO78FNxrO0FZ6ytS7iTxLUm4ytsSJ8obSsGsHPlHXN7DB8mfD+yaJvQiZ7Yw0/cbDcgFd21ooymYabmFAbkAr2Mww4VoISsMyAV5Xag/xLmdJs1NIkjiBavqLwERg+NkDX6YjeyX9o/VPzZ1/1m2DKlbTtqyNK2omvxrmMIW9qV5Jj+fWQ6HMjscrqXjuMmliLJ58huv6VkG8Z/xWcU/Z+bFKbybK/vSMWGnuLLPTdNmDvwfvR3LvLA9eFuefH82sy/hP6vpWfB7G35xDjPIN1+YC/5PaMQyomc58DezL3Z3U/px7auIwsyWZ11AtbSr6NeeYeZXdWWcXVmWIyQM0bPiz2Y0Fk7+AAS2vAdXPbn26LrTiEMLakJdCgP+96LRYocZKPcFa7yyL6K1pvPJdXgSq/I5QO3A7LaV4aPlfQGm0rcCm/hlAjlL8CbXIgD2KyfmoTN4T5VnSU47g+Ra0H2bcJh78/G64JsHeLWib5eGZQE3w324Bm9E2OfRqi35ZPkpxhw8/wwo4wqa8DQ8S8C6HQnduWMl8+/e23kiS8xYfmhB1fQsfYgFr4fqNJJQV4a4an5fuhDrQdXyvkDHr4fYNK7gj3F2ronHRjnf6c0Lsw2qRhxqQ6wHVdOzdhBb9RCne5sOVI3r6sxB0A6xAY9Nz4revEOHx8Z15SF26iG2Y9Wgla9b5WF3PLp1UOnslayTJKqHqnVdeYi9NnpshqpRHnbjIDcHFQNxU4GrcV1FHjL6YrIZhzUws3beVsHV+CycNCrCldttGuW8Wq5fYbm78VltMItWXKZ6fwRXy77cR7IX4TKb31cXmHXgauYvTZhb9xzPFZfN62qF+aKESyPS3C05dgfVqdTtI821ea/kMOJSg5v0sHnRrGN3gTqBrEF707WJKPDZ+Kwq1KIPPhvpEE0FCWQlLa5FHiKpQA1Zs13ZCLXVFZ8tOjYBVyWQ2QeQURcdZJQe1I4OPnvaRJ3w2bxXJlC7NFKqcV04KvD66KJUUqqFl88qUCs1Pz2MNj6rOx2oYNvtSY00T8ZZMWyNdKgHN9fFaQ+/TWecNuIwhlsMRAdQ4dQ8Uv6yBsJfp9EYmNu+qmp8XeyUvhhtfFY71LwLPptpvu++VYSs0S9Kxlkd/KJ6VGC2QdbOX1R6gNUmDzOorf74bPXb4LhK6dvrFrvph89GHNZB7eDw2cmXgsOnewQ6QBVqTx+fzfKwvwaQh6z5WX20wSps2nEHDbiL2uCA/QAquDkepy37Vy9aKGt8g9UBVHCbR8pfFhF/9Y/rFX2WdjNczfzlcenP7OqzBnyBphzF1S9zcJ032w5RpN8GyD2IgJ/BO4metXf+0oPdM6z8nSLnt+obvb3XGWQttl4z1I8QC9DEZ4seRRsNaI6ndIBag+fb9i8i3ooga9ajdlDbFPhs0Q9xVFCjq3bRsfviU0PHLkPtHsAPgMOndwAdQAFZi+wtQ31agrqTrorWAfQwWoCtVQdgh9cBdOBu01XJdGwNnLbIjSrcYjA6QBU280j5yzo8f+noqo1+NodWC+iRf1jUr93D6wBNcLXYXzHM3gFibd3fP2+S+/uSUSq4WmRUEeaeMn9PeV/KzNgueV/G4fO+OFbW7znviz+GnO+Z98W7+iMOlPfFD5JTQZv3xXX3nl55Xx1x2UgbEmZ3MP4or+iPat59muWG614I8zA50kWonb7+c0I5X4assgO1rItU0jfLjQaoEb7zthwzJE+VIYt2oZY4EaGEcprloS7U5mBklKcpoyTUZF7zDnkpevi0j0IXLUPtHCA3FcdV7gFyU2sga9bZGqH2DpCbisGnK4yj0KPKULMD5KZ2wmfreT0JdYtdoquVdLGXa3xQEJW0o0gpLMeFU6zyfKl1gLyURpy22SlKSmjdr4RxfhhbrwyZ3ScvRZ5exuCzWbdpsVBEuzYlxHnf3DkUNht9eu4gfXqi3Q/BG+mQ8DSsp+3Tc2m8et3ieho00HAGbZ9xvTJkmnG9PNRmOxWcE8f1NPFpHYU/qgy1PUgZ1TvucOZ1yZHpIaPK+HT75Pd2g7odMq0z+1qxh3bIiM6bF/FZE33QlVGWd354PUor/qDG5571qEIEAqNHYfHZWY8qQ60Rgzg/TGy0AFmjjOIaexXTx2fjurpSgdUn/5DOj9Ia/ypCbbdXc2jGp8a+jOMqp1dczzw/TFyvDHXrXnXlVu2mVjlPIaWS/ahZblB6e5v9bFpQi/ZoRCo/914/ytOtHwUWCh9MftTlzo+S+FBMuborJ6q9dQRx87LPwsJoAXvnLwmZ04e/cFpqT/4CHVU/2jcY/tKqm6OPT8KYL287KdOmA1DaKo3PKkb9e/tTyHSAonfKOAp/bxFmdvgc6RpcXoHkl3Dx9KSJKStZXsEu0RxPEUPxVTIjXQHcv4SalHBuJluDCs4B7l+7t2BF1TehWm7jCh5J9uagbHnWheCYFew9V6SMZ1GGcuh5DnAYIOVXW2posm5qvJZjo3lg3HQlchYGuqbbne4PERtNIW3O38itgoD29+CPutzh25WVe49OzrNMzsOs5zGumzA9xLyvbLeKqlB7cscaIs2nkrKZ5qFpU/RLGlmPPZ/SRu8RlCX5OPxcESiQne1VUFncjqHnEc3UYvwwZ29jiJtjiKXVmDu6h6cApBeyKnpZ46ynHsLaR/3r3BZ1eWswOWZFuOwDyMPaygGaeq+qjpQ9kPqHqmoM9gHOZV/on8vWrinmDKT20Vmn2kes/ym37j4H7dOO7uH1Dd2zt41wP0IOpyZOIeZ8FHUPqnCzA/CXNk5baiDn4eaD5S9F5Pko+It3qdhzcP6yjpS/7CPlL2fA/OUeKX8Nd/8SR7p/iSPdv8SA9y9xpPuXGPD+JY50/xJHun+JAe9f4kj3LzHg/cs80v3LPNL9y3yM/UvLd+gcQW1nlZ8LdYKqY94X1nfoDiu+rMlblp5/+yAxKVe3pyTVSTpm6J+jj+aKojSmjGa4xUhU1OEUMittuTagFfgfnlSUW91jN6bWGlRwNsf1Oq2B95O9+DWo4Gw7U1yzBo2opdlTbuivQQVns5yP1tCqt8verwOgeesJ0HwvfV73PeyZ5h0MvQyM5l0M3+6lXkpRf3qEmk7q/by1l19xr7cPH8uu0UMudicSZAd1R+a4xV3QO+bP24hdn+vnzwMdmpbsEm85juzgDrkNZimLJoO/Mu7QectFXGvlLdtSy66vq0FLGx3khdT+S3dTbQp3tkK4mJ2ltX5ULfRWnPMSWS956I9gT1FBz/Hah27eVzfqqEDYK78Xg98W+6sb9Gafc6O01NHeG64CvYWlDv3zDj2po1cdzu74bcsJ7Ai90+c8ESV1tOqHKuhdHHV0yZHuSR1eH79oV/xq+EXroT9X7Sz15/d09A0q+tDSN9Tws6447u4z70AhJRibnxXBzwdlm6tx3Cte2ZdGmn3mWvBr+z/w56S600hbD5oc/FZfGmmPBeBpPIGxZy04HI20nTXThl+jktlgdGw1/Oag9CgVjD1zzB59r2zINTuKvZJ39+sNaq/kWG3wgHulIgftqPZKjXopg94rRXd98OB7pehX7+vR98qeZ0Yefa9keDlysL2SHbldyY/cruRHblfyI7Ar+ZHblXx4dmVrrcV8TEQj9xSqLhiPvFdaR25X2kduVzqD3ytFc+30we+VDTkBdHtle2y91T8PsAN8npxFwprmVu4/r7IcdW+JrEsvfe5uc/0Nx6SqtSgpRLvWYj2FnEYUAlUQoIoJPNOs1UT08gFMQZFFp3lmvwp7K25N0+zZu6qD9KjA11gnsNUjaNpdcKtT36YTXZj4vktuR9ib4NPLxy7BbrXZYK6ScveWY6aAsJE2vFboTZO49pE6GyqqGpTWZwXYLUNWuXMS+aeSHfuu95WHU7PeV/Ma+OH7tbXhuvFZqjUMpjd3M64bad48fL0vFM1bT4Dm7f3TfNd9syXXMSc5W2Wj0yYb2+R8nz2/jNsu/fUAdrfPvtlsV2rA7rTi1jN79lzA4LY5dy6BvX3HP+3bG67Xjm9XfZZd/FH9KKOjP0oFfavH8qC0cdaJNmwNS0GDOpp5uSd1iD59Oc2zR5Ub7frq+WBpg7XFJAH6i0eljUoWWkfauDwgbaig5634TSA8iB87gbDFj51B326nXx1Q31Dh18SfawOn2yHPtamgb80+s6IowYF00bNOumhrzUg3gf5AMY4qfgse9u49Ci2OPRHWYlfW94G5lOfbbJhdnsVz1BUW7C5nwCkjHMZZS7yy5ENr21ugOG2DXrePs0sVCHucXQLqtg9+dqno5zPb+K/RZ+4e8Ay4CvoW2XfegN+9nV0qSo9etSMsRHSg59mlIvQe/uwScKZJSR1aZ5eK1MFbZUcNfvd4dqkIYY965i4Cv73PLhUtLhN/dulcc2ckPbtUhL5db1Lid69nl4o7C8fHzc87U0evuLkKeoGPf0mgHjX+1VqTw1RCeMD4VyPNt/t4u+G3Z2xUhd8eufrnZNShlX+ogr4166aqd+wxbn7WKW7eWivC7KSV6vXY7UgdLj6nAqB3DphToYK+1ZtXhnCvuaklCJv92EAdRuvOoo1fgnwbldbE8PU3zg0Km6VRHjZDr5G5bBX8jS2yl5Q6mu1KU6OftFmCfs95yyr8evj4sqsJfbmSoAk9rWweVxLU2lNkV9Hdb6BLaxVmeIJ5JasTQnKdiCrRmNyIz0b0o40m2Au1BDP4wMMvzE66aB30nl59yQ60oQe9Uw9h07MK0EdnJvpJjrZzAS2eXqdLtl6Lf4NUcjTblQn0bvdcw4PGl1m/s4Gm+ajxZd5+MjCDcHAxRJ1MVPGoMUTeM74sHjWGqHEWJoVwgDFE3u6racfvXmOIpcyfbjFEnYyrvcYQ1bk/Nvz9OPls3WKIQiP/4LRvDFFLayprdRWqlSclWmyipA82N1T6U9fq3K3+Xp1V2KpVVCHV16OMnhq2lk+vvApHbxUFSEXvvOWOVNPsI4JVuIhVmL370eMsBqNL3Fz2CE772PejfW2fg94qKtZ6HtJmmlesogftt8jD5lXwplVUIW1eV8wXJLTf1nOhuArRbRVV2u/fb1STaqwucb1oZ4w6wUs6r67D6Kn3ItdQlfsRnG1nbyWVY9aggrMlbt6+hqq8lGFpW3Z3kOcSuZHi3WyxibquZW/+Q7vNA3c+ZP+hrRE5uTIfw0ek0NaSSsWsTR6asqq4Y7tYKi9C12o7VCGvUsRpCjlAZ0a6wZnRM5bdufp3KQ+tYyxbr/q3ie6/bEYYPJe/zJ/+BsjhKpxPBtymO0uf+r3yjy3fAPwf/RbESLe15OFt1g8La7koriXTEXVOLkmIm/2HFKvJINbJ3yisBuaxL3RXUoS2c7+bTisp0lGjLhqvJNp/2mNC7XSkpdv0WEse3sb4Mu+/ljy8mr0J0GvJa5Xd83vx/N2hb4ViLXKHLsiqnU4Tr6qPr7KfzNLLB1C+n8vSmuRoBoctXfO8T40FGhncLA+7rcfiR7mnlKQw9PdgjtmF21vlPNF+otVbp7A7wszn8bvBSC9E/nx3SZzs6M3vK6U0sFQ8ueP3k8XaMcT++wpvi5vray7tfNGcD9B1LdIHV9pXWGwtgYbctq7LAa+LlfgdngQwXjhgF7T4YFu15m5STLvGgg7lXdVpxuaVJfr0kugul7vHHbT2mcRuiddzfLpNxXaJNJrianB9l/rumm3xFK23cyVnBvu4Zj36OoD2elp9O7o1CYvyG2iM7zQbkHSwFo1K+I22wxVV97Q4LtK4rri7V1zXI/JQgA4t+74m/eG61lLpmt+r6U85j0YxidsM1mZ5iPamENeBiSRtHr9cPstxom98/z3UiHywp1EnOCZ/L32YMR80UwczD5jfe5WHzzJacswEzAe7d/ymWjyxRt+cig4+wwzDoBNJai/32evebxRfKajF91Xh0Bz0sken1Ca06y7i8226Y7fZPx/tsw78d25b/WtJ0dBGWofJYhKSWPOUI6KqTDzVMnF9A3EUotsjXukTL1BIv76BFH0k8xA25xEpoOdDqZlWi19xFH3b66A3+/qIDnb21ol1QQn/wPo75CHjferO9a/03CH3Ow+1GFSv5zxkZh/Zq1kV+UJf9loGYOmyGuXNrgutU7/99+Xu+GyJm4v+HcYyaaWdH9VNWllHo8/nadjef//KnnuY3ad2ele89joDnserMxQ/QIzXFn2+jHNnUP2y83h1+8T1+lWib5OHGrTsDsUmkllgdpTN1SI3RN7r0tdD1HVf1lwL9HmX2VcylpBkqEVerWY9imY93Wi+g8WXrafk+eqcR4SRh1xfHjb3OiisJU9HkDEmbdmj8W+U3gdkd54NhpdzOG7RbWLYRaQPilhTHAbNZ9Xbyn6O2GrZrw1b7N/RQhudentE/Tt61YHRXIFVwrLEYoRBKNkdvXXbbrG/uMyZydOUao543EH8NuW4X61100IbqeWjeA8MPMfmKdTAujIvnTPOs7uci1NucPnnXP4rI6TAY81nfHa/cS4wkgk+n8dxfrkXaZ3xcaPs/0uYX6NSoGGceeKypz9K563IrOGLtIOQ5OniyWJcHBZHMW057WW4LRHpA1cquNtgw54p1pSQMqN5d6f5WTrVqvV3T117uUy/Shpl+/fptfFVeuqsOUa/g1nml7O+2NSgeQQVRG+6V4/Cvn6HTmf25R4fnYpJz5GYMmOT2aaez7Rz3jKGKhJqbdHZotp0VBzWIVdEh8N65FS47oUwyTis8VlFmM3D85cWLnv49HRx2ay5teRi7TQybc2N718X1dERGp9V9lkr6KOL5taiH17kf9NXc2vOFamlMxujuXX0peA0t6Sqyp5jiF3yzGvgLmluGtVg2mmeyAOb7Nk69czbasrq4rTFL4qRhU6fHqBUmpuGj6iouQ0nRl/V3Kz920REuY71mluvcxw4f3wdtWrq86a+F54ut0eLwzz8GR8qza2jz8HSk7K0/KWBS6tPv5u+mluz7VDWyLQ1N7H/+HKzjqBBG1XNzcJpbs3nzTN/HIXm1n7upoHOeDfNjaJepa7m1hhfZkTW64V+jrS25vYIPqK6PbtlTynu53Y/nDafreghC8Xh+43m4dKsI13W3MRQ4ssKzc05QEyKpqdJveYm+ujzVJpb6/sqUrJ5+HilFodZeB9sf80N5XOwcNKqH39p4XJnZzauS13nEK25tTxLqZFpa25m31oEeM2t7UxWbZ6owifVprk1x0bLkdR+mluLj0iHzlxdza1H/kZnza0tT0+nTrAuxXSIO+hqbvzwPqLqnq1VP6q4n6M9Ah1qSGJkoXf4/KgYrmZbrxxJLWluHXdplE2E1NwabSKPNpu4Z8+ges3N3P85DgJ9Pk/JNtZP1CfPXIPDCj3Ju/pg+2huPXwOnXM7KPhLC5d9evkhNLfW2s6st+Zm4XVRvOamk8/WqLk5+pqbXj4bjeam5SPSobPW/cVrjAXU5cBhNbe2fNGddiQOEHe4QGpuj+Ajyu/MmntKeT93MPtK3zoVWjRqDetcdl0OXElzswZzZj/3ptueBVTAqDQ3kp5c9Zqb1Uef76O5ddLni5Tc2U+EqDGO4bAePlic5tbb52A/xvmvdrga90q7tZdjJ81Ns1dmf83N7lvHjLbPiNbZbEVmgkpza99T6DQ30tzUlt26zUdUf3qhu+bWEtcr58AdIu6A1dyO4wxdVXPrZMXievkh9hXQJfZ/vjKDS6NOu57mprFLI2q0ojW3Zns5RwUHsIk6nDSv19zsA9T66K/PFymZH/7skg5cjfqGoNE2iH0Ojs4OQM1fTXC1nGuLYbZocNnYb1Tj3GkXza05N7VfXQpknXY9zc1r1tya/Wzt5067aG57yE116vYXvbgejeam0yOjorlZB4g7YDU36yhq91U1N01tuFffwI402ly7D2B2BnMetqy5OX1rIFNpbm1nskpUYA2qRlC95ub00ee7am5ofb4obd3Dn13qeR7WofITEfsc3H4+B8oT59rnYd02f3Y7LjVqSJJpbo3PSv1xLo38bcShdsWQnOamOMGSam6N+5d2xRA9zW1vualu1QrsUh+gr+amGddTaW6HiDtgNTd7WD4ibc3NPny95XoabeSvjH7FYM7DljU3t29Prv6am96ZrBIVOPu3ifpqbi1xPY0znPT1YLWkrTmY+ja652FdCj/RHnwObj+fAw0uO56Hddt4qwmXuudhKTS3Zv4qRFK9A9RmwWlu1c70Vy0036nWW5vmtufcVDcv47rXB8Brbl1rplU0N+cAcQeE5tZSM40/ho9IW3NzD1C3R4NGW2i+SL/eYM7DljU3b/810+o1t2Y6bKQCb/82EV5zazmjmvrjPArNjby+jVfvJxpUfZsizL38RHvzOXj9fA59cYk6D+vhIs8d+4xgNDeWam4tZ0YUVXrx1Vk6nGvD6W68i27TvU5vne52oLMw0Rk4fP6h53bV3VD5hyrdzT1AnkMH3a2lN/dVF7gP06+tsmsrIxADrL9RpF9rMOf18robVPXLsLnHM1mVN62Xz9ZIBWxQfZeuYt2tWfZW6/S27yj12tse631V8h/3UmOhBq6WPiP1MCN8RQc4u7Tzaw/87FIR5g7RZ6zPAaO9NebOseYeC11PNe2ttlhVexNd4l99tbeD5Dl4mnkOLL8D1b2Xc1tHf+sdy1bpb94BfOYEeXqViKp3eH1DW3/jR3iW0ziEvtFdg2vM/eZdoD64D9Y9SB8fDQ1OIyZ1Vd9poVt/2r2euylRbDNt0GZV9DgXUOazVr9R07Mo+y1IyLRyKiTU5mBqIJfxeYw9F9o0uUPUxWrVGFr2yqqW16PrQksMkbTrQgf7q0xrA8oxK2lyQhgHyDG76JC3rJcbJ9q1Y/ocs/odXPe8Q3vmzgF70JSp1Dm6+r1Sk+ODrd+bZDwdRf3eJk2O97H1aCr4auiiZWoeTq3FMmTeUdSCK0LdMcZ3QH2e9ak/31WT06q12CnaWqPJiSOsK2LpdWE4qroiZS44hr5mKi2PHaB/Cu6Ug+hTG7NPlpROn6zG3d0eTN2DApU2y0Oacw4pZJpn2/UiruIo+3G4ffM5dfIPu0dclZqcOIozqmWZO5yaGJ5mTQwJNUlVjD2cJ2JHct6hDDX6xIO+Pt8vb06Oa4wFVLW8odT7qmpynfIc6PLm9ph7UKYnt49trhd5peg3WtHk+AHO7HfS5Jp9ld3gppWH2n4a9wA97xqptM02V1KwN9jcOfNIc+e8J5E7Zw4md65IsaVeyUfSZ4R39SHtMfe7DBk/whqSXOcERGM8pXfktajJ6cjeVn+ddYBaVR01uWY9ShR6oPXNoWvrydW33712fZsyrZkHOBuIjbyKI+jXpvLXicH2XWp8X316SO81t0ejeuDB6qXo5vbwugyaQZyFUZ5YpI5lN2lyzfqhtr/O0tHkBpa3zPv2J9bKW8bpSw4+P6p//1Tts7dlqN0DxG5w+OzRN7BfDl3XM6odIq/2Ac4U961jVvXXud01uRadjbCLKkGeudDfvQfVR1VQZMDuqY9qA2yD7qPq4X2Je87teZRYds/cHt41P5Umt0dPk2vuo0oVy441Oc2eQbjIa69zo/1y6NB5ywif/d56cpUhO0AP0DxkrflRelCbg6m3rK/Pi8H2d2Do/g6MssODdl1HvchrY4eHRjo8o+3wsKc8c6HabcjzzBs0Oa1Ym8pfZx2gByg2h846QL5oB3mo7ac5xtweQSM9yHN7uPoMxxHUCj5IHZi+OXSttYI1dhVdTY44b1kcSV3HMtTeYOrOFSEzy96IgdaBKUPd+TQEoq4jWpNryRWp89e5Bzj/hcmhs1Ma0avnQJNDN5g8c5PsJH3fHmoqTc4+QK8Wgv6wFS3PPkC+KDbiZh9hbo/5GLFsTU3OPcreH167DtQ/lq2vyTU+q8lfh+j7cJC8ZTO2mPZ7ppigH30Zak0f0gF6+Xmavfwk1DYVnxHr82YTl7XxF031klgLa8lz6BZ59Q5w/ktTk2v06RW1PNY3h65Zn6eqXoLOMzex+Qf76G1a0eScA9RMu+gQy9b11zmH723atoO3xLLj3d0daG5PQ73/QdXVL2t53uFze7Q1OW//sWyVJtccu+kcefX62Ho01Us65y1bfXNV99bTRNENST8/qn8OnXbPhTLU/ACxGxw+BV6fx2lyLTWC+lcv4QepnV7RGFpw2O6v4/qaXHPuHFX1EuI8c6s92kaQZ66tybWd18tpee5AesOpNDn3KHo8nZV2d6360o/i+5J0ah3duTauVyGLOpZdo8tFb1vvPGy3Gs49+oBTVDCJdhZ8nkN3bY4k78vS8yMNLO/L6tNjdK+2nlW/HwzW1mOqzC76nq0ofNrYc9mn8lsvG6lH7MZul1rF3qQH27/sfueyNTuqUp/LtptiYecJifY9l02ei2W367Q6+NxDnSW7LuahJ6O6UgFRnSW7aa8yjSv4Y5ydP8bZCju/H+2tTzF13VS73XbJQ4Y8W1GyXUBfYqBZFW0XacvursPoZp/5hWNYBsyn8PcY3LCo64vqQZyDitdDRXf+qx2qltzvPMSiLx61as92xaOphoq2flQzVM28XIHY6oNH7V4tXfFYlZrNOoCF8aXUQ9Xi+1JB7GDx2KWfVGc8up3yKjklHltqftZB7GHw2Kpja0AsLepaqFhHHywRJtvW1QJzp70GW5cYgctu+nxPXOrWZmmBWWu/6Xs+pQsuW/YvS1m5DInLRjul+/tv3HPQObcIXLbI+TzM9mPpGy24VO471L2em+BqzvtSwuw+1l7Zgstu9TcId8vGs5xNMHOFl7wFLkwNLiUupV/5Aq579iWMhXvwv5BxJtuMoXNEy9kK00xieRAdAqvPEfA0mAFHHSQ+h/PM2jRtwLMJYdhoRI+YlPsIMXre3KOgzvNwgBg9T8/BY3NuGQKfvXNueXOdNjsH2YBybrnWGXlNfJLm3PLm879auamHP0PHdc6MNNGn3pkRxotQRxLVBmgtx4ExkBUiZWQhil66K3l/3+eX81C2+aNaViAtWCd6zpXMfIEorIxhOrAf9JW9h8oHgH0Ddi7YCcGBXoghD6PHk3xXNoffXJjyLZy35KbCb2WM2HHiqLLTGom3vMOcGwUzvLCOBFYXPju22+qr1FiJ7ZmaeZbavq/ayDxzS3QPul3EK07EIV6mVbXlEjucrttIv/7L8g3F7wZgEYW3pOCLIdczl1l++bfTvpoh93lkJnCO3Mckt0gqkzNcSQlrm/EqYT2G8wg9g2o43W7WN/JrAYJzY3vDdiOeuQAuvpLP05XA+9fZJK/HMDc+q349ufc1lD5ZRZpq0bFza0Ks5cIyYAozolzWqrMxUDYuI4v1PH6GvBYl6JXnPbVA6ppWZK96EpIoT3L3HPm7ll60EmcM9n6RPYVddHlK/fw/Td6GwY2/XgfhdDPb+D//dB6sNmGwXPrxhReTn3/6bXbvv/gwW279//OPH/7xg7z0NvTX/uadfyu/TD6sNyK+8rOcMP5Q+NWZPw+D4P7FRbi9v/fDeJI/FvOff7pa+Mv5+sTYDWWm6QqDgZYTj0oGsGwAvF5QP03LLQzg2QAHkOQyh7HCAJENgN3chDRfj8cDJhEkF/6XxY3//vtDBnYyQbzA5fbTYnW9ug3kIqMvF/765uefXj/4l6vZx6U/3/3udrZc+/Fv4e7U32wWq0/rn3/6e7AqPsBIIQzXm9+CjX9+N1ut/GUZgFezmttWAmDhKW9nIeB+44evFmt4ETGsV8tgttndeXE9j5+eG616zem962xtL1nl3tVytvp8FgRLFQI+LNbb2fJ6Nfe/ZXAb0gnDXC5Kc0UDYL3Bfe6JCZJez1YwUXb1hEGxeKnJuE4yYDFfZOT7brb65MuLq+pE3ypvWPnb0+0muJ9tFsHq/Sz85G9irIGJZloSc6+Cm8+Xqy/+Mqi+0Un5t/DYYL5dKmezW2cr/1aSYBlnQCN/rHewRyS1m+d69WW2XMwzalLfmZQmkV+vV/CM1WypnNdQzMhyc5V+PFHRYhOFspFCkRTqkFKoO1JoDYXykUKRFOpRUqhljBRaQ6FipFAchVqMlEL5SKE1FGqOFIqkUEFKoeZIoTUUao0UiqRQUkvJGi2lOgq1RwpFUiippWSNllIdhTojhSIplNRSskdLqY5C3ZFCcRRqk1pK9mgp1VGoN1IokkJJLSV7tJRqPfZjUAlLoqSmkj2aSrUkOkaVsCRKaivZo61US6JjWAlLoqTGkjMaS7UkOsaVkCTqkFpLzmgt1ZLoGFjCkiipueSM5lItiY6RJSyJkppLzmgu1ZLoGFrCkiipueSM5lItiY6xJSyJkppL7mgu1ZLoGFxCkqhLai65o7lUS6JjdAlLoqTmkjuaS7XZ9mN0CUuipOaSO5pLtSQ6RpewJEpqLrmjuVRLomN0CUuipOaSN5pLtSQ6RpeQJOqRmkveaC7VkugYXcKSKKm55I3mUi2JjtElLImSmkveaC7VkugYXcKSKKm55I3mUi2JjtElLIlSmkuykOpIojUkOkaXcCRqGoyUREdzqZZEx+gSlkQFKYmO5lJtpZwxuoQlUYuUREdzqZZEx+gSlkQdUhIdzaVaEh2jS1gSJTWX2Ggu1ZLoGF1CkigjNZfYaC7VkugYXcKSKKm5xEZzqZZEx+gSlkRJzSU2mku1JDpGl7AkSmousdFcqiXRMbqEJVFSc4mP5lItiY7RJSSJclJziY/mUi2JjtElLImSmkt8NJdqq9yP0SUsiZKaS3w0l2pJdIwuYUmU1Fzio7lUS6JjdAlLoqTmkhjNpVoSHaNLSBIVpOaSGM2lWhIdo0tYEiU1l8RoLtWS6BhdwpIoqbkkRnOplkTH6BKWREnNJTGaS7UkOkaXsCRKai6Zo7lUS6JjdAlJoiapuWSO5lItiY7RJSyJkppL5mgu1XaoHaNLWBIlNZfM0VyqJdExuoQlUVJzyRzNpVoSHaNLWBIlNZes0VyqJdExuoQkUYvUXLJGc6mWRMfoEpZESc0lazSXakl0jC5hSZTUXLJGc6mWRMfoEpZESc0lazSXakl0jC5hSZTUXLJHc6mWRMfoEpJEbVJzyR7NpVoSHaNLWBIlNZfs0VyqI1F7jC5hSZTUXLJHc6mWRMfoEpZESc0lezSXakl0jC5hSZTUXHJGc6mWRMfoEpJEHVJzyRnNpVoSHaNLWBIlNZec0VyqJdExuoQlUVJzyRnNpVoSHaNLWBIlNZec0VyqJdExuoQlUVJzyR3NpVoSHaNLSBJ1Sc0ldzSXakl0jC5hSZTUXHJHc6mORJ0xuoQlUVJzyR3NpVoSHaNLWBIlNZfc0VyqJdExuoQlUVJzyRvNpVoSHaNLSBL1SM0lbzSXakl0jC5hSZTUXPJGc6mWRMfoEpZESc0lbzSXakl0jC5hSZTUXPJGc6mWRMfoEpZEKc0lyxjNpVoSHaNLOBK1DEZKoqO5VEuiY3QJS6KClERHc6mORN0xuoQlUYuUREdzqZZEx+gSlkQdUhIdzaVaEh2jS1gSJTWX2Ggu1ZLoGF1CkigjNZfYaC7VkugYXcKSKKm5xEZzqZZEx+gSlkRJzSU2mku1JDpGl7AkSmousdFcqiXRMbqEJVFSc4mP5lItiY7RJSSJclJziY/mUi2JjtElLImSmkt8NJfqSNQbo0tYEiU1l/hoLtWS6BhdwpIoqbnER3OplkTH6BKWREnNJTGaS7UkOkaXkCQqSM0lMZpLtSQ6RpewJEpqLonRXKol0TG6hCVRUnNJjOZSLYmO0SUsiZKaS2I0l2pJdIwuYUmU1FwyR3OplkTH6BKSRE1Sc8kczaVaEh2jS1gSJTWXzNFcqiNRZozhJSyNktpL5mgv1dPoGF/C0iipwWSOBlM9jY4BJiyNklpM1mgx1dPoGGFC0qhFajJZo8lUT6NjiAlLo6Q2kzXaTPU0OsaYsDRKajNZo81UT6NjkAlLo6Q2kzXaTPU0OkaZsDRKajPZo81UT6NjmAlJozapzWSPNlM9jY5xJiyNktpM9mgz1dIoG+NMWBoltZns0Waqp9ExzoSlUVKbyR5tpnoaHeNMWBoltZmc0Waqp9ExzoSkUYfUZnJGm6meRsc4E5ZGSW0mZ7SZ6ml0jDNhaZTUZnJGm6meRsc4E5ZGSW0mZ7SZ6ml0jDNhaZTUZnJHm6meRsc4E5JGXVKbyR1tpnoaHeNMWBoltZnc0WaqpVE+xpmwNEpqM7mjzVRPo2OcCUujpDaTO9pM9TQ6xpmwNEpqM3mjzVRPo2OcCUmjHqnN5I02Uz2NjnEmLI2S2kzeaDPV0+gYZ8LSKKnN5I02Uz2NjnEmLI2S2kzeaDPV0+gYZ8LSKKXNZBvP3WbK1vJqsYa1nX5brP9Wfoa8+N/li9PF3D+/my1WP//0ZvXm9laPdDbhNiHOujdsGyiLQxLReQTI+7vQX98Fy/m6SILyzEWFBrmTp8LqBJNkbe+C7cafX68etpv4y+zjErCagJ5Od7qdL4Lr1eS3YJWs8o+HBz+8WKwflrPv0024WH3aDf4tePFmu4EJkxcZfK0bmcD94E/9zQZuAFx/hye8/15FTUQjvwUb+WpWK39ZJg1JGcrbVoqH/FPgy9vF5ubuzF/NgTbX77erPFzZy5xkKPkQLLf3moKE6UqPE8MwBLM5d5wo87HyHq0T13Q9ISuydxcqtsFJhYrACJUUb5MCqV2E3/+Ut0mxSSSLbcMkRZuFQVuKoElOHiWy7sL/srjxf/7hv374Zbbxf/jxh5/kv/HzErmvQGp08cPC/1q+cb2+/PYwg810rtprz0J/9hneXPOoNysiMcmZy4clJvNvdhpswxv/PNiuKvvVbr9Zyw3nz3AmBeSLCCe5QcECdi8/W6vIpNfUX/o3wCDvF/e+lDhF9caoDjxfLh5SFNUOfgtr8TfvfBD1yaZ+CnNvAiCi29l2md3Pkc/VYulHv3jny2V/8d/ONncFoZxgLX9/dy+mzvUk2jNeXN7eArDriaTQFFG5wfGlwtypQI/mvfmsUCHTWzlqS6gwXAB7zJZyAdPFvyuEk94/D28qu370Zn9d5F5sQhk7bMQLg4dKkOB+tqRJDU6l9IuRPim9C0ne/nx6Ey4eNuuYCa+A4tTMNb0Ltss5/P01nqGAkoyjpJKlwNbpahVsIuot3UiJGSjy22ZHHmfhbHVzV7iXI408hqOFJB9yQ0aiyRPNpIKxszD4Cm8qwu1qU1jYv7Z++P3HCAdX3/4jWz1QSzSBlC5/WVdeZI6uRuY+JHPnPsdss5slfcw8uvDjLJ7ix5lE2+23H3OzK/gtJzZK17X1VrnPX8w2s92t//nfBEtf/PBruNj4b0PQlm+kWPhte/8Rtqp0pDCcRGfebYS61jO3IInPtYWs+EKk/554HvQd5MJFKHKwvxIqcjAbSpHLYfF0swHK1sOmOLH0kci8+I9lqUwIA4c7mxR3DgZ3KcJ+1SZCZmhiTWlsGUhUuaSo8jCoilEEQtufrXWtVH0KgyLZ0R+mIDBhINGmEdjvgDaNgK4CbTuEvfM321DTihF4g5SbOFRxUlQJHKpiDP0S2aI6eHpp6nLjS0dBWEiqIpX5HkrmxyjCeRJzin/9Gu3RlTi6Eg/oSgSSc0jZyn0WrkRYKGFYh3NcWEflSpQfpaPKX5FJJT6sAEd+hbuFX/5L31epteQhOis1JYvVtjaBXVtHzrKaOGsSL+gq9P+ltyxu6CodwlDbACi9g1MGDWA2lN4RY+l3XXvdMRyokuvYHiMxBBjHIc4mRRzK0Py9i1qrrdQqkWThkOSSIsnDa7WTgjC9giCEvsgxWkQOMw4kcho380luUeCNdF/5n2Y33+UF1d7wKgg+n975s3knDaQeBexAKGhk1kluVZF7V0Ybz4P7B9ht1kHIZdAx9zXJ/jn22CNnzyf2yNmziT1mhPrEghQ5DhwDkfsMRD4ZCuoRjizjYOhByZHr+0Qoqw95OoFKNozoJGekFiPrG518J+/oYdDEB9mEaXBI0ua2LI8PcQ34G7KVhXDgJIlwuA0FyT0TFyXhjNSSZChLMsFipLCu4UYHrLITZkZhXBePXpwJzkitS4ayLssY6xIs78LRSajckSXtKgyNdf5wylAm56xPsLxTDFj0iJcLNLY4KbZEr8CvfFLyJVkBbbCOc3NIRmXtcvfg/xIKFkuvdSUZi5RkbLz/S/4ttSN/tY5uExKKMyRCqa5zyIE2zkm3MO71CbRJV+GSxh0ojEG4A9MV7TyhVMsbiLezuK5PKTBkjkUxKMdicYXR2uE7+H2WMsGCzp0vxIDebmWFf135muu0ewgznGkoSE1DgTINU/x0Cm+0koQ9tPDGPjIhhDP4TAjqnLTICTLmpI05aYfLSeOCNLnKNJ5HTho3GSnaOGVOWpJY8E/CoK4phiaM84vMf6fL3TLNQeRuVReXv6Kf0+U+TkqXSep0MFFOhyrC8leOLNXLdEgR6vZF6O9FbA47Bcwk3e0soy/yEmy1Z0jJGF/hHk+Tf2JF6nwbfvGhps8CFBHV79/dr2ViCuQdhJnO5hbuvQpy+g1PT7wlfs7qj9M3kBtQmCE7CXYeBuv17Wzuh9P7INjcgR4lR1fOm+XCzVzmSl3+y5U5UvBPjHHz6HOjXPv55Eal5Z8GkxvF95Ulcfn7i8vFp7vNE8uRAL4bM6L2mRH1ROimRz7U5e//yY0cDoaeD/WMOR2dBZVNPuDsJ1jdzWKdFyLpHp/XuZJrl/PFpk5PSzewM1AnyrraL8vg42y5DwWZk1kXpMfwOe4Yfh5PUxAIxB61l5wq5Yf08D3HHb5PECTpbX1i5HS108g4oNNdvUGF3+Kl6Tt7eNvqDhVmc0gP6umnHqnCOxzr1CGtD8C9Huf0hu1u8EiTKT0Hn3HT1clleDSFTZCxW490G/I85HnGSV6a7j6fdZGsGmE/YRjHLFpZ2+rYUYpW81FEq6AsNwuziScqWgXpUXFhWM9FtArSo+ICfVR8khenk536Gn9g+9NjheEes7AVbavzjlLY6hecoJW2jNKCE4w9VWnLSHclJp6NtCU9nyZw59MOp8gy+wn7CARzRtnahfRdUtL3nqpsJT33JnDn3o5StpIegRO4I3A1mixLNVm+R012WIfiqDVZ3Gm1R5e2cCz2RB4/Zs6jCF1Oat1x58kKXdLNiXvPRugK0t1KsMdTaDUkrOBPWcIKcaQS9iSqPsDNR5GwpMfKhHiqsS8hSHci4TwfCUu6NQmPUK3lqVor9qjWmkcdDbPaVnec0TB5/kOeRNOvq0MqdE1SU898slExk3RzMp9PVMwk3a1MZ9BqrfmkQ2Cmd6wS9lFEq0Vq0FlPNgRmkW5B1vMJgVmke5JlEeqzItVnTaw+qxMVs+ynLG4tZ/QiIJiC1MiznmxwzCbdneznExyzSbcrWwxaobWfdCTMto417yByGTyShLVJLTr7yUbCbNKdyH4+kTCHdGtyGKFea6Z6rbVPvdZ50tEx5zijYxGhP4rAdUjtPOfJBsYc0o3JeT6BMYd0p3K8Qau0rvGUhavLRuHaifZdUnPOfbIBMJd0E3KfTwDMJd2VXMpjYVaqzdr71GbdJx0Uc70x7aA7U5AW+BDek42NeaS7k/d8YmOkhTSEN/DjYZ79lDO7PGcUsQgOIDXqvKcaCDMNyq3INJ5NIMwkLahhGpSnxOxUsXX2qNiaxlEHx+y21R1ncIy5sdiV6dmHl7omaREQ03CerNR1SfH0bIJjJmlhDZOxQSu2JuNPWcQyMYpYBAeYpBzwVMNhJmnDaZM5z0fEku5NjPKcGOiz0weogxxu70+hSvX3f/vhcXduMLnxbDo3mJwdunNDtNgj6SEQwfqoxcqjks//feZ/qu6m8a1IclQaP0n6jO8rMSjv/K1Q1pztcPv1bLFa1+D9a550c5wU8/2bleLeK3/1KVc6P6m79OdiNQ++liMaSbc+Ve8bQNApoG32yV9Xi4CvgIgkxxQ6zdgpryqkk+zBM73zl7cRJpq78ciuAPIVRZypHDCfPcieAr9fzW42QfYS2Ulal303gk5EDUoJza1v9/E0bqMgsfzFV9LTBLoFyNY/b+9mklX9r7IB0O5LvFTr2NsAmVw8o83EHFgboL01B4nJ9OXVUkrf8Im1CNnx4NgSaJ8tgZ4UDfVoDKTCw9CbA438369RUPkRA24XlG2X/zy9l1vlMLsUm5yy+arJUc1XFbjKXfpz9sW/DcJ7klYDJj9UCN5r81RW15e7KN1yW391813X4cSio6qek/b41ukannqcVD3DRXL41eY4siL1POGK56nRqbrKjxTLpJX2TFylvRp85i5Pv69uyAyjYdXbq6yydIHTrVsMeN3V9+3P3802msElE7/ncdymR1qgz8QV6KtBmPIyHywiSSMzuAp+dRjLXY/0RqDhtb/RDgzicSlsXDiQtKqfKfrumQWk5ZH8AH3JV1I1n9OFx4dV0a9utaXrtBFTBSUZJ7iAKa6CYB0laVTWa2HLCFe5Cxfbzffz7ze6bTv1Y85UVpEpSBFo9kRgDl+5q69ug7MlGLN7J0MkDkktS7OvZZlhK3cxnauTPNPQ1kxnoOKssmDFvS7+ikdgTdJd0uy7S5aRprq12YB3TtfENAw7MRitDkamzM5PbFPTUW0kBk/uC4FCO2kNQNNiVGhPcKu4BX5ZHzQYXbzzBOuCEOlmMqeNQzlpWjqunGATXvXTB40WcWmZB3LKcY30wd8CcBL7a1qTSyH+TJzPxyLdVi3UtrpDURLJuIAQyHcZstUXctyKk90cpwu/Jb405gm1jEtuY1HrkKLWReVjVjB6EWxhq0bg2Illk8uZPorLGCwimMUvjRseDr8eJX416v4p8FvFZjZoyNq0TWrS2T1NugRT5xCi9cOOsYq0/ZGje5rQUSHRtZBJ1zapaWejTLsK3qYPkGCkS3on1sGJj3TPsVF7ToqiK9+ff9TXp/s4XzwvloYezgtjk24nNm472WHrz1l4v7kbqnQj3Rkc1M6QImg6u/XPZut1Z7HWsVqwGY/3LMVWK0qFMTui0yHdLBzUZqFA4zX8PNz8qeuE1/EbO4MKi+UW+Ga7edhuOpyrSajBiw7josM4OHIhDYfhyvLl8XURftcmkoMnzJDW5jNxtflSBE12CVEyI/r8Lgi3ay7zoZOP8WNckmzozOt56GRoC9+u4+iSoS3LeC7J0DGNvrxcrf17AOCJZUMmHDjmQu8zF/ppkVCPZGglIoaeDT0KgF7J0MUHDDsVmiZOYFlsQHGC6d0M8ho+DdOitkiDRxYueLTDkH4uIJhBSRjOcmlOzls49Jmk6EOZRDHWOkXjD+4atCybFFEocyhF0dG4Bi3S3k4WsrfTDlux26Ib9jScM5ZtDM85k63yw+JjONsEXdJC+0hxFxWusEjjPhYu7lPC1K+LT3cP4NmjTgK17EE58yrLTC90dAxbcaaI4dia1MNVCgmyxpBlk25kNmojUyDuz8VcNxjBDuwOtUjbQlm4tlAJfoYctLFI20JZuLZQKYKOyN1ukXaFsnBdobDu9kfQMB1SS8YRvRzuidEt3e3v/Pn2W+Rtjz/Fj0jr/B2tt90x+LPxtjtptufT97ZHNPrEXGwx340u9n262J8C3fRwrOeWP3R3+jPmcLQPvTD/gF3o09n9A6BI/0h1hy5kKnMz9/tu2ppjUNqbjmHhUo8ybP1lsdnUlhZ9ZAvKIa2x7uBqrKcIOltsLvwHbaPcxh98YDYOWS4pslDmZoak37ez1QbkXyiDHP5A6Yu0xLqDLLFeQtTu+8XN9G5xS5cL6AyrxHp1nbEjEfaqWIkgXPig/KaVZSYXgvWGfOHmABeeW2f2OdEiSI/UKoA0cWLCIhUTqPT+CqoubwJQjEDNXef1qhxVDDlL1GEOKUrdXk6rWMuVPqsp4NcPpNtP+q2yb4nvyj5y35XHnk+mqMefTaboH5vFcrH5/sRs24z7Rg/WPj1YT4N6eviwCggYuhfr2fM62pdVecaA/VnRuZU4IecVmTngcTak3b+4xty3d4Qr5gNd8btCWw6S0r0eP1STscYKOZPCumKmO0w2C8q4i86jklkiHsc5ZPNYAvCnizmcDYVKFzf+MHOAPG6TYg1X2LKEqOL3XNucnKR4HawCQvHiDquMmVybPFNMvMpBGY3Z+tJPaSshZWOaZEzHnETGdb1MloKlkKU3PNJy1R6uXLUCYZ0k0cEL3nmCk2JN4LCWoEg/w66HyLbsEy6gpyiuzJBHWt3Zw1V3TvAUtQjbQ3NNoTjpIiwctkh3OlwJ5zyeXm91g9w6sl0MaweL1nZxQxwH8cSgdrDc+hpb5E0yizXyTc82W3nMIIxc0+mXxDPtHHtHN89jz8c17fGBuab5vtxVOzp9ag6r4rpG3/R+fNNPhXx6eKdLKBi6f3pkeLyDuvSIIfunQ/8ihBdDrbbbqm4hKLXdoyxjCcegUDkbOyzJT+RarWcNyrmdX6LkcZKSFtD660BObafRqR0v6DxYBiGlzjuoNgi71YEPaPDs7ZKyt4d0laVoilC37zq/vNQMj6Ler4jy2KkwCbOhnI5l9EXfOwSNjBORVDhh3mEz2eC5nBR/Ao2/BF/R5w6Z6trcyxVCBVV/FVZpkuLMQuMswZNMrpRmNcWWJQzDHkQVpmxR8tOh5DlSCDmkBOFiM2wTLA04dRZW51Hiihl9UmdltCg6txDuNAk9rL20tKlMFWHDURljpJjj2PhaBWN/rjuw58EJjglStKFMqR2G/gQ/62qgtRiEQXlSAGazcaiKMPTn+nwbftHvhmKlbZgPjzRS4Y87C7DDFhAanI4c5Hk1WBup6OcGkhMjBP25fuuHi2A+UFRxUlnPOQ5VKYoAafQaOR2uSAU8xwr4GEPSDbmWB5TV7svMwSxjor/A7fPgHlqfrNdxYLR4JefsPurg6LDa/+43OGqy53JuR9Lqi4xYn1jEpMiJY5x0n3HSp0VJPaKlEhH/yY0yKoYeNR0lAUUAVfmcAUdRO/pM9A++E3lMYC8mza01Uc7tHJYScHWQ5fTQoh0kskjzak1kTfR4gbPP/nb/VixHIoo0pdbEHR5JMNSl+bjAYwoX5STt5e7hermnCHonLw/0NBJp83UP13w9wU+nruoHJyjSrhceruvFDkNDLlDikTa48HANLlIEvQVvgzRsr1d0yUOWPajkodwK5Rk+OEMqfdjRQMI1O8PyokSLewd+JH9+vYJy0/EXqdWCbhiDnk4XmQvXK+gsv0qNWOlLuVisH6BR93QT5tXU34IXcf3q1Pj5WjcygfvBn/qbDdwAuP4OTyiYGQlqrhbhegON7f3kfG/FDJnV3N4du8k/RVvRnmQo+RAst/fUQTLZe0AwG4oIOVGp8Gp/nBPXdOFYGHJnIt3BcY1MUrxNCqQ2aOlrk27oNutVHionkHYfL/+l79/VEU32EIuKa/Ka1ba2Q9UlsDS6ksksM71lce0KsUJF9xayQqxH2pHEw3UkibH0u27wGEqrMsN2bI/R9CTDyVrSviQeri/J712OAOuflSZr3OaRNiXxcE1JYgxNCsJ090VGinzlWf4omnS2hIcVXJaMu5nrLYocqk9TFr2DMnr4anEPjroobJh8TE5THnuZP+cZhQsd9lzOUiY0+sSCA4VVjfHB/cQHnwbp9IgLFhAw9Gjg82Z0dPiv+IABx/32oCGSHc6ADZXUR4zrJxZj6NxfLLU7SL80Tnh0PArKvXt90Iaz2hxSq83BHWlJ8dUpCBEfQwOHN9f3maXWm8pjJo9iSa8alvxIrTjH6RWikE/qhEwdX48zqJo7xSUuVp+7NNQ+uGPQ8Sipw0VlQBeQtPucVB8cZqcTz2WkeOP98JbDVfB5dufP5jSHxV0xiJN3uVVJl7v2Fta6PPNAy2ukscluTfou4taVWYN4cfGCYDxokv8mlPjuoIKt2frST10P7z2uquU6pLLMxaUPVTCXXopDrwfQ75HYI91BPaMP9naoiurgTe+DYHNX080mNYql33Z946/8qAqe/JA3xgEDwdfTyPpKv0lfYLlE9LU8IvdZ6asF2f1wDc+JAF6XJWL+AaflWfM3zyrh8+imDI7f+NkvmaG4XfntX7b3D5F38rT2Ts3zYmDixktKj9ikiLIuXq/oAH2lnut7//4hqNbRvV5HNxogke9puvi0ksd78sY+N9huivyQhqmUnCddvdNlsGnyLU8igpIkBlGGtNTiq/hj21GiAp0l1wrovJYc2oLT6/U0WH2abmbhRs0EMSwSwo+gsEvwEkfKi9ez/xuEH8CjBbMmsVCQIPlLjJ8Y/2TyBDncm97c+fczSXCfYmd8QuTnEKuAJ8iUk2Ri6T56Ab8VJ3LzfAe+l2S+jx9nzDesmQuBPy6EK7yPtx9ncwgEzh1umsYcInLzj0kZYphkKnn/N/C3JC78/EvmgvPujpRuMZr3ITjB1tI6BvpZRd92HvsXu9BBECzfziCBJfHc7a6DO2l9G4SxXExcWrn7vwDhRMfSdre6h5ASN2Y65fXqIriBzI2VkhbATXbrhyHEMOJfySkLlUTzq74A5+P3xDNdfW50IW4KKmvaqAVFfh65RuhAFrkr4cUWyPz0JZCIH37EudJf+/dBCDvDPEo3kjyr+PUkfn5RAKVdM7PNK92R1rLFXvKxtL/lhkTr+yUMtg+5d7aTavLmH6vb2shC4shtkC068uc0DCU/ylcuhzcNfQ/5y6+ATpvG1Dordz/OfYyf7+++l6IouYys3K/jbbQRdTFmkvyZDPPJBC0XckI35Yp4vrJCn96taCEcxVzy2b/6i0932V3XqmhHclTlwjpC4+k8rkk/W5bu1genqvPko5Pnd0EAvCRfKWwPskxyDUKMFoQYefGR6WYfQKp/rImcN8ORpCaCIrczDGuSFy+/gWIFKJlMjdYcRhh78uJ61ZrByCb8CJIYFTiSWnsj1uIBO6SdnC6Xk5SpmhH34wsYC8hbP4X8zyqeImTGpkMjxcEQsDTSdk8NKHsNoGexwWNGlgo1EoHN2EpG6CYXr/ynQlcVTH2rrc95DJk/pms+k7wfBlFKUzfvhxPl/cQW2L7ST3LjKPJPYnOWOso9hV+murL8/Ktca1jQ0lZz7ZJDisz7/vn63Z1ilkEXHLEMVGgkRlvi0jj7Lgmg3gjLEF/zJtjRvglOl3tgcXHQNzFJeGP6ACJft8xzu0QfVI3n3dqmYHpPwfZTp+muVH4IuDzIDlKmS5dwYLqodIMINVOoeLSJO77Ad82uny/ZYZHFbGbTRV/kbKjoSwVXxQvvaJMXCHHnUeLOMfrj7t1jHauDnCOL21y4GI51CTm215G6nRtkCocK5AC5K0SFmLP0quSQ93kYrNdXs7mfuE16d3w1PWMQQfPywqJ9sCnIkphZBcdg4j+VznnpPM5l0h+tNcY8Y1i7957tMevw5zBkrnEpKZvpJWUbDUnZirzrSUKWSbryyWz+5agS5wuIOsRhiqOwZrt2vImDX1pnR/VLD58ozvZxC5HbIeUNnSorZ3OwTW9iRJ2BiP0VYiiUAtUdVivibIHyMzhEKdfqDW2tyfrkR/1j1G7StkQ7U0xV7525qNPUgEXPoGQJD9lTOUWY/NShr4msPREl2vURJh4Ob5wUbwKLtwRb04fFipC3PHNYbpV4cZezcPkdNmKpEwE69HkM8jEtYVmyfUwHC80x40Mcnup0eZLh6Vk46rFIqQdVB1+JzdLFDlW5dWt1KZozWUgkOqRIdAmQmODrYnF7u113UYgO3YtBLpjQ2eIxA9cnpYCo6Z2/vKXViJgxqLbJhRXKf+NTtmTtAJnDBnEEory0ZN36Etu04kNypu7WzlUw2kitiBmclDdwkZY8zpIvHU7GntjxBuW6+lseT44tCiIZwwgbmcnZrB54jFEXfelgh7SeXpFg2YMTMckKk8/6bOcZfdjNQrObQ0omLppMUlwlX7qwm35foD2wGelWjmt5VkAZZEGG2zXhNs4GtY1ny5O+yI6mCHQpSkwHq0O0KPmN4yh6CrooomGkexzD7XF59CVfunQC2gMyTRwySTc6ZvVAZmqD+Dez7zLAoOmRtQx92a+qt2xghT+zSVGHcsrmkAWpwW+hB2EnTSsW57tgrRYNpiUiTEdxcvEESplGFOpaOJy6pDjFFUbPIzL5MtU+NmycJN4Xw9ZHaqVHX++dlVO6RxlnPRAZ4w5EpQ8HQwnVVz6o0qrZ+q4ADYQaBBeDWmayuPMt6RoH5bZN1vYuCO71+Z7Fdn/Uo1hXneaxQs09hWsRuSlxi5TvUQ7aDHHy793pbyJHER9EckxpZXHe1dR/mMUHzLVppofzlCMphNRm5TibtYIuSTP63kTRJk+8AxGJaCmoki4KUqMSZzt5Pl4Sz4FK9jXZeLJuF04bE6RKhEApEXnMwefE8X5UWCS1V4VAYnGHuehz+P/bu7LexnEk/FeCBfaxY+uy5QUWi3SnM+Od9CTjNObYl4FjqxNjbMmQ7U5ngf3vW7yk4iGZUpi0E6sfZhyRxaNYJItVH4vuRdGV6ho4PZIGUWt+MR6pa9VVCg8I0GgVRnWVI8ro2YxDH1nmshZ2WV2CSTLt8SaB4KYQKORV31UbeUeEjRy8NDayu6tWBFwg40QFIksXEJ8DSvmY7lbq4vNTkqwnySzL52W+S8Azp7NHQ6UsWEYRsCEvJRUgBl8hqMBGkXwRPQTdm4d4NuLrNXSyIu4REZOzdE5TivxqGAtT8T1T23qi4QzAXoGJt8D+mOnpfbR0s842NPhBVfH7t6baYngtC2CzKKAqPpU3tKyrrjAI2JvD6svNj8Ye7d+KKosghoDdt6qC9+9KJmohoLDKwdStKnv/oa2uFBJ/haR+A/DsBYmLA0JfPQz7GbS/NFzj/oGPGtRYPfJ0DaKzaka0kmsukuhuUH8YDEMvFteRzSyzpWYrENnYx5uzfFURKQvu4NG9CQGVvUKrEAX0NF1BViV6KAySISZS0MVEchcT6f07mumlQyL5XUSkI4yI5O0JAOR1EZG6iEhdRKQuIlIXEamLiPTGIyJF/eCIrEzDzsrURURyExEpdBgRKeoiIj0hIpLDkfCj1x8RKTowNPobjIgUOYSrR+3A6q8qItLQcxrVxz+miEjDwCnvwuOMiBQ5vCARtbsecQgRkSLPe4MRkajpmHVw+LoDIvWjw3r67pmPY7Htccx7zoBI/WcJiNRFP2r5lDRyBB3Me9JR4xeKbxbEMXZCO9M7z7YgsScfiXPg/oRYpsr4WHIUrbqcUov8Gln6kOUJPEpzm0/zx0q5enh4OOXvA5/OslWvf+DvUzOG/t3vU5b+gzEK/mSsgh8ys+xfsO5WBJsVofWb03Srp2P2r/Sf8iAe/jvUtJngsEz+LCDqjp50BL0+OIwnHSv7WCYQl62r60ag4hxU2C61l+Xf18CJ68z2usX+nsOIDw6z52VPkTA8prNLZ2pt3D/MnvNeyh8m7ro9ONxuT3C3idp9aW36hetW0t3UJ193bXMfAKaTwws4UFrc7t6wwkL5w6QBT2PCU384+L48Hbnkadh/Ok8lOWUKBP27gcj6/injVGjJW4P1KWh1jxCWAIeXMKC06GkM1flXmTax5i0V3NHg5XnrMnQllOY55e3EpEs0lVyvPVOLoJgNV4DQc7oC+E9jqolxNamTw2Vr4JStoWO2TlQlCOw8C4CRwaH83naV3acMvZTteWh73tG6WZk2ccSC4WGzQJICBtG/dOyB7Z8GQcA248AU90RNbbrd+k632+Bp06xgofpp8sq4Gjvl6sgFVyVZJTdVIPvtAhyVjyYowUWSzG/pRQ7LcME8RFQQtr+1C0F8QjkCY1P9xqkwtwsxXTKOXZdxZw0Jo8MLO0PNvmAz/tNdfB3o6EFZAVAH+U8SfI1cgbKMVAwCTeLVx0PbAC0hi28/GvgVcevhJBu11KqcmgDCViYAnYv8C4nO/mAfyz5+6Rj20GGnp/2o/wT2IWaVmZqKZoMg2qeF8cSENQkUkW3I18jpGSpqdYYycxF9PVsRT759gMD+y8avgH47PTJF4RO5iPmlfWZSfKiMjJwycuCEkYJjEATkt+QwQ6jAruTUejdqZ73jDGL/l5Rb3qmPswycmTOCJzPHSOjxK7hHGkol8vwjQlWNuksuXSiV1xJKJbIIG/2EUCqRRVhmd6FUBi8QSiWyCA3dKpRKZBGGuW0olcgiKLO7UCrDFw+lEnehVBqEUmEXochWCoksokoXSMVRIBV0ef3FoqiIa9X1YVRM6QhuKT4Vk4GpNWgEPTGX1Kz6hkiK263o76KKE7K7kXkwAHyfz2LVlwHthUwL+u+8neJtVGdbNSs9O1bGDTh5scymW3tWltF0Xwkre0hCuzA/RxTmJ+zC/HRhfrowP8ca5qexyAHRW5K5LuTPkYb8OaKw0kHf1hYadrZQpwF/6A+XYU38LqjJ88aacOdsDd9+QJPIaVCOwVEFNBk65V18pAFNnDFx8MzBTLz+c0UzGb7KWCafk9U6s+y9b7sHDEzNbnOrxh3QtxXIlzOH6GgUoQBeA9vnS/tePfj+hYSFPnVQIy5K135YZrfTJVjIsq8Jw8U8P4Yo8E79NrcDHYLaWiHaTLwqZt9B6lSeQwRbK60KsYdOrbI2snK/hyAa2UpbRAw5P2dr47pCT8Ka84/aF4q/kaX29Z6ZoyM6NHsdgKgDEL0WAJEFauUJ+CEL3Io7+NDoBeBDFu+Ct0IPWbwQ3hY8ZPECtzPskEWcEsfYIYtbsW8cOyRrCyYwkSnsI+3DfhCz8leBOKJuzh+Tad7hj5zij/rvvgcC6Z3XPeR0hAgPS0BDh/DoEB4dwqNDeHQIjw7hcRQID/+YIB5+Z616KxCPDuPxzP4I350/wj8ClMfIJVIh7h8TyiN2+uRP7L84ygNCifQ93wtHsXcQgA/fHeLDf27IxzB8JsSHP3xzz9e0s2Ni4yWv/zrnLYEf78GMWd7WMqkgaj7PnK+Hip4l3FLEPR45MTvfg8Xw5938LqFOY+2u3mWWra9So5UFUoB9+Va9lEYSLpP0DkOIBmXSeHMDcStlSlTshx0YRVmUFrXg6x08MzA2NoYmwSHAlPYpgdFPs1XyeQEW0F0ua168n+f5VDa/KrZTwS8+Zwoz+8nvvIw/dOsNPTOsibprNNwahYZBJH7ZgVtisZFbGpYTy5jOi/0hX8zJYexbModnEZhRW52cNPU8AabACxNS+qAsZEzs/l+ny2vIjGE6LMfP22wJ0qTMt5t0uv6cEWqD0khrNTKYtfkGXvwALb6w0oOXAt4zUPsnW6uFlGuk4/SnxOhLXa23CXX8aCVTZA8dO1rCGYhUlpsE8Wp7nxgTekoRhQvk5+nXxR3hNJwkkymV7h+T5ZqsKVzg/5MhIAeEL4wAhwQPi4r/FtquSs4kMckrZBEOSMRuSt4X+Z0u7BFPD0cF7wyNLC2uZAsGObhaJ6mBm/Q4nPM5UZ+1zMgNpGRp/jgnzm/ygUy+JbIYm57vkZ5JCT3RBNgKFividqiyDii11FTtaVX3G1aNxbpZ3b5Wt/didQda3f5LsTzUqg4cV93TRI8Ld3NB9L+jNJjYImCAzzwJQsdV9+QBKDTSi2/EySbblsLSlIG1VqqRMZX2hi23isunwN4WlAKiYk/KDT1EcWKYunQuwT/fJzWel9+mXxOKkkny7QL2J7LCX0xnhu14vDHlPaPOWQNPydNYUMqm/MUsWsXn82Q7XSyJbQz2QDIAm8INWu9xpH3Zmw/FAqnLxvTNOqfqLqHGwNpChJ+M+/vIYI5T4qL+bZHOswft2FFtW1tmV/n1l+UNsHouK2RIO4Bc4/R6OZ2ZUumx4QscG2DP/qo/5cbwWwTskaSKbsaz/AhitiSixt2uRpMlw8deg2ZfceBiGTbih3Rnx5BdUphuHoil0Bts7zcng0Hp3C7e4KMHJvigxYpogf/kqo2s68tpH9O5doUPDgmm4wU6kRioaF7xkpuJ5sqklMCR4dM0/wvhW0IxUvN5klY2okzGTSmil/ZYH/ZyvlJaZXTEUAgYOeWYzJUspe5UoKDWpT83ZEqvwDNDTO5SCtoG9bNEKCAC+jEiLCvVVPWKqlRk/UaH2ldCQlCCUIcJKTXOw0Ql1u3ky9bUmgmZjFJCWJwojAXtPyP0q84IAbyzAgHpy3+R+dBwmRAl3LSjTKYr02e2DJSuM/a3Ac3RU3OCz4++eW8q9Vdg6QyCsTOgvubsA+ZkD2e8yewvEx/HG4YyMW5jYAzYJjk//KpHVFTBmVoqTnxvbhrxMs6SM2TQMCRrtP/erdZ0UT5Tl+4i5b2aghvzMa3kZ09m2Ws5piNVjjeZgftMqyJLklbEUsHJ18ZSCR5pbCCoPL+7NBIQd/SGoLEfRUQz8ZMfi6gqzHORnZH8ZKGUyl3xRNiUmAV5QBVjMXsKTxV4p9A36tEihRW2u15VBaeB8o/6y59cp19bp5MqvLi2jljp19BJnaOaOj0njOvX1aCNlpMqvdoq3ciDX1tH/BzdCmqq9J3UENbVoI6VGz5GtVW6qWNQW0f8HN0a1lTpRhrqVovgecZqVFulkzqCfm0dzzFW4v5XD21ceDMNuPj0xGaHfkL2a7AEi4begNaR8EtG5JTO9G1DDvI33G+4nbIXfCieeMOgqvLHcQm1ByqAs+AAkbxd9TS0m9WFCDxRT8so+AEvVfzF9O0P2TTfJJqeXGa4gLeJtGRo3h0AnYgKeaenUs5QgxcBEI1TybAvFiQ1EzttaFqMlAvOqkpZ/VFFPqW4d14UBaasVCOSCjX3guarbiMgbZZL8iAdhSUTX4L2hvZstoAD83a6rMkbYHDzBZzkiWZHyjep06VN99A0adTIao+X2vyesLugl9PZn1LZnEXspP9fukyYz2ewwACTlbTiDAR+8DkYGI2U9ee+avuaOMAarWoIvoYOosUParP8Mt0tt9rZNZRsXnU+emw3K0EEVU5dMnAIalB1GEKXOsi78/PdrdFpTcw1wo8mG/UAgjIK4E3OEcJF0OzX4I0GMYcfgLqFe5PpnK51YhUmqxrNJxc3QigJm2L0fMx6C/mKq1TVtXmVtRlLqYQbTihKEi5UMIYncxmWsblK6QUbcqbcGAaB5GbrpNG/z1OlkX4nXvn8BEJFJ9YFWJA3VdJQ5CJGiffTXHEIoD0cVqclCGFixkQoN2o233OFBGQoPXXnxKA0e/xx8UtV73+FmjNmT4drfaCdZGvCQgBPDcM4GJBXtU6IBU37yOIPaJ+pVU37yvwpD6gykzmAQllvHoHDq9JrAVAZuGooY5RGgeLeKZ0CZCCZD0TyRUs91oiYSZea7cDZQGMmgAvMYVEMAGQoTMbrKmU1oQJvVpbOa3mwh6qyNlOHNxxoP07RKqnJNXa6ja80fw1OZqjkuhxs2anPwzx7tVmoUF2tZcOjqcEFUKw2Fy0OlGJqWSI7ALxlOdt+SvC92WIJoQzjTkw91DH9rLNJwI5MDOJpFazhqWamYARgBTt4lkpG4CLsWCD6AmsB2VJNjiPB3Wp52SMI9TJgM/zG5on9EE8BsvyeLe/g4uv2fkXvD66Tu7vFFH3FbhQwTM65V7b0hGx4QvmFZymDl5zwi8kTKLi0cVZSDEoKANCuNxYkw5IE/AJbMooWVHFJ9YNd00a4aY/LBF0LNnKG9FjDJdJOqcq4aDZSvrj2KBUhSnhcGtCn+ugRyPY0VQbTaz2YqPtkP7ZgWL+kYLjKX6f5gqqtFsSeSswiBuxjuumVMrg9ms+LKxY6VFRum+ajRLXrpnnMYYrPSUERUXjut59AfsmFzwsbngdoMoA3H85DFkQhkmw43k3nFjTGqV09LtB6DbrK2qfJN22B5vDEM6GMTyGzG7yXcO2S7ObKCAStR8BHqwsorivuKNvPID+WCUVoCwvKkUwpDrb7KQM04yCYyiyhhiPrJgeeiZx5HC2ofRN1g8YHJnp7tgWhiZ5ZAyyoI2Pt5LbaPtFGYmHySqKxx8+m+/wR2KDMJnil4zK0wTS70+UhUyeWPih1FVm0WeWyetxT+KhpI9pkZeFdVrdgvFQmcOhEBzkH63W6sdt/sCJyv/vyZZk0U0U+LfI8y5spIpOMwv0sRRYrJIzyihrl9skraLurHYGmCW5oii7rr9lmQXplxHigtmuLN2qd0aqoD3thK1QlIXIiCZ/hvuySXqFllopmAiGa1oQciYb1AMd6ldQoQ+1NzQQE0wPQYbNXea2y96icM42n3ljDwqi2yPiyfYUduKcJB9GL891KEZaBG81LqI7N9C+ITtBM9yIoy2aa12e8nFUPZoUCXBxJgHGX2YPxO2mTJgKsVvNc78njwJBnxJ6nDM2w9dAMAnwQyxPYWrgM7WfeALFboONIA+kFOwvySJ9RFlRo6aDc8ixohljzX1mRoOUCgqNRFLYN2Uhpnb+fZtiXW2dD4umtsyHzldYFFjSB3DobklBvXbBvWpX35KQ/kNVEuT8ntCwT7pJ7Fbzf9ewi6Y/KJL+ayjdQiR6awHJlP/Q+edZ9Upv+XXqFNYy6bvm23fIOd6h6kjDKy6KBVlv7ajZo89VSdVUHleH+Ef6vLPNx62U+9FuYMkI09SfJOtnSM4yFrhTijWFKrgNaHBLCqLG1MkR7ATpd1pKgrcD+OB2i3QB8dImNwhmirQBOCYvMYkeN0FaATXS1NB4+XC2+2JD4MqsF2MiCEqsL5KqnBUmoc5z1bZzOcuousigkqirkPJEKqd5gVAtZEQO1EGx1aeKiW34Ope/K9XZxP106nQuUlWYkKLRvJk56RBsmMmprzZZTOuy6xlkOrHqJhA6dfilDXnPodRpw6SuL0Kj1IhSg6XoG6I10TnVpC3sS9koAxGSbFKGfLAuQ7ALZlg6ShToXoDk8hvslOVHVLehCNI8nu6WN5hiiaSyGzYbMV1cMb99EEBAVfpRBWwthzXlyBwB+7SLLbDv9qkEQClZqjw8UzNKsF8ANAGjd6h5BTVa9OpHv0baji+v0sCSJK5kX07Vq8vDae+B8aaWFolngL4uNyveb+u78oKGzwg9b7PB+hG1sqeUe6qN5DOFWbKmGymatOLBqBJbw+jKB613SJTX6pLUeH6W4n2rIh+OjAKw24ibYYVRD40s0Hifx6kgCmYRXM6ihCCUKxTRspIhkirrmDKSsAe+AuCRhJBnKJOGI/gtrKGKJIuzv7/NIpmB1xLFXN37SQJ/WddqTxzqKLHrtyWM9YH0oAj2ZaeTBHrBuDAd+HY083IORTdflAa8VWU8e8dhmxD15yOPIpu/yoMcjm77Lwz6yGXZfeppemMbwqoCXYxUQYPJ22ntQxbJoeqRLTohDpAFWesB78qZEtuNkru5R7YEFr2obgLrsjx7YBwzVNSAcSTW28wBDjQ0IPXxaYcEcLgGLvfeMQv17qiAW61xzUUQMLl2Pg4JITysuY6XaiSUoK6s+zUi91a9TY1HnE+VisYTDlDoB6lAexRz7sJxuNvLF9TIU2tA3x0Iz5g0a5A0b5I0a5B00yDtskDdukHdknzfuN8jrNcjbYNziinHryeJxDj6Ua4SC8cQtM3pK2VaXoMgmM2CaBTbYI7DmKBayBQGrcRC2Vste01xDw/hVJ4xK7F0u6MV/AnGDhm3h9vPf/vd/zMKMpEOrBwA='})(typeof window!=='undefined'?window:globalThis);
+
+</script>
+<script>
+/* DarkHead — exportar un proyecto de Ableton Live 12 (.als con sus muestras, en un zip).
+ * Los trozos XML salen de sets guardados con el Live 12.3.2 del usuario (dh-live-tpl.js, tools/plantilla_live.py).
+ * Reglas aprendidas en SP Live Head: punteros (AutomationTarget…) únicos en todo el set, siempre ≥ 2 escenas, sin notas
+ * solapadas en la misma tecla, los ClipSlot de todas las pistas con tantas casillas como escenas. */
+(function (G) {
+  'use strict';
+  const DH = G.DH, L = DH.live = {};
+  const kids = (e, tag) => { const r = []; for (let c = e && e.firstElementChild; c; c = c.nextElementSibling) if (!tag || c.tagName === tag) r.push(c); return r; };
+  const sub = (e, path) => { for (const p of path.split('/')) { if (!e) return null; let f = null; for (let c = e.firstElementChild; c; c = c.nextElementSibling) if (c.tagName === p) { f = c; break; } e = f; } return e; };
+  const set = (e, path, v) => { const x = sub(e, path); if (!x) throw new Error('Falta «' + path + '» en la plantilla de Live'); x.setAttribute('Value', typeof v === 'number' ? fmt(v) : String(v)); return x; };
+  const fmt = x => { const s = (+x).toFixed(9).replace(/0+$/, '').replace(/\.$/, ''); return s === '' || s === '-0' ? '0' : s; };
+  const man = (e, path, v) => set(e, path + '/Manual', v);
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lin = db => Math.pow(10, db / 20);
+  const pipe = async (u8, s) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(s)).arrayBuffer());
+  let F = null;
+  async function frags() { if (F) return F; const z = Uint8Array.from(atob(DH.LIVE_TPL), c => c.charCodeAt(0)); return F = JSON.parse(new TextDecoder().decode(await pipe(z, new DecompressionStream('gzip')))); }
+  const parse = s => { const d = new DOMParser().parseFromString(s, 'application/xml'); if (d.getElementsByTagName('parsererror').length) throw new Error('Plantilla de Live no válida'); return d; };
+  let doc = null; const cache = {};
+  const frag = k => doc.importNode((cache[k] || (cache[k] = parse(F[k]))).documentElement, true);
+  const el = (tag, a) => { const e = doc.createElement(tag); for (const k in a) e.setAttribute(k, String(a[k])); return e; };
+
+  // WAV 16 bits, mono o estéreo
+  L.wav16 = (ch, sr) => { const n = ch[0].length, C = ch.length, b = new ArrayBuffer(44 + n * 2 * C), v = new DataView(b), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2 * C, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, C, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2 * C, true); v.setUint16(32, 2 * C, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2 * C, true);
+    let o = 44; for (let i = 0; i < n; i++) for (let c = 0; c < C; c++) { v.setInt16(o, clamp(Math.round(ch[c][i] * 32767), -32768, 32767), true); o += 2; } return new Uint8Array(b); };
+
+  function sampleRef(ref, s) {   // s: {file, bytes, frames, sr}
+    const f = sub(ref, 'FileRef'), rel = 'Samples/Imported/' + s.file;
+    set(f, 'RelativePathType', '1'); set(f, 'RelativePath', rel); set(f, 'Path', rel); set(f, 'Type', '1'); set(f, 'LivePackName', ''); set(f, 'LivePackId', ''); set(f, 'OriginalFileSize', s.bytes); set(f, 'OriginalCrc', 0);
+    set(ref, 'LastModDate', Math.floor(Date.now() / 1000)); set(ref, 'DefaultDuration', s.frames); set(ref, 'DefaultSampleRate', s.sr);
+  }
+  function range(e, lo, hi) { for (const [k, v] of [['Min', lo], ['Max', hi], ['CrossfadeMin', lo], ['CrossfadeMax', hi]]) set(e, k, v); }
+  // Sampler con zonas: [{sample, root, lo, hi, vlo, vhi}]
+  function sampler(zones, o) {
+    const d = frag('sampler'); if (o.name) set(d, 'UserName', o.name); const sp = sub(d, 'Player/MultiSampleMap/SampleParts');
+    zones.forEach((z, i) => { const p = frag('part'), s = z.sample; p.setAttribute('Id', i); set(p, 'Name', s.file.replace(/\.wav$/, '')); set(p, 'Selection', i === 0 ? 'true' : 'false'); range(sub(p, 'KeyRange'), z.lo, z.hi); range(sub(p, 'VelocityRange'), z.vlo || 1, z.vhi || 127); set(p, 'RootKey', z.root); set(p, 'Volume', 1); set(p, 'Panorama', 0); set(p, 'Detune', 0);
+      sampleRef(sub(p, 'SampleRef'), s); set(p, 'SampleStart', 0); set(p, 'SampleEnd', s.frames - 1); for (const k of ['SustainLoop', 'ReleaseLoop']) { set(p, k + '/Start', 0); set(p, k + '/End', s.frames - 1); } set(p, 'SustainLoop/Mode', 0); set(p, 'ReleaseLoop/Mode', 3);
+      set(p, 'SampleWarpProperties/IsWarped', 'false'); sp.appendChild(p); });
+    man(d, 'VolumeAndPan/Volume', o.vol || 0); man(d, 'VolumeAndPan/VolumeVelScale', o.vel || 0); man(d, 'VolumeAndPan/Envelope/ReleaseTime', clamp(o.rel || 50, 1, 20000)); man(d, 'Filter/IsOn', 'false');
+    if (o.mono) set(d, 'Globals/NumVoices', 0); if (o.pitch) { man(d, 'Pitch/TransposeKey', Math.round(o.pitch)); man(d, 'Pitch/TransposeFine', (o.pitch - Math.round(o.pitch)) * 100); }
+    return d;
+  }
+  function rack(pads) {   // pads: [{note, name, zones, vel, vol, pan, pitch, choke}]
+    const d = frag('rack'); set(d, 'UserName', 'DarkHead'); const br = sub(d, 'Branches');
+    pads.forEach((p, i) => { const b = frag('branch'); b.setAttribute('Id', i); set(b, 'Name/EffectiveName', p.name); set(b, 'Name/UserName', p.name); set(b, 'BranchInfo/ReceivingNote', 128 - p.note); set(b, 'BranchInfo/SendingNote', 60); set(b, 'BranchInfo/ChokeGroup', p.choke || 0); set(b, 'IsSelected', i ? 'false' : 'true');
+      const s = sampler(p.zones.map(z => Object.assign({ root: 60, lo: 0, hi: 127 }, z)), { vol: 0, vel: p.vel, rel: 8000, pitch: p.pitch }); sub(b, 'DeviceChain/MidiToAudioDeviceChain/Devices').appendChild(s);
+      man(b, 'MixerDevice/Volume', clamp(lin(p.vol || 0), 0.0004, 1.99)); man(b, 'MixerDevice/Panorama', clamp(p.pan || 0, -1, 1)); br.appendChild(b); });
+    return d;
+  }
+  /* Bedroom Drummer (VST3) con su estado: el kit de cada pieza va en «soundSelectN», un double de JUCE que se cambia en su sitio
+   * (el tamaño del estado no varía). Controles comprobados en el set 2 de referencia. */
+  L.BD_SELECT = { tom: [1, ['Bedroom', 'Sticky', 'Edgy', 'Garage']], floor: [2, ['Bedroom', 'Sticky', 'Edgy', 'Garage']], snare: [3, ['Bedroom', 'Sticky', 'Edgy', 'Midnight', 'Snappy', 'FAT', 'Garage', 'Surf']], kick: [4, ['Bedroom', 'Sticky', 'Edgy', 'Midnight', 'Snappy', 'Garage']], hatc: [5, ['Bedroom', 'Garage']] };
+  function bedroom(kit) {
+    const d = frag('PluginDevice'), ps = d.getElementsByTagName('ProcessorState')[0], hex = ps.textContent.replace(/\s+/g, ''), u = new Uint8Array(hex.length / 2), dv = new DataView(u.buffer);
+    for (let i = 0; i < u.length; i++) u[i] = parseInt(hex.substr(i * 2, 2), 16);
+    const find = (name, from) => { const b = new TextEncoder().encode(name + '\0'); for (let i = from || 0; i < u.length - b.length; i++) { let k = 0; while (k < b.length && u[i + k] === b[k]) k++; if (k === b.length) return i + b.length; } return -1; };
+    let n = 0; for (const pid in L.BD_SELECT) { const [num, list] = L.BD_SELECT[pid], v = list.indexOf(kit[pid]) + 1; if (!v) continue;
+      const at = find('soundSelect' + num), val = at < 0 ? -1 : find('value', at); if (val < 0 || val - at > 40 || u[val] !== 1 || u[val + 1] !== 9 || u[val + 2] !== 4) continue; dv.setFloat64(val + 3, v, true); n++; }
+    let h = ''; for (let i = 0; i < u.length; i++) { h += (u[i] < 16 ? '0' : '') + u[i].toString(16).toUpperCase(); } ps.textContent = h.replace(/(.{80})/g, '$1\n'); L.bdSet = n; return d;
+  }
+  // ---- efectos de la pista con dispositivos nativos de Live
+  function fxChain(fx, kind) {
+    const out = [], f = DH.EQF[kind] || DH.EQF.synth;
+    if (fx.hp > 0 || fx.lo || fx.mid || fx.hi) { const e = frag('Eq8'), band = (i, mode, fr, g, q) => { const p = 'Bands.' + i + '/ParameterA/'; man(e, p + 'IsOn', 'true'); man(e, p + 'Mode', mode); man(e, p + 'Freq', fr); man(e, p + 'Gain', g); man(e, p + 'Q', q); };
+      if (fx.hp > 0) band(0, 1, fx.hp, 0, 0.7071); else man(e, 'Bands.0/ParameterA/IsOn', 'false'); band(1, 2, f[0], fx.lo || 0, 0.7071); band(2, 3, fx.midF || f[1], fx.mid || 0, 1); band(3, 5, f[2], fx.hi || 0, 0.7071); out.push(e); }
+    if (fx.comp > 0) { const a = fx.comp, c = frag('Compressor2'), th = -6 - 24 * a, ra = 1.5 + 4.5 * a;   // Web Audio añade 0,6 × la reducción a 0 dBFS como ganancia automática
+      man(c, 'Threshold', lin(th)); man(c, 'Ratio', ra); man(c, 'Attack', kind === 'drums' ? 12 : 6); man(c, 'Release', 160); man(c, 'Gain', a * 6 + 0.6 * -th * (1 - 1 / ra)); man(c, 'Model', 0); out.push(c); }
+    if (fx.drive > 0) { const a = fx.drive, s = frag('Saturator'), w = Math.min(1, a * 1.6) * 0.7, d = 1 - Math.min(0.6, a); man(s, 'Type', 1); man(s, 'PreDrive', 20 * Math.log10(1 + 20 * a)); man(s, 'ColorOn', 'false'); man(s, 'DryWet', w / (w + d)); man(s, 'PostDrive', 20 * Math.log10(w + d)); out.push(s); }
+    if (fx.mod && fx.modAmt > 0) { const m = fx.modAmt;
+      if (fx.mod === 'flanger') { const p = frag('PhaserNew'), w = m * 0.8; man(p, 'Mode', 1); man(p, 'Modulation_Sync', 'false'); man(p, 'Modulation_Frequency', 0.22); man(p, 'FlangerDelayTime', 0.003); man(p, 'Modulation_Amount', 0.7); man(p, 'Feedback', 0.55); man(p, 'DryWet', w / (w + 1 - w * 0.45)); out.push(p); }
+      else { const c = frag('Chorus2'), w = m * (fx.mod === 'ensemble' ? 0.9 : 0.85); man(c, 'Mode', fx.mod === 'ensemble' ? 1 : 0); man(c, 'Rate', fx.mod === 'ensemble' ? 1.1 : 0.6); man(c, 'Amount', fx.mod === 'ensemble' ? 0.8 : 0.5); man(c, 'DryWet', w / (w + 1 - w * 0.45)); if (fx.xo > 0) { man(c, 'HighpassEnabled', 'true'); man(c, 'HighpassFrequency', fx.xo); } out.push(c); } }
+    return out;
+  }
+  function notesXml(clip, notes) {
+    const per = new Map(); for (const n of notes) { if (!per.has(n.p)) per.set(n.p, []); per.get(n.p).push(n); }
+    const kt = sub(clip, 'Notes/KeyTracks'); kids(kt).forEach(c => c.remove()); let id = 1;
+    [...per.keys()].sort((a, b) => a - b).forEach((p, i) => { const t = el('KeyTrack', { Id: i }), ns = el('Notes', {}), l = per.get(p).sort((a, b) => a.t - b.t).filter((n, j, a) => !j || n.t - a[j - 1].t > 0.004);
+      l.forEach((n, j) => { const nx = l[j + 1], d = Math.max(0.01, nx ? Math.min(n.d, nx.t - n.t) : n.d); ns.appendChild(el('MidiNoteEvent', { Time: fmt(n.t), Duration: fmt(d), Velocity: clamp(Math.round(n.v * 127), 1, 127), OffVelocity: 64, NoteId: id++ })); });
+      t.append(ns, el('MidiKey', { Value: p })); kt.appendChild(t); });
+    set(clip, 'Notes/NoteIdGenerator/NextId', id);
+  }
+  // tiempos comunes: at = negras en el arreglo (null en Session), len = lo que dura, loop = vuelta
+  function clipTimes(c, at, len, loop) { c.setAttribute('Time', fmt(at || 0)); set(c, 'CurrentStart', at || 0); set(c, 'CurrentEnd', (at || 0) + len); set(c, 'Loop/LoopStart', 0); set(c, 'Loop/LoopEnd', loop); set(c, 'Loop/StartRelative', 0); set(c, 'Loop/LoopOn', 'true'); set(c, 'Loop/OutMarker', loop); set(c, 'Loop/HiddenLoopStart', 0); set(c, 'Loop/HiddenLoopEnd', loop); }
+  function midiClip(name, color, notes, loop, at, len) { const c = frag('clipMidi'); clipTimes(c, at, len || loop, loop); set(c, 'Name', name); set(c, 'Color', color); set(c, 'GrooveSettings/GrooveId', -1); notesXml(c, notes); return c; }
+  function audioClip(name, color, s, beats, at, len, mode) {   // s: muestra con su duración exacta en negras
+    const c = frag('clipAudio'); clipTimes(c, at, len || beats, beats); set(c, 'Name', name); set(c, 'Color', color); set(c, 'GrooveSettings/GrooveId', -1); sampleRef(sub(c, 'SampleRef'), s); set(c, 'IsWarped', 'true'); set(c, 'WarpMode', mode || 0);
+    const w = sub(c, 'WarpMarkers'), b = s.frames / s.sr * s.bpm / 60; kids(w).forEach(x => x.remove()); w.append(el('WarpMarker', { Id: 0, SecTime: 0, BeatTime: 0 }), el('WarpMarker', { Id: 1, SecTime: fmt(s.frames / s.sr), BeatTime: fmt(b) }), el('WarpMarker', { Id: 2, SecTime: fmt(s.frames / s.sr + 0.03125 * 60 / s.bpm), BeatTime: fmt(b + 0.03125) })); return c;
+  }
+  // corrección de nivel (dB) para que cada pista suene en Live como en DarkHead: medida en Live 12.3.2 con «Disco-punk» (23-12-2026)
+  L.CAL = { bd: -5, rack: -2, bass: -3, synth: -5, keys: -5 };
+  const SYNC = { 0.25: 0, 0.5: 1, 0.75: 2, 1: 3, 1.5: 5, 2: 6 };
+  function returns(ls, sd, bpm) {
+    const [rv, dl] = kids(sub(ls, 'Tracks'), 'ReturnTrack'), R = DH.REVERBS[sd.rev] || DH.REVERBS.sala, r = sub(rv, 'DeviceChain/DeviceChain/Devices/Reverb'), len = R.len * (sd.size || 1);
+    const nm = (t, n) => { set(t, 'Name/EffectiveName', n); set(t, 'Name/UserName', n); }; nm(rv, 'Reverb · ' + R.name); nm(dl, 'Delay');
+    man(r, 'DecayTime', clamp(len * 900 * (R.gated ? 3 : 1), 200, 60000)); man(r, 'PreDelay', clamp(R.pre * 1000, 0.5, 250)); man(r, 'ShelfHiFreq', clamp(R.damp, 20, 16000)); man(r, 'ShelfLowOn', 'true'); man(r, 'BandLowOn', 'true');
+    if (R.gated) { const g = frag('Gate'); g.setAttribute('Id', 1); man(g, 'Threshold', lin(-34)); man(g, 'Attack', 0.5); man(g, 'Hold', clamp(len * 400, 20, 500)); man(g, 'Release', 40); sub(rv, 'DeviceChain/DeviceChain/Devices').appendChild(g); }
+    const d = sub(dl, 'DeviceChain/DeviceChain/Devices/Delay'), k = SYNC[sd.div], sec = Math.min(4.9, sd.div * 60 / bpm); man(d, 'DelayLine_PingPong', 'true'); man(d, 'DelayLine_Link', 'true'); man(d, 'Feedback', clamp(sd.fb == null ? 0.35 : sd.fb, 0, 0.92)); man(d, 'Filter_On', 'true'); man(d, 'Filter_Frequency', clamp(Math.sqrt(180 * (sd.tone || 3000)), 50, 18000)); man(d, 'Filter_Bandwidth', clamp(Math.log2((sd.tone || 3000) / 180) * 1.6, 0.5, 9));
+    for (const s of ['L', 'R']) { man(d, 'DelayLine_Sync' + s, k == null ? 'false' : 'true'); if (k != null) man(d, 'DelayLine_SyncedSixteenth' + s, k); man(d, 'DelayLine_Time' + s, sec); }
+  }
+
+  /* spec: {name, bpm, scenes: [{name, beats, start, len}], sends, ceil, tracks: [{name, color, type: 'midi'|'audio', device, fx, kind, vol, pan, mute,
+   *   clips: {índice de escena: {name, notes, loop} | {name, sample, beats}}, whole: {sample, beats}, mode}], files: [{name, data}], readme} */
+  L.build = async function (sp) {
+    await frags(); doc = parse(F.base); const ls = doc.getElementsByTagName('LiveSet')[0], tr = sub(ls, 'Tracks'), firstR = kids(tr, 'ReturnTrack')[0], nsc = Math.max(2, sp.scenes.length); let tid = 30;
+    for (const T of sp.tracks) {
+      const t = frag(T.type === 'midi' ? 'midiTrack' : 'audioTrack'); t.setAttribute('Id', tid++); set(t, 'Name/EffectiveName', T.name); set(t, 'Name/UserName', T.name); set(t, 'Color', T.color); if (T.note) set(t, 'Name/Annotation', T.note);
+      const mx = 'DeviceChain/Mixer/', fx = T.fx || {}; man(t, mx + 'Volume', clamp(lin((T.vol || 0) + (T.device ? L.CAL[T.device.type === 'sampler' ? T.kind : T.device.type] || 0 : 0)), 0.0003162277571, 1.99)); man(t, mx + 'Pan', clamp(T.pan || 0, -1, 1)); man(t, mx + 'Speaker', T.mute ? 'false' : 'true');
+      const sh = kids(sub(t, mx + 'Sends')); [fx.rev || 0, fx.dly || 0].forEach((v, i) => { if (sh[i]) man(sh[i], 'Send', clamp(v, 0.0003162277571, 1)); });
+      const dv = sub(t, 'DeviceChain/DeviceChain/Devices'), list = []; const D = T.device; if (D) list.push(D.type === 'bd' ? bedroom(D.kit) : D.type === 'rack' ? rack(D.pads) : sampler(D.zones, D)); list.push(...fxChain(fx, T.kind)); list.forEach((x, i) => { x.setAttribute('Id', i); dv.appendChild(x); });
+      const seq = sub(t, 'DeviceChain/MainSequencer'), sl = sub(seq, 'ClipSlotList'), ev = sub(seq, (T.type === 'midi' ? 'ClipTimeable' : 'Sample') + '/ArrangerAutomation/Events'); let aid = 0;
+      for (let i = 0; i < nsc; i++) { const s = frag('slot'); s.setAttribute('Id', i); const c = T.clips && T.clips[i], sc = sp.scenes[i]; sl.appendChild(s); if (!c) continue;
+        const mk = (at, len) => c.notes ? midiClip(c.name, T.color, c.notes, c.loop, at, len) : audioClip(c.name, T.color, c.sample, c.beats, at, len, T.mode);
+        sub(s, 'ClipSlot/Value').appendChild(mk(0)); const a = mk(sc.start, sc.len); a.setAttribute('Id', aid++); ev.appendChild(a); }
+      if (T.whole) { const a = audioClip(T.name, T.color, T.whole.sample, T.whole.beats, 0, T.whole.beats, T.mode); set(a, 'Loop/LoopOn', 'false'); a.setAttribute('Id', aid++); ev.appendChild(a); }
+      const fr = sub(t, 'DeviceChain/FreezeSequencer/ClipSlotList'); if (fr) for (let i = 0; i < nsc; i++) { const s = frag('slot'); s.setAttribute('Id', i); fr.appendChild(s); }
+      tr.insertBefore(t, firstR);
+    }
+    returns(ls, sp.sends, sp.bpm);
+    const sc = sub(ls, 'Scenes'); for (let i = 0; i < nsc; i++) { const s = frag('scene'), x = sp.scenes[i]; s.setAttribute('Id', i); set(s, 'Name', x ? x.name : ''); set(s, 'Tempo', sp.bpm); sc.appendChild(s); }
+    const lo = sub(ls, 'Locators/Locators'); sp.scenes.forEach((x, i) => { const l = frag('locator'); l.setAttribute('Id', i); set(l, 'Time', x.start); set(l, 'Name', x.name); lo.appendChild(l); });
+    const main = sub(ls, 'MainTrack'), mix = 'DeviceChain/Mixer/'; man(main, mix + 'Tempo', sp.bpm); const tp = sub(main, mix + 'Tempo/AutomationTarget').getAttribute('Id');
+    kids(sub(main, 'AutomationEnvelopes/Envelopes')).forEach(e => { if (sub(e, 'EnvelopeTarget/PointeeId').getAttribute('Value') === tp) kids(sub(e, 'Automation/Events')).forEach(v => v.setAttribute('Value', fmt(sp.bpm))); });
+    const lim = frag('Limiter'); lim.setAttribute('Id', 0); man(lim, 'Ceiling', clamp(sp.ceil == null ? -1 : sp.ceil, -24, 0)); sub(main, 'DeviceChain/DeviceChain/Devices').appendChild(lim);
+    // punteros únicos en todo el set; los que ya estaban en la base conservan el suyo (los envolventes del máster los citan)
+    const seen = new Set(); let next = 1; const all = doc.getElementsByTagName('*'), ptr = e => e.hasAttribute('Id') && (/Target$|^Pointee$/.test(e.tagName) || e.tagName.startsWith('ControllerTargets.')), P = [];
+    for (let i = 0; i < all.length; i++) if (ptr(all[i])) P.push(all[i]);
+    const baseP = new Set(); [...kids(tr, 'ReturnTrack'), main, sub(ls, 'PreHearTrack')].forEach(b => { if (!b) return; for (const e of b.getElementsByTagName('*')) if (ptr(e)) baseP.add(e); });
+    for (const e of P) { const id = +e.getAttribute('Id'); if (baseP.has(e) && !seen.has(id)) seen.add(id); else e.removeAttribute('Id'); next = Math.max(next, id + 1); }
+    for (const e of P) if (!e.hasAttribute('Id')) e.setAttribute('Id', next++);
+    set(ls, 'NextPointeeId', next + 10);
+    const xml = new XMLSerializer().serializeToString(doc), als = await pipe(new TextEncoder().encode((/^<\?xml/.test(xml) ? '' : '<?xml version="1.0" encoding="UTF-8"?>\n') + xml), new CompressionStream('gzip'));
+    const root = sp.name + ' Project/', files = [{ name: root + sp.name + '.als', data: als }, ...sp.files.map(f => ({ name: root + 'Samples/Imported/' + f.name, data: f.data })), { name: root + 'LEEME.txt', data: new TextEncoder().encode(sp.readme || '') }];
+    doc = null; return { blob: DH.zip.make(files), als, files };
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 <script type="text/plain" id="masterdsp">
 /* Cadena de máster de SampledHead Editor (MasterDSP, copiada tal cual): EQ, compresor, dinámica multibanda, exciter,
  * cinta, imager y maximizer. Se carga como AudioWorklet (procesador «master-fx») y, en la página, como script normal. */
@@ -2939,7 +3185,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
  * Versión común de Sampled Head: la cambia scripts/version.py. */
 (function () {
   'use strict';
-  const VERSION = '26.12.84';
+  const VERSION = '26.12.85';
   const $ = id => document.getElementById(id);
   // 4 pistas como el Move: la 1 siempre es la batería; las otras 3, el instrumento que se elija (se pueden repetir)
   const NT = 4, TRS = [0, 1, 2, 3];
@@ -2983,10 +3229,13 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
     return {};
   }
   const presetFor = (kind, name) => (DH.FXPRESETS[kind] || {})[name] || null;
+  // compensación de volumen de cada sonido de sinte y bajo (medida con las mismas notas): se suma al aplicar una mezcla
+  const trimOf = tr => { const T0 = DH.TRIM && DH.TRIM[tr.inst === 'keys' ? 'synth' : tr.inst], n = tr.inst === 'bass' ? (HAS_BH ? (BH.PRESETS[(tr.snd || {}).preset || 0] || {}).name : '') : (DH.SYNTH_PRESETS[(tr.snd || {}).preset || 0] || {}).name; return (T0 && T0[n]) || 0; };
+  const pieceSends = (st, fx) => { if (!st.drums || !fx) return; const m = fx.piece || {}; delete fx.piece; DH.PIECES.forEach((p, i) => { const q = st.drums.piece[i]; if (q) { q.rev = (m[p.id] || {}).rev || 0; q.dly = (m[p.id] || {}).dly || 0; } }); };
   function applyMixPreset(st, name) {
     const m = DH.MIXPRESETS[name]; if (!m) return false; st.mix = name;
     st.tracks.forEach((tr, i) => { const e = m.tracks[DH.MIX_KIND[tr.inst]]; if (!e) return; const rep = st.tracks.slice(0, i).filter(x => x.inst === tr.inst).length;
-      tr.vol = e.vol - rep * 1.5; tr.pan = rep ? (e.pan || 0.3) * (rep % 2 ? -1 : 1) : e.pan; tr.fx = fx0(Object.assign({}, presetFor(tr.inst, e.fx) || {}, { preset: e.fx })); });
+      tr.vol = Math.round(Math.max(-36, Math.min(6, e.vol - rep * 1.5 + trimOf(tr) + ((DH.FXTRIM[tr.inst === 'keys' ? 'synth' : tr.inst] || {})[e.fx] || 0))) * 2) / 2; tr.pan = rep ? (e.pan || 0.3) * (rep % 2 ? -1 : 1) : e.pan; tr.fx = fx0(Object.assign({}, presetFor(tr.inst, e.fx) || {}, { preset: e.fx })); if (tr.inst === 'drums') pieceSends(st, tr.fx); });
     st.sends = Object.assign({}, m.send); st.master.preset = m.master; return true;
   }
   function newTrack(kind, st) { return { inst: kind, vol: -6, pan: 0, mute: false, solo: false, fx: fx0(), snd: sndDefault(kind, st) }; }
@@ -2998,7 +3247,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
       tracks: ['drums', 'bass', 'synth', 'keys'].map(k => newTrack(k, st)),
       sends: { div: 0.75, fb: 0.35, tone: 3000, rev: 'sala', size: 1 },
       master: { preset: 'Post-punk · Clásico años 80', vol: 0, push: 0, ceil: -1 }, mix: '',
-      drums: { src: 'bd', kit: {}, room: 0.35, quality: 'normal', piece: DH.PIECES.map(() => ({ vol: 0, pitch: 0, pan: 0, mute: false })) },
+      drums: { src: 'bd', kit: {}, room: 0.35, quality: 'normal', piece: DH.PIECES.map(() => ({ vol: 0, pitch: 0, pan: 0, mute: false, rev: 0, dly: 0, lag: 0 })) }, feel: 'maquina',
       loopIn: { dev: '', bars: 2, lat: 0, count: true }, loops: []
     };
     applyMixPreset(s, DH.STYLE_MIX[st.id]); return s;
@@ -3007,8 +3256,9 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
   let sel = { s: 1, t: 0 };
   const loopById = id => S.loops.find(l => l.id === id) || null;
   const clipOf = (s, t) => (S.scenes[s] && S.scenes[s].clips[ck(t)]) || null;
-  const clipBeats = c => { if (c && c.loop) { const l = loopById(c.loop); return (l ? l.bars : 2) * 4; } return (c && c.bars ? c.bars : 4) * 4; };
-  const sceneBeats = s => { let m = 0; for (const t of TRS) { const c = clipOf(s, t); if (c) m = Math.max(m, clipBeats(c)); } return m || 16; };
+  const clipBeats = c => { if (c && c.loop) { const l = loopById(c.loop); return (l ? l.bars : 2) * 4; } return c && c.steps ? c.steps / 4 : (c && c.bars ? c.bars : 4) * 4; };   // steps: clip de 3, 5, 7… semicorcheas
+  const offOf = (t, n, abs) => S.feel && S.feel !== 'maquina' && !isLoopT(t) ? DH.feelOff(S.feel, t === 0, n, abs) : 0;
+  const sceneBeats = s => { let m = 0; for (const t of TRS) { const c = clipOf(s, t); if (c) m = Math.max(m, clipBeats(c)); } return m ? Math.max(4, Math.ceil(m / 4 - 1e-6) * 4) : 16; };
 
   /* ============ IndexedDB (sin versión fija: se crean los almacenes que falten) ============ */
   const STORES = ['projects', 'packs'];
@@ -3043,7 +3293,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
   function killEngine(t) { const e = ENG[t]; if (!e) return; try { if (e.bass) { e.bass.stop(0); e.bass.disconnect(); } if (e.synth) e.synth.allOff(); if (e.fb) e.fb.allOff(); } catch (x) {} ENG[t] = null; }
   async function buildEngine(t) {
     killEngine(t); const k = kindOf(t), st = mixer.strips[t], e = { kind: k };
-    if (k === 'drums') { e.drums = drums = new DH.Drums(actx, st.in); drums.maxVoices = LIGHT ? 24 : 48; if (packBd) drums.bd = packBd; syncDrums(drums); }
+    if (k === 'drums') { e.drums = drums = new DH.Drums(actx, st.in, st.pieceSends); drums.maxVoices = LIGHT ? 24 : 48; if (packBd) drums.bd = packBd; syncDrums(drums); }
     else if (k === 'synth' || k === 'keys') { e.synth = new DH.Synth(actx, st.in); e.synth.maxVoices = LIGHT ? 8 : 16; }
     else if (k === 'bass') {
       if (HAS_BH) { try { await BH.ready(); e.bass = await BH.node(actx); e.bass.tempo(S.bpm, null, T.playing); e.bass.connect(st.in); } catch (err) { console.warn('[DarkHead] BassHead', err); e.bass = null; } }
@@ -3199,7 +3449,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
     const k0 = Math.floor((a - pl.start) / L), k1 = Math.floor((b - pl.start) / L);
     for (let k = Math.max(0, k0); k <= k1; k++) {
       const base = pl.start + k * L;
-      for (const n of c.notes || []) { const tb = base + n.t; if (tb >= a && tb < b && n.t < L) fire(t, n, timeOf(tb), n.d * spb()); }
+      for (const n of c.notes || []) { const tb = base + n.t; if (tb >= a && tb < b && n.t < L) fire(t, n, timeOf(tb + offOf(t, n, base - pl.start + n.t)), n.d * spb()); }
     }
   }
   function playLoopAt(c, beat, Lb, t) {
@@ -3224,7 +3474,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
   function clipLabel(c) {
     if (!c) return '';
     if (c.loop) { const l = loopById(c.loop); return l ? l.bars + 'c' + (l.pitch ? ' · ' + (l.pitch > 0 ? '+' : '') + l.pitch : '') : '?'; }
-    return (c.src ? '♫' : '♪') + (c.notes || []).length + ' · ' + c.bars + 'c';
+    return (c.src ? '♫' : '♪') + (c.notes || []).length + ' · ' + (c.steps ? c.steps + ' pasos' : c.bars + 'c');
   }
   function renderGrid() {
     const g = $('grid'); g.replaceChildren();
@@ -3394,7 +3644,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
   function recNote(t, n, v) {
     if (!recOn || !T.playing || isLoopT(t)) return null;
     let pl = T.play[t]; const b = beatOf(actx.currentTime);
-    if (!pl) { const s = sel.s; if (!clipOf(s, t)) S.scenes[s].clips[ck(t)] = { notes: [], bars: +$('edBars').value || 4 }; pl = T.play[t] = { s, start: Math.floor(b / 4) * 4 }; }
+    if (!pl) { const s = sel.s; if (!clipOf(s, t)) S.scenes[s].clips[ck(t)] = setLen({ notes: [] }, edLen()); pl = T.play[t] = { s, start: Math.floor(b / 4) * 4 }; }
     const c = clipOf(pl.s, t), L = clipBeats(c); let pos = Math.round((((b - pl.start) % L + L) % L) / 0.25) * 0.25; if (pos >= L) pos = 0;
     if (c.notes.some(x => x.p === n && Math.abs(x.t - pos) < 0.01)) return null;
     const note = { t: pos, d: 0.25, p: n, v }; c.notes.push(note); c.notes.sort((a, b2) => a.t - b2.t); return note;
@@ -3417,9 +3667,11 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
   /* ============ EDITAR ============ */
   const ED = { cw: 26, rh: 22, lw: 70, rows: [], undo: [] };
   const edCv = $('ed'), edWrap = $('edwrap'); let clipboard = null;
+  const edLen = () => { const v = $('edBars').value; return v[0] === 's' ? { bars: 1, steps: +v.slice(1) } : { bars: +v || 4, steps: 0 }; };
+  function setLen(c, v) { c.bars = v.bars; if (v.steps) c.steps = v.steps; else delete c.steps; return c; }
   function edClip(create) {
     let c = clipOf(sel.s, sel.t);
-    if (!c && create && !isLoopT(sel.t)) { c = S.scenes[sel.s].clips[ck(sel.t)] = { notes: [], bars: +$('edBars').value || 4 }; renderGrid(); }
+    if (!c && create && !isLoopT(sel.t)) { c = S.scenes[sel.s].clips[ck(sel.t)] = setLen({ notes: [] }, edLen()); renderGrid(); }
     return c;
   }
   function edRows() {
@@ -3432,8 +3684,8 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
   function edLayout() {
     if (isLoopT(sel.t)) { sel.t = 0; }
     ED.rows = edRows(); ED.lw = sel.t === 0 ? 112 : 52; ED.rh = sel.t === 0 ? 26 : 20;
-    const c = edClip(), bars = c ? c.bars : +$('edBars').value; if (c) $('edBars').value = c.bars;
-    const W = ED.lw + bars * 16 * ED.cw, H = ED.rows.length * ED.rh, dpr = window.devicePixelRatio || 1;
+    const c = edClip(), v = edLen(), steps = c ? Math.round(clipBeats(c) * 4) : v.steps || v.bars * 16; if (c) $('edBars').value = c.steps ? 's' + c.steps : c.bars;
+    const W = ED.lw + steps * ED.cw, H = ED.rows.length * ED.rh, dpr = window.devicePixelRatio || 1;
     edCv.width = W * dpr; edCv.height = H * dpr; edCv.style.width = W + 'px'; edCv.style.height = H + 'px'; edCv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
     $('edTitle').textContent = S.scenes[sel.s].name + ' · ' + TRK(sel.t).name; $('edTitle').style.color = TRK(sel.t).col;
     drawEd();
@@ -3442,7 +3694,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
     const g = edCv.getContext('2d'), c = edClip(), W = parseFloat(edCv.style.width), H = parseFloat(edCv.style.height), sl = edWrap.scrollLeft;
     g.fillStyle = '#0a0c0f'; g.fillRect(0, 0, W, H);
     ED.rows.forEach((r, i) => { g.fillStyle = r.root ? '#2a1820' : r.hi ? '#151922' : '#0d1015'; if (sel.t === 0) g.fillStyle = i % 2 ? '#141820' : '#10131a'; g.fillRect(ED.lw, i * ED.rh, W, ED.rh); });
-    const steps = (c ? c.bars : +$('edBars').value) * 16;
+    const v = edLen(), steps = c ? Math.round(clipBeats(c) * 4) : v.steps || v.bars * 16;
     for (let s = 0; s <= steps; s++) { const x = ED.lw + s * ED.cw; g.fillStyle = s % 16 === 0 ? '#5a6170' : s % 4 === 0 ? '#2b313b' : '#1a1e25'; g.fillRect(x, 0, s % 16 === 0 ? 2 : 1, H); }
     if (c) {
       const col = TRK(sel.t).col;
@@ -3499,7 +3751,10 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
   edWrap.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); const r = edWrap.getBoundingClientRect(), fx = e.clientX - r.left, old = ED.cw; ED.cw = Math.max(8, Math.min(90, ED.cw * (e.deltaY < 0 ? 1.15 : 0.87))); const sl = edWrap.scrollLeft; edLayout(); edWrap.scrollLeft = (sl + fx - ED.lw) * ED.cw / old + ED.lw - fx; }, { passive: false });
   $('zIn').onclick = () => { ED.cw = Math.min(90, ED.cw * 1.25); edLayout(); };
   $('zOut').onclick = () => { ED.cw = Math.max(8, ED.cw / 1.25); edLayout(); };
-  $('edBars').onchange = () => { const c = edClip(); if (c) { c.bars = +$('edBars').value; renderGrid(); save(); } edLayout(); };
+  $('edBars').onchange = () => { const c = edClip(); if (c) { setLen(c, edLen()); renderGrid(); save(); } edLayout(); };
+  // mover el clip una semicorchea (lo que sale por un lado entra por el otro)
+  const edShift = d => { const c = edClip(); if (!c || !c.notes.length) return; snapshot(); const L = clipBeats(c); c.notes = c.notes.filter(n => n.t < L - 1e-6); c.notes.forEach(n => { n.t = Math.round((((n.t + d / 4) % L + L) % L) * 1e6) / 1e6; }); c.notes.sort((a, b) => a.t - b.t); renderGrid(); drawEd(); save(); };
+  $('edL').onclick = () => edShift(-1); $('edR').onclick = () => edShift(1);
   $('edUndo').onclick = () => { const c = edClip(); const u = ED.undo.pop(); if (c && u != null) { c.notes = JSON.parse(u); renderGrid(); drawEd(); save(); } };
   $('edClear').onclick = () => { const c = edClip(); if (!c) return; if (!confirm('¿Vaciar el clip?')) return; snapshot(); c.notes = []; renderGrid(); edLayout(); save(); };
   $('edCopy').onclick = () => { const c = edClip(); if (c) { clipboard = { t: sel.t, c: JSON.parse(JSON.stringify(c)) }; toast('Clip copiado'); } };
@@ -3748,30 +4003,35 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
     $('gRoot').replaceChildren(...DH.NOTA.map((n, i) => new Option(n, i))); $('gRoot').value = S.root;
     $('gScale').replaceChildren(...DH.SCALES.map((s, i) => new Option(s.name, i))); $('gScale').value = S.scale;
     $('gProg').replaceChildren(new Option('Los del estilo', ''), ...DH.PROGS.map((p, i) => new Option(p.name, i))); $('gProg').value = S.prog == null ? '' : S.prog;
+    $('gFeel').replaceChildren(...Object.entries(DH.FEELS).map(([k, f]) => new Option(f.name, k))); $('gFeel').value = S.feel || 'maquina';
     $('gDens').value = S.dens; $('gSeed').value = S.seed; updGen();
   }
   function updGen() {
     const st = DH.STYLES.find(s => s.id === $('gStyle').value) || DH.STYLES[0], n = DH.grooves.list.filter(g => g.kind === 'groove').length;
     $('gRef').textContent = st.ref + ' · ' + st.bpm + ' BPM';
-    $('gGroove').classList.toggle('on', S.useGrooves && n > 0); $('gGroove').disabled = !n; $('gSounds').classList.toggle('on', S.sounds);
+    $('gGroove').classList.toggle('on', S.useGrooves && n > 0 && !st.own); $('gGroove').disabled = !n || !!st.own; $('gSounds').classList.toggle('on', S.sounds);
     $('gLoopCh').disabled = !S.loopKey; $('gLoopCh').classList.toggle('on', !!(S.useLoopChords && S.loopKey));
     const lk = S.loopKey && S.useLoopChords ? 'Acordes de «' + S.loopKey.name + '»: ' + S.loopKey.chords.map(LP.chordName).join(' · ') : '';
-    $('gNote').textContent = ['Pistas: ' + TRS.map(t => TRK(t).name).join(' · '), n ? n + ' grooves de Bedroom Drummer' : 'Cargando grooves…', lk, S.sounds ? 'mezcla: ' + (DH.STYLE_MIX[st.id] || '–') : ''].filter(Boolean).join(' · ');
+    $('gNote').textContent = ['Pistas: ' + TRS.map(t => TRK(t).name).join(' · '), st.own ? 'batería con el patrón propio del estilo' : n ? n + ' grooves de Bedroom Drummer' : 'Cargando grooves…', lk, S.sounds ? 'mezcla: ' + (DH.STYLE_MIX[st.id] || '–') : ''].filter(Boolean).join(' · ');
     $('gProg').disabled = !!(S.useLoopChords && S.loopKey);
   }
   function readGen() { S.style = $('gStyle').value; S.root = +$('gRoot').value; S.scale = +$('gScale').value; S.prog = $('gProg').value === '' ? null : +$('gProg').value; S.dens = +$('gDens').value; S.seed = +$('gSeed').value || 1; }
   $('gStyle').onchange = () => { const st = DH.STYLES.find(s => s.id === $('gStyle').value); if (!(S.useLoopChords && S.loopKey)) $('gScale').value = st.scale; readGen(); updGen(); save(); };
   ['gRoot', 'gScale', 'gProg', 'gDens', 'gSeed'].forEach(id => $(id).onchange = () => { readGen(); renderPads(); save(); });
+  $('gFeel').onchange = () => { S.feel = $('gFeel').value; save(); };
   $('gDice').onclick = () => { $('gSeed').value = Math.floor(Math.random() * 99999) + 1; readGen(); save(); };
   $('gGroove').onclick = () => { S.useGrooves = !S.useGrooves; updGen(); save(); };
   $('gSounds').onclick = () => { S.sounds = !S.sounds; updGen(); save(); };
   $('gLoopCh').onclick = () => { if (!S.loopKey) return; S.useLoopChords = !S.useLoopChords; if (S.useLoopChords) { S.root = S.loopKey.root; S.scale = S.loopKey.scale; fillGen(); } updGen(); save(); };
   function genOpts(sec) { const lc = S.useLoopChords && S.loopKey; return { style: S.style, root: lc ? S.loopKey.root : S.root, scale: lc ? S.loopKey.scale : S.scale, prog: S.prog, seed: S.seed, dens: S.dens, useGrooves: S.useGrooves && DH.grooves.list.length > 0, bpm: S.bpm, sec, chords: lc ? S.loopKey.chords : null, tracks: TRS.map(kindOf) }; }
+  function setKit(name) { const k = DH.KITSETS[name]; if (!k) return; DH.PIECES.forEach(p => { S.drums.kit[p.id] = k[p.id] || DH.BD_KITS[p.id][0]; }); S.drums.kitName = name; if (drums) syncDrums(drums); }
   function applyStyleSounds() {
     const st = styleOf(); setBpm(st.bpm);
     TRS.forEach(t => { const k = kindOf(t); if (k === 'bass' || k === 'synth' || k === 'keys') { S.tracks[t].snd = sndDefault(k, st); applySnd(t); } });
+    if (st.kit) { setKit(st.kit); S.drums.auto = true; } else if (S.drums.auto) { setKit('Bedroom (real)'); S.drums.auto = false; }
+    S.feel = st.feel || 'maquina'; $('gFeel').value = S.feel;
     if (DH.STYLE_MIX[st.id]) { applyMixPreset(S, DH.STYLE_MIX[st.id]); applyMix(); }
-    fillSounds(); renderMixer();
+    fillSounds(); fillMixPresets(); renderMixer();
   }
   $('gSong').onclick = () => {
     readGen(); const has = S.scenes.some((sc, s) => TRS.some(t => !isLoopT(t) && clipOf(s, t)));
@@ -3787,8 +4047,8 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
   };
   function genClip(s, t) {
     if (isLoopT(t)) { toast('Esa pista es de loop: ve a «Loops»'); return false; } const sc = S.scenes[s], sec = DH.SECTIONS.includes(sc.name) ? sc.name : 'Verso', cur = clipOf(s, t);
-    const o = genOpts(sec); o.bars = cur ? cur.bars : (sec === 'Intro' || sec === 'Final' ? 2 : 4); o.seed = S.seed + s * 13 + t;
-    const g = DH.gen.clip(kindOf(t), o); if (g.notes.length) sc.clips[ck(t)] = { notes: g.notes, bars: o.bars, src: g.src }; else delete sc.clips[ck(t)]; return true;
+    const o = genOpts(sec); const keep = cur && cur.steps; o.bars = cur ? cur.bars : (sec === 'Intro' || sec === 'Final' ? 2 : 4); o.seed = S.seed + s * 13 + t;
+    const g = DH.gen.clip(kindOf(t), o); if (g.notes.length) sc.clips[ck(t)] = Object.assign({ notes: keep && !g.steps ? g.notes.filter(n => n.t < keep / 4) : g.notes, bars: o.bars, src: g.src }, g.steps || keep ? { steps: g.steps || keep } : {}); else delete sc.clips[ck(t)]; return true;
   }
   $('gScene').onclick = () => { readGen(); for (const t of TRS) if (!isLoopT(t)) genClip(sel.s, t); renderGrid(); save(); prepareAll([sel.s]).catch(() => {}); toast('Escena «' + S.scenes[sel.s].name + '» generada'); };
   $('gClip').onclick = () => { readGen(); if (!genClip(sel.s, sel.t)) return; renderGrid(); save(); toast(TRK(sel.t).name + ' de «' + S.scenes[sel.s].name + '» generado'); };
@@ -3857,9 +4117,10 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
         { k: 'mid', n: 'Medios', min: -12, max: 12, st: 0.5, f: fDb, z: 0 }, { k: 'midF', n: 'Frec. medios', num: true, opts: [[0, 'La del instrumento']].concat(DH.MIDF.map(v => [v, v >= 1000 ? (v / 1000).toString().replace('.', ',') + ' kHz' : v + ' Hz'])) },
         { k: 'comp', n: 'Compresión', min: 0, max: 1, st: 0.05, f: fPct, z: 0 }, { k: 'drive', n: 'Saturación', min: 0, max: 1, st: 0.05, f: fPct, z: 0 },
         { k: 'mod', n: 'Modulación', opts: Object.entries(DH.MODS) }, { k: 'modAmt', n: 'Cantidad', min: 0, max: 1, st: 0.05, f: fPct, z: 0 },
+        { k: 'xo', n: 'Graves limpios', num: true, opts: [[0, 'No'], [100, 'Hasta 100 Hz'], [150, 'Hasta 150 Hz'], [200, 'Hasta 200 Hz'], [300, 'Hasta 300 Hz']] },
         { k: 'dly', n: 'Envío a delay', min: 0, max: 1, st: 0.05, f: fPct, z: 0 }, { k: 'rev', n: 'Envío a reverb', min: 0, max: 1, st: 0.05, f: fPct, z: 0 }
       ], new Proxy(fx, { get: (o, k) => k === 'pan' ? s.pan : o[k], set: (o, k, v) => { if (k === 'pan') s.pan = v; else o[k] = v; return true; } }), k => { if (k !== 'pan') { fx.preset = 'Personalizado'; ps.value = ''; small.textContent = 'Personalizado'; } applyMix(); save(); });
-      ps.onchange = () => { if (!ps.value) return; s.fx = fx0(Object.assign({}, P[ps.value], { preset: ps.value })); renderFx(); applyMix(); save(); };
+      ps.onchange = () => { if (!ps.value) return; const FT = DH.FXTRIM[R.kind === 'keys' ? 'synth' : R.kind] || {}; if (FT[fx.preset] != null && FT[ps.value] != null) s.vol = Math.max(-36, Math.min(6, s.vol + FT[ps.value] - FT[fx.preset])); s.fx = fx0(Object.assign({}, P[ps.value], { preset: ps.value })); if (R.kind === 'drums') { pieceSends(S, s.fx); if (drums) syncDrums(drums); fillSounds(); } renderFx(); applyMix(); save(); };
       sec.append(ps, kn); host.appendChild(sec);
     });
   }
@@ -3884,7 +4145,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
     knobs($('mstK'), [{ k: 'push', n: 'Empuje', min: -6, max: 6, st: 0.5, f: fDb, z: 0 }, { k: 'ceil', n: 'Techo', min: -3, max: -0.1, st: 0.1, f: fDb, z: -1 }, { k: 'vol', n: 'Volumen de salida', min: -24, max: 6, st: 0.5, f: fDb, z: 0, w2: true }], m, k => { applyMix(); save(); if (k === 'vol' && mxEls[NT]) mxEls[NT].place(); });
   }
   function fillMixPresets() { const s = $('mixPre'); s.replaceChildren(...Object.keys(DH.MIXPRESETS).map(n => new Option(n, n))); s.value = S.mix && DH.MIXPRESETS[S.mix] ? S.mix : (DH.STYLE_MIX[S.style] || Object.keys(DH.MIXPRESETS)[0]); }
-  $('mixApply').onclick = () => { if (applyMixPreset(S, $('mixPre').value)) { applyMix(); renderMixer(); save(); toast('Mezcla «' + S.mix + '» aplicada'); } };
+  $('mixApply').onclick = () => { if (applyMixPreset(S, $('mixPre').value)) { applyMix(); if (drums) syncDrums(drums); fillSounds(); renderMixer(); save(); toast('Mezcla «' + S.mix + '» aplicada'); } };
 
   /* ============ SONIDOS ============ */
   let packEntries = [];
@@ -3894,17 +4155,21 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
     for (const p of DH.PIECES) {
       const avail = DH.BD_KITS[p.id].filter(kit => !packBd || packBd.maps[kit + ' ' + DH.BD_MAPNAME[p.id] + ' Close']);
       const l = document.createElement('label'); l.innerHTML = '<span>' + p.name + '</span>'; const s = document.createElement('select');
-      (avail.length ? avail : DH.BD_KITS[p.id]).forEach(x => s.appendChild(new Option(x, x))); s.value = S.drums.kit[p.id] || s.options[0].value; S.drums.kit[p.id] = s.value;
-      s.disabled = !(packBd && Object.keys(packBd.maps).length); s.onchange = () => { S.drums.kit[p.id] = s.value; if (drums) { syncDrums(drums); if (!T.playing) drums.prepare(p.notes).catch(() => {}); } save(); };
+      (avail.length ? avail : DH.BD_KITS[p.id]).forEach(x => s.appendChild(new Option(x, x)));
+      const re = DH.ONESHOT_OF[p.id], os = re && packBd ? [...new Set((packBd.oneshots || []).map(o => o.name).filter(n => re.test(n) && !(p.id === 'hatc' && /Open/.test(n))))] : []; if (os.length || /^1:/.test(S.drums.kit[p.id] || '')) { const g = document.createElement('optgroup'); g.label = 'Sonidos sueltos'; (os.length ? os : [S.drums.kit[p.id].slice(2)]).forEach(n => g.appendChild(new Option(n, '1:' + n))); s.appendChild(g); }
+      s.value = S.drums.kit[p.id] || s.options[0].value; S.drums.kit[p.id] = s.value;
+      s.disabled = !(packBd && Object.keys(packBd.maps).length); s.onchange = () => { S.drums.kit[p.id] = s.value; S.drums.kitName = ''; $('kitSet').value = ''; if (drums) { syncDrums(drums); if (!T.playing) drums.prepare(p.notes).catch(() => {}); } save(); };
       l.appendChild(s); k.appendChild(l);
     }
-    const ks = [...new Set(DH.PIECES.map(p => S.drums.kit[p.id]))]; $('kitsInfo').textContent = ks.length === 1 ? ks[0] : ks.length + ' kits';
+    const ks = [...new Set(DH.PIECES.map(p => S.drums.kit[p.id]))]; $('kitsInfo').textContent = S.drums.kitName || (ks.length === 1 ? ks[0] : ks.length + ' kits');
+    $('kitSet').replaceChildren(new Option('Personalizado', ''), ...Object.keys(DH.KITSETS).map(n => new Option(n, n))); $('kitSet').value = S.drums.kitName || '';
+    $('kitSet').onchange = () => { if (!$('kitSet').value) return; setKit($('kitSet').value); S.drums.auto = false; fillSounds(); save(); if (drums && !T.playing) drums.prepare(null).catch(() => {}); };
     const pc = $('pieces'); pc.replaceChildren();
     DH.PIECES.forEach((p, i) => {
-      const s = S.drums.piece[i], row = document.createElement('div'); row.style.cssText = 'display:grid;grid-template-columns:74px 1fr 1fr 1fr 44px;gap:6px;align-items:center;font-size:12px';
+      const s = S.drums.piece[i], row = document.createElement('div'); row.className = 'pcrow';
       row.innerHTML = '<span>' + p.name + '</span>';
-      [['vol', -24, 12, 0.5, 'Volumen'], ['pitch', -12, 12, 0.5, 'Tono'], ['pan', -1, 1, 0.05, 'Panorama']].forEach(([kk, a, b, st, n]) => { const r = document.createElement('input'); r.type = 'range'; r.min = a; r.max = b; r.step = st; r.value = s[kk]; r.title = n; r.oninput = () => { s[kk] = +r.value; if (drums) syncDrums(drums); save(); }; r.ondblclick = () => { s[kk] = 0; r.value = 0; if (drums) syncDrums(drums); save(); }; row.appendChild(r); });
-      const m = document.createElement('button'); m.textContent = 'M'; m.style.cssText = 'padding:0'; m.classList.toggle('on', s.mute); m.onclick = () => { s.mute = !s.mute; m.classList.toggle('on', s.mute); if (drums) syncDrums(drums); save(); }; row.appendChild(m);
+      [['vol', -24, 12, 0.5, 'Volumen'], ['pitch', -12, 12, 0.5, 'Tono'], ['pan', -1, 1, 0.05, 'Panorama'], ['rev', 0, 1, 0.05, 'A reverb'], ['dly', 0, 1, 0.05, 'A delay'], ['lag', 0, 40, 1, 'Retraso ms']].forEach(([kk, a, b, st, n]) => { const L = document.createElement('label'); L.innerHTML = '<small>' + n + '</small>'; const r = document.createElement('input'); r.type = 'range'; r.min = a; r.max = b; r.step = st; r.value = s[kk] || 0; r.title = n; r.oninput = () => { s[kk] = +r.value; if (drums) syncDrums(drums); save(); }; r.ondblclick = () => { s[kk] = 0; r.value = 0; if (drums) syncDrums(drums); save(); }; L.appendChild(r); row.appendChild(L); });
+      const m = document.createElement('button'); m.textContent = 'M'; m.classList.toggle('on', s.mute); m.onclick = () => { s.mute = !s.mute; m.classList.toggle('on', s.mute); if (drums) syncDrums(drums); save(); }; row.appendChild(m);
       pc.appendChild(row);
     });
     renderTrackSounds();
@@ -3993,7 +4258,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
   }
   function notesOver(t, A) {
     const out = [];
-    for (const p of A.parts) { const c = clipOf(p.s, t); if (!c || c.loop) continue; const L = clipBeats(c); for (let k = 0; k * L < p.len; k++) for (const n of c.notes || []) { const tb = k * L + n.t; if (tb < p.len && n.t < L) out.push({ t: p.start + tb, d: Math.min(n.d, p.len - tb), p: n.p, v: n.v }); } }
+    for (const p of A.parts) { const c = clipOf(p.s, t); if (!c || c.loop) continue; const L = clipBeats(c); for (let k = 0; k * L < p.len; k++) for (const n of c.notes || []) { const tb = k * L + n.t; if (tb < p.len && n.t < L) out.push({ t: Math.max(0, p.start + tb + offOf(t, n, tb)), d: Math.min(n.d, p.len - tb), p: n.p, v: n.v }); } }
     return out;
   }
   function midiBlob(A) {
@@ -4005,17 +4270,18 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
     opts = opts || {}; if (typeof only === 'object' && only) { opts = only; only = opts.only; }
     await ensureAudio(); if (S.drums.src === 'bd' && drums && drums.hasPack()) await drums.prepare([...new Set(notesOver(0, A).map(n => n.p))]);
     const sr = opts.sr || 44100, secs = A.beats * spb() + (opts.exact ? 0 : 3), oc = new OfflineAudioContext(2, Math.ceil(secs * sr), sr);
-    const mx = new DH.Mixer(oc, TRS.map(kindOf), { light: false }); await mx.initMaster(only != null || opts.noMaster ? 'off' : 'full');
+    const mx = new DH.Mixer(oc, TRS.map(t => only != null && only !== t ? null : kindOf(t)), { light: false }); await mx.initMaster(only != null || opts.noMaster ? 'off' : 'full');
     const eng = [];
-    TRS.forEach(t => { const k = kindOf(t), st = mx.strips[t], e = { kind: k };
-      if (k === 'drums') { e.drums = new DH.Drums(oc, st.in); e.drums.bd = drums.bd; e.drums.cache = drums.cache; syncDrums(e.drums); e.drums.decode = async () => null; e.drums.maxVoices = 64; }
+    TRS.forEach(t => { if (only != null && only !== t) return; const k = kindOf(t), st = mx.strips[t], e = { kind: k };
+      if (k === 'drums') { e.drums = new DH.Drums(oc, st.in, opts.noSends ? null : st.pieceSends); e.drums.bd = drums.bd; e.drums.cache = drums.cache; syncDrums(e.drums); e.drums.decode = async () => null; e.drums.maxVoices = 64; }
       else if (k === 'synth' || k === 'keys') { const sn = S.tracks[t].snd; e.synth = new DH.Synth(oc, st.in); e.synth.maxVoices = 32; e.synth.setPreset(sn.preset || 0); Object.assign(e.synth, { cut: sn.cut || 1, atk: sn.atk || 1, rel: sn.rel || 1 }); }
       eng[t] = e; });
     const st = JSON.parse(JSON.stringify(S)); if (only != null) st.tracks.forEach((x, i) => { x.mute = i !== only; x.solo = false; }); if (opts.noVol && only != null) st.tracks[only].vol = 0;
     if (opts.noSends && only != null) { st.tracks[only].fx.dly = 0; st.tracks[only].fx.rev = 0; st.tracks[only].pan = 0; }
+    if (opts.raw && only != null) st.tracks[only].fx = fx0();   // sin efectos: muestras crudas para Live
     const notesOf = t => opts.notes && t === only ? opts.notes : notesOver(t, A);
     mx.apply(st, S.bpm); mx.setMaster(st.master, true);
-    const t0 = opts.exact ? 0 : 0.05, tm = b => t0 + b * spb();
+    const t0 = 0, tm = b => t0 + b * spb();
     for (const t of TRS) {
       if (only != null && only !== t) continue; const k = kindOf(t);
       if (k === 'synth' || k === 'keys' || k === 'drums') for (const n of notesOf(t)) fire(t, n, tm(n.t), n.d * spb(), eng);
@@ -4028,21 +4294,30 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
         for (const p of A.parts) { const c = clipOf(p.s, t), lp = c && loopById(c.loop); if (!lp) continue; const L = clipBeats(c), b = loopBuffer(oc, lp, S.bpm); if (!b) continue; for (let r = 0; r * L < p.len; r++) { const s = oc.createBufferSource(); s.buffer = b; s.connect(mx.strips[t].in); s.start(tm(p.start + r * L), 0, Math.min(L, p.len - r * L) * spb()); } }
       }
     }
-    const out = await oc.startRendering(), L = out.getChannelData(0), R2 = out.getChannelData(1);
+    const pt = opts.prog ? setInterval(() => opts.prog(Math.min(1, oc.currentTime / secs)), 150) : 0; let out; try { out = await oc.startRendering(); } finally { clearInterval(pt); }
+    const L = out.getChannelData(0), R2 = out.getChannelData(1);
     let pk = 0; for (let i = 0; i < L.length; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R2[i]));
     if (pk > 0.891 && !opts.noNorm) { const k = 0.891 / pk; for (let i = 0; i < L.length; i++) { L[i] *= k; R2[i] *= k; } step('exportar: bajado ' + (20 * Math.log10(k)).toFixed(1) + ' dB para no recortar'); }
     return [L, R2];
   }
   function dl(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
   const fname = () => (S.name || 'DarkHead').replace(/[^\wáéíóúñÁÉÍÓÚÑ .-]+/g, '').trim().replace(/\s+/g, '_') || 'DarkHead';
-  async function busy(msg, fn) { toast(msg); try { await fn(); } catch (e) { reportError(msg, e); } }
+  // trabajo largo: aviso con barra que se queda hasta terminar. fn recibe prog(fracción, texto)
+  let working = false;
+  async function busy(msg, fn) {
+    if (working) return toast('Ya se está exportando algo: espera a que termine'); working = true; const w = $('work'); $('workT').textContent = msg; $('workB').style.width = '0'; $('workN').textContent = ''; w.hidden = false;
+    const t0 = performance.now(), prog = (f, t) => { f = Math.max(0, Math.min(1, f)); $('workB').style.width = (f * 100).toFixed(1) + '%'; const s = (performance.now() - t0) / 1000, left = f > 0.05 ? s / f - s : 0; $('workN').textContent = (t ? t + ' · ' : '') + Math.round(f * 100) + ' %' + (left > 4 ? ' · quedan unos ' + (left > 90 ? Math.round(left / 60) + ' min' : Math.ceil(left) + ' s') : ''); };
+    await new Promise(r => setTimeout(r, 30));
+    try { await fn(prog); } catch (e) { reportError(msg, e); } finally { w.hidden = true; working = false; }
+  }
   $('eMidiSong').onclick = () => { const A = arrangement(); if (!A.parts.length) return toast('No hay nada que exportar'); dl(midiBlob(A), fname() + '.mid'); };
   $('eMidiScene').onclick = () => dl(midiBlob(arrangement(sel.s)), fname() + '_' + S.scenes[sel.s].name.replace(/\s+/g, '_') + '.mid');
-  $('eWavSong').onclick = () => busy('Creando el WAV de la canción…', async () => { const A = arrangement(); if (!A.parts.length) return toast('No hay nada que exportar'); dl(DH.wav(await render(A), 44100), fname() + '.wav'); toast('WAV listo'); });
-  $('eWavScene').onclick = () => busy('Creando el WAV de la escena…', async () => { dl(DH.wav(await render(arrangement(sel.s)), 44100), fname() + '_' + S.scenes[sel.s].name.replace(/\s+/g, '_') + '.wav'); toast('WAV listo'); });
-  $('eStems').onclick = () => busy('Creando las pistas sueltas (una a una)…', async () => {
+  $('eWavSong').onclick = () => busy('Creando el WAV de la canción…', async prog => { const A = arrangement(); if (!A.parts.length) return toast('No hay nada que exportar'); dl(DH.wav(await render(A, null, { prog }), 44100), fname() + '.wav'); toast('WAV listo'); });
+  $('eWavScene').onclick = () => busy('Creando el WAV de la escena…', async prog => { dl(DH.wav(await render(arrangement(sel.s), null, { prog }), 44100), fname() + '_' + S.scenes[sel.s].name.replace(/\s+/g, '_') + '.wav'); toast('WAV listo'); });
+  $('eStems').onclick = () => busy('Creando las pistas sueltas…', async prog => {
     const A = arrangement(); if (!A.parts.length) return toast('No hay nada que exportar'); const files = [];
-    for (const t of TRS) { if (!A.parts.some(p => clipOf(p.s, t))) continue; const w = DH.wav(await render(A, t), 44100); files.push({ name: fname() + '/' + (t + 1) + '_' + TRK(t).name.replace(/\s+/g, '_') + '.wav', data: new Uint8Array(await w.arrayBuffer()) }); }
+    const use = TRS.filter(t => A.parts.some(p => clipOf(p.s, t)));
+    for (const [i, t] of use.entries()) { const w = DH.wav(await render(A, t, { prog: f => prog((i + f) / use.length, TRK(t).name) }), 44100); files.push({ name: fname() + '/' + (t + 1) + '_' + TRK(t).name.replace(/\s+/g, '_') + '.wav', data: new Uint8Array(await w.arrayBuffer()) }); }
     files.push({ name: fname() + '/' + fname() + '.mid', data: new Uint8Array(await midiBlob(A).arrayBuffer()) });
     files.push({ name: fname() + '/LEEME.txt', data: new TextEncoder().encode('DarkHead ' + VERSION + ' · ' + S.bpm + ' BPM · ' + DH.NOTA[S.root] + ' ' + DH.SCALES[S.scale].name + '\n\nPistas: ' + TRS.map(t => (t + 1) + ' ' + TRK(t).name).join(', ') + '\nArrastra los WAV a Ableton Live (empiezan todos en el compás 1, con ' + S.bpm + ' BPM).\nLas pistas sueltas llevan los efectos de cada instrumento y los envíos, pero no el máster (' + S.master.preset + '), para masterizar en Live.\nEl MIDI lleva la batería con el mapa de notas de Bedroom Drummer: en una pista MIDI con el plugin Bedroom Drummer suena igual (canal 10).\nEscenas: ' + A.parts.map(p => S.scenes[p.s].name + ' ×' + Math.round(p.len / sceneBeats(p.s))).join(', ') + '\n') });
     dl(DH.zip.make(files), fname() + '_pistas.zip'); toast('Pistas listas');
@@ -4055,21 +4330,21 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
     const MV = DH.move, scenes = S.scenes.map((_, s) => s).filter(s => TRS.some(t => clipOf(s, t)));
     if (!scenes.length) return toast('No hay nada que exportar');
     const maxSc = MV.TPL.tracks[0].clipSlots.length, use = scenes.slice(0, maxSc), name = (prompt('Nombre del set de Move:', S.name && S.name !== 'Sin título' ? S.name : 'DarkHead') || '').trim().replace(/[\\/:*?"<>|]+/g, '-'); if (!name) return;
-    await busy('Exportando para Move… (se graba el audio de cada escena)', async () => {
+    await busy('Exportando para Move…', async prog => {
       await ensureAudio(); await prepareAll(use);
       const set = JSON.parse(JSON.stringify(MV.TPL)), t0 = set.tracks[0], files = [], uris = {}, enc = new TextEncoder(), tracks = [];
       set.tempo = Math.round(S.bpm * 100) / 100; let dropped = 0, folded = 0; const tag = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 24) || 'DarkHead';
       const addWav = async (file, x, sr) => { const y = await MV.to48(x, sr); files.push({ name: 'Samples/' + file, data: MV.wav16(y, 48000) }); uris['Samples/' + encodeURIComponent(file)] = 'ableton:/user-library/Samples/DarkHead/' + encodeURIComponent(file); return 'Samples/' + encodeURIComponent(file); };
       const mono = (L, R) => { const m = new Float32Array(L.length); for (let i = 0; i < L.length; i++) m[i] = (L[i] + R[i]) / 2; return m; };
       for (const t of TRS) {
-        const tr0 = JSON.parse(JSON.stringify(t0)), R = TRK(t), st = S.tracks[t], rack = tr0.devices[0].chains[0].devices[0];
+        prog(t / NT, TRK(t).name); const tr0 = JSON.parse(JSON.stringify(t0)), R = TRK(t), st = S.tracks[t], rack = tr0.devices[0].chains[0].devices[0];
         tr0.isSelected = t === 0; tr0.color = MV.COLS[t]; tr0.name = ''; rack.name = R.name;
         const cellS = JSON.parse(JSON.stringify(rack.chains[0].devices[0])), cellE = JSON.parse(JSON.stringify(rack.chains[4].devices[0]));
         rack.chains.forEach(c => { const e = JSON.parse(JSON.stringify(cellE)); e.deviceData = { sampleUri: null }; c.devices[0] = e; c.drumZoneSettings.chokeGroup = null; });
         tr0.mixer.volume = Math.max(-70, Math.min(6, Math.round((st.vol || 0) * 100) / 100)); tr0.mixer.pan = Math.round(Math.max(-1, Math.min(1, st.pan || 0)) * 50 * 100) / 100; tr0.mixer['solo-cue'] = !!st.solo; tr0.mixer.speakerOn = !st.mute;
         tr0.clipSlots.forEach(sl => { sl.clip = null; });
         const cellAt = (i, uri, params, choke) => { const c = JSON.parse(JSON.stringify(cellS)); c.deviceData = { sampleUri: uri }; Object.assign(c.parameters, params || {}); rack.chains[i].devices[0] = c; rack.chains[i].drumZoneSettings.chokeGroup = choke || null; };
-        const clipAt = (k, beats, notes) => { tr0.clipSlots[k] = { hasStop: true, clip: { isPlaying: true, name: S.scenes[use[k]].name, color: MV.COLS[t], isEnabled: true, region: { start: 0, end: beats, loop: { start: 0, end: beats, isEnabled: true } }, grooveId: null, stepEditorScrollPosition: 0, envelopes: [], notes: MV.cleanNotes(notes) } }; };
+        const clipAt = (k, beats, notes) => { tr0.clipSlots[k] = { hasStop: true, clip: { isPlaying: !tr0.clipSlots.some(x => x.clip), name: S.scenes[use[k]].name, color: MV.COLS[t], isEnabled: true, region: { start: 0, end: beats, loop: { start: 0, end: beats, isEnabled: true } }, grooveId: null, stepEditorScrollPosition: 0, envelopes: [], notes: MV.cleanNotes(notes) } }; };
         if (t === 0) {   // batería: una celda por nota usada (las más frecuentes si hay más de 16)
           const cnt = new Map(); use.forEach(s => { const c = clipOf(s, 0); if (c && c.notes) for (const n of c.notes) { const p = DH.ALIAS[n.p] || n.p; cnt.set(p, (cnt.get(p) || 0) + 1); } });
           const notesUsed = [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 16).map(x => x[0]).sort((a, b) => a - b), slot = new Map(notesUsed.map((p, i) => [p, i]));
@@ -4084,7 +4359,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
             const vc = rack.chains[i].devices[0].parameters; if (vc.Volume && typeof vc.Volume === 'object') vc.Volume.value = Math.max(-70, Math.min(6, -12 + (pc.vol || 0))); else vc.Volume = Math.max(-70, Math.min(6, -12 + (pc.vol || 0)));
           }
           use.forEach((s, k) => { const c = clipOf(s, 0); if (!c) return; const L = clipBeats(c), notes = [];
-            for (const n of c.notes || []) { const i = slot.get(DH.ALIAS[n.p] || n.p); if (i == null) { dropped++; continue; } if (n.t >= L) continue; notes.push({ noteNumber: 36 + i, startTime: n.t, duration: Math.max(0.02, Math.min(0.25, L - n.t)), velocity: Math.max(1, Math.min(127, Math.round(n.v * 127))), offVelocity: 0 }); }
+            for (const n of c.notes || []) { const i = slot.get(DH.ALIAS[n.p] || n.p); if (i == null) { dropped++; continue; } if (n.t >= L) continue; notes.push({ noteNumber: 36 + i, startTime: Math.max(0, n.t + offOf(0, n)), duration: Math.max(0.02, Math.min(0.25, L - n.t)), velocity: Math.max(1, Math.min(127, Math.round(n.v * 127))), offVelocity: 0 }); }
             clipAt(k, L, notes); });
         } else if (kindOf(t) !== 'loop') {   // bajo, sinte y teclas: banco afinado (una celda por nota, como TonoPad) y clips con sus notas
           const used = new Map(), durs = new Map();
@@ -4113,7 +4388,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
             cellAt(i, uri, {}, choke); const vc = rack.chains[i].devices[0].parameters; if (vc.Volume && typeof vc.Volume === 'object') vc.Volume.value = 0; else vc.Volume = 0;
           }
           use.forEach((s, k) => { const c = clipOf(s, t); if (!c) return; const L2 = clipBeats(c), notes = [];
-            for (const n of c.notes || []) { if (n.t >= L2) continue; notes.push({ noteNumber: 36 + cellOf(n.p), startTime: n.t, duration: Math.max(0.05, Math.min(n.d, L2 - n.t)), velocity: Math.max(1, Math.min(127, Math.round(n.v * 127))), offVelocity: 0 }); }
+            for (const n of c.notes || []) { if (n.t >= L2) continue; notes.push({ noteNumber: 36 + cellOf(n.p), startTime: Math.max(0, n.t + offOf(t, n)), duration: Math.max(0.05, Math.min(n.d, L2 - n.t)), velocity: Math.max(1, Math.min(127, Math.round(n.v * 127))), offVelocity: 0 }); }
             clipAt(k, L2, notes); });
           rack.name = R.name + ' ' + DH.NOTA[S.root];
         } else {   // loop: el audio de cada escena en una celda; el clip la dispara al empezar
@@ -4135,6 +4410,73 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
     });
   }
   $('eMove').onclick = () => exportMove();
+
+  // ---- Ableton Live 12: proyecto .als ----
+  //  · batería: pista MIDI con el plugin Bedroom Drummer (kit de cada pieza puesto) y otra igual con Drum Rack y las muestras; suena una de las dos
+  //  · bajo, sinte y teclas: Sampler con una muestra cruda por nota y los efectos con dispositivos de Live; las notas se pueden editar
+  //  · loops: audio · voz: pista vacía preparada · además, el audio de DarkHead de cada pista (silenciado) para comparar
+  async function exportLive(opts) {
+    opts = opts || {}; const A = arrangement(); if (!A.parts.length) return toast('No hay nada que exportar');
+    const name = (opts.name || prompt('Nombre del proyecto de Ableton Live:', S.name && S.name !== 'Sin título' ? S.name : 'DarkHead') || '').trim().replace(/[\\/:*?"<>|]+/g, '-'); if (!name) return;
+    let res = null;
+    await busy('Creando el proyecto de Ableton Live…', async prog => {
+      await ensureAudio(); await prepareAll(A.parts.map(p => p.s));
+      const LV = DH.live, files = [], tag = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 24) || 'DarkHead', COL = [14, 24, 20, 3, 1], use = TRS.filter(t => A.parts.some(p => clipOf(p.s, t))), tot = use.length * 2;
+      let done = 0; const step1 = (f, t) => prog((done + f) / tot, t);
+      const add = (file, ch, sr) => { const d = LV.wav16(ch, sr); files.push({ name: file, data: d }); return { file, bytes: d.length, frames: ch[0].length, sr, bpm: S.bpm }; };
+      const scenes = A.parts.map(p => ({ name: S.scenes[p.s].name, beats: sceneBeats(p.s), start: p.start, len: p.len })), tracks = [];
+      const clipsOf = t => { const o = {}; A.parts.forEach((p, i) => { const c = clipOf(p.s, t); if (c && !c.loop && c.notes.length) { const L = clipBeats(c); o[i] = { name: S.scenes[p.s].name, loop: L, notes: c.notes.filter(n => n.t < L).map(n => ({ t: Math.max(0, Math.min(L - 0.01, n.t + offOf(t, n) + (t === 0 ? ((S.drums.piece[DH.pieceOfNote(n.p)] || {}).lag || 0) / 1000 / spb() : 0))), d: Math.min(n.d, L - n.t), p: t === 0 ? DH.ALIAS[n.p] || n.p : n.p, v: n.v })) }; } }); return o; };
+      const raw1 = [];
+      for (const t of use) {
+        const tr = S.tracks[t], R = TRK(t), base = { color: COL[t], kind: kindOf(t), fx: tr.fx, vol: tr.vol, pan: tr.pan };
+        if (t === 0) {
+          const clips = clipsOf(0), used = [...new Set(Object.values(clips).flatMap(c => c.notes.map(n => n.p)))].filter(p => DH.pieceOfNote(p) >= 0).sort((a, b) => a - b), pads = [];
+          for (const p of used) {
+            const pi = DH.pieceOfNote(p), pc = S.drums.piece[pi], m = drums.mapsFor(DH.PIECES[pi].id), zones = []; let vel = 0;
+            const layers = drums.src === 'bd' && drums.hasPack() ? drums.sel(m.close, p) : null, room = m.room && S.drums.room > 0.01 ? drums.sel(m.room, p) : null;
+            const get = async r => { try { return await drums.decode(r); } catch (e) { return null; } };
+            if (layers) for (const [i, Y] of layers.entries()) {
+              const bc = await get(Y.rrs[0]); if (!bc) continue; const mid = (Y.vlo + Y.vhi) / 2, rl = room && room.reduce((a, b) => Math.abs((b.vlo + b.vhi) / 2 - mid) < Math.abs((a.vlo + a.vhi) / 2 - mid) ? b : a), br = rl ? await get(rl.rrs[0]) : null;
+              const n = Math.max(bc.length, br ? br.length : 0), ch = [new Float32Array(n), new Float32Array(n)], mix = (b, g) => { for (let c = 0; c < 2; c++) { const d = b.getChannelData(Math.min(c, b.numberOfChannels - 1)); for (let j = 0; j < d.length; j++) ch[c][j] += d[j] * g; } }; mix(bc, m.room ? 1 : 0.63); if (br) mix(br, S.drums.room * 1.4);
+              let e = n - 1; while (e > 2205 && Math.abs(ch[0][e]) < 3e-4 && Math.abs(ch[1][e]) < 3e-4) e--; if (e < n - 1) for (let c = 0; c < 2; c++) { ch[c] = ch[c].slice(0, e + 1); for (let j = 0; j < 441; j++) ch[c][e - j] *= j / 441; }
+              const s = add(tag + '_bat_' + p + '_' + (DH.NOTE_NAMES[p] || p).replace(/[^A-Za-z0-9]+/g, '') + '_' + (i + 1) + '.wav', ch, bc.sampleRate);
+              zones.push({ sample: s, vlo: i ? zones.length ? zones[zones.length - 1].vhi + 1 : 1 : 1, vhi: i === layers.length - 1 ? 127 : Y.vhi });
+            }
+            if (!m.room) vel = 0.8;
+            if (!zones.length && drums.synth[p]) { const b = drums.synth[p]; zones.push({ sample: add(tag + '_bat_' + p + '.wav', [b.getChannelData(0)], b.sampleRate), vlo: 1, vhi: 127 }); vel = 0.8; }
+            if (zones.length) pads.push({ note: p, name: DH.NOTE_NAMES[p] || String(p), zones, vel, vol: pc.mute ? -60 : pc.vol, pan: pc.pan, pitch: pc.pitch, choke: [8, 9].includes(pi) ? 1 : 0 });
+          }
+          const own = S.drums.src === 'synth' || Object.keys(DH.BD_KITS).some(k => /^1:/.test(S.drums.kit[k] || '') && used.some(p => DH.PIECES[DH.pieceOfNote(p)].id === k));
+          tracks.push(Object.assign({}, base, { type: 'midi', name: 'Batería · Bedroom Drummer', device: { type: 'bd', kit: S.drums.kit }, clips, mute: own || tr.mute, note: 'Plugin Bedroom Drummer de IOF Sounds. Si no lo tienes instalado, activa la pista «Batería · muestras».' }));
+          if (pads.length) tracks.push(Object.assign({}, base, { type: 'midi', name: 'Batería · muestras', device: { type: 'rack', pads }, clips, mute: !own || tr.mute, note: 'Las mismas muestras que suenan en DarkHead, con sus capas de fuerza.' }));
+          LV.own = own;
+        } else if (kindOf(t) !== 'loop') {
+          const clips = clipsOf(t), durs = new Map(); Object.values(clips).forEach(c => c.notes.forEach(n => durs.set(n.p, Math.max(durs.get(n.p) || 0, n.d * spb())))); const cells = [...durs.keys()].sort((a, b) => a - b); if (!cells.length) continue;
+          const SP = DH.SYNTH_PRESETS[(tr.snd || {}).preset || 0] || {}, bass = kindOf(t) === 'bass', rel = bass ? 0.08 : Math.min(3, (SP.ae ? SP.ae[3] : 0.5) * (tr.snd.rel || 1)), sp = spb();
+          const lens = cells.map(p => Math.max(0.3, Math.min(8, durs.get(p) + 0.05))), tail = bass ? 0.3 : Math.min(2.5, rel + 0.3); let at = 0; const starts = lens.map(l => { const a = at; at += l + tail + 0.1; return a; });
+          const [L, R2] = await render({ parts: [], beats: at / sp }, { only: t, noVol: true, noSends: true, exact: true, noNorm: true, raw: true, sr: 44100, notes: cells.map((p, i) => ({ t: starts[i] / sp, d: lens[i] / sp, p, v: 1 })), prog: f => step1(f, R.name) });
+          const zones = cells.map((p, i) => { const a = Math.round(starts[i] * 44100), n = Math.min(L.length - a, Math.round((lens[i] + tail) * 44100)), f = Math.min(n >> 1, 441), ch = (bass ? [L] : [L, R2]).map(x => { const y = x.slice(a, a + n); for (let j = 0; j < f; j++) y[n - 1 - j] *= j / f; return y; });
+            return { sample: add(tag + '_p' + (t + 1) + '_' + String(p).padStart(3, '0') + '_' + DH.noteName(p).replace(/#/g, 's').replace(/[^A-Za-z0-9]+/g, '') + '.wav', ch, 44100), root: p, lo: i ? Math.floor((cells[i - 1] + p) / 2) + 1 : 0, hi: i < cells.length - 1 ? Math.floor((p + cells[i + 1]) / 2) : 127 }; });
+          tracks.push(Object.assign({}, base, { type: 'midi', name: R.name + ' · ' + (bass && HAS_BH ? BH.PRESETS[tr.snd.preset || 0].name : SP.name || ''), device: { type: 'sampler', zones, vel: 0.65, rel: rel * 1000, mono: bass || !!SP.mono }, clips, mute: tr.mute }));
+        } else {
+          const clips = {}; for (const [i, p] of A.parts.entries()) { const c = clipOf(p.s, t); if (!c) continue; const beats = sceneBeats(p.s), [L, R2] = await render({ parts: [{ s: p.s, start: 0, len: beats }], beats }, { only: t, noVol: true, noSends: true, exact: true, noNorm: true, raw: true }); clips[i] = { name: S.scenes[p.s].name, beats, sample: add(tag + '_loop' + (t + 1) + '_' + String(i + 1).padStart(2, '0') + '.wav', [L, R2], 44100) }; step1(i / A.parts.length, R.name); }
+          tracks.push(Object.assign({}, base, { type: 'audio', name: R.name, clips, mute: tr.mute, mode: 0 }));
+        }
+        done++;
+      }
+      tracks.push({ type: 'audio', name: 'Voz', color: 13, kind: 'loop', vol: 0, pan: 0, fx: { hp: 100, mid: -2, midF: 400, hi: 2, comp: 0.4, dly: 0.12, rev: 0.25 }, note: 'Pista preparada para grabar la voz: corte de graves, compresión y envíos a reverb y delay.' });
+      for (const t of use) {   // el audio tal como suena en DarkHead (con efectos y envíos, sin el máster)
+        const R = TRK(t), [L, R2] = await render(A, t, { exact: false, noNorm: true, prog: f => step1(f, R.name + ' (audio)') }); let pk = 0; for (let i = 0; i < L.length; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R2[i])); const g = pk > 0.98 ? 0.98 / pk : 1; if (g < 1) for (let i = 0; i < L.length; i++) { L[i] *= g; R2[i] *= g; }
+        raw1.push({ type: 'audio', name: 'Audio DarkHead · ' + R.name, color: 27, kind: kindOf(t), vol: -20 * Math.log10(g), pan: 0, mute: true, mode: t ? 2 : 0, whole: { sample: add(tag + '_audio_' + (t + 1) + '.wav', [L, R2], 44100), beats: L.length / 44100 / spb() } }); done++;
+      }
+      tracks.push(...raw1);
+      const readme = 'DarkHead ' + VERSION + ' · ' + S.bpm + ' BPM · ' + DH.NOTA[S.root] + ' ' + DH.SCALES[S.scale].name + '\n\n1. Descomprime la carpeta entera y abre «' + name + '.als» con Ableton Live 12.3 o posterior.\n2. La canción está en Arrangement y cada escena, en Session.\n3. Batería: suena la pista «' + (LV.own ? 'Batería · muestras' : 'Batería · Bedroom Drummer') + '». La otra pista de batería lleva las mismas notas y está silenciada.\n   El kit de bombo, caja, tom, goliat y charles va puesto en el plugin; platos, volúmenes por pieza y envíos por pieza, no.\n4. Bajo, sinte y teclas: Sampler con el sonido crudo y los efectos con dispositivos de Live, aproximados.\n5. «Audio DarkHead»: cada pista tal como suena en la app, silenciada, para comparar o para usarla en su lugar.\n6. «Voz»: pista vacía con efectos, lista para grabar.\n7. El máster de DarkHead (' + S.master.preset + ') no se copia: en Main solo hay un Limiter.\n';
+      res = await LV.build({ name, bpm: S.bpm, scenes, sends: S.sends, ceil: S.master.ceil, tracks, files, readme });
+      dl(res.blob, name + '_Live.zip'); toast('Proyecto de Live listo: descomprime «' + name + '_Live.zip» y abre el .als'); step('Live: ' + tracks.length + ' pistas, ' + files.length + ' muestras, ' + Math.round(res.blob.size / 1e6) + ' MB');
+    });
+    return res;
+  }
+  $('eLive').onclick = () => exportLive();
 
   /* ============ proyectos ============ */
   let saveT = 0;
@@ -4163,7 +4505,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
     }
     const N = Object.assign(newState(), s);
     N.drums = Object.assign(d.drums, s.drums); N.loopIn = Object.assign(d.loopIn, s.loopIn); N.master = Object.assign(d.master, s.master); N.sends = Object.assign(d.sends, s.sends);
-    N.drums.piece = DH.PIECES.map((_, i) => Object.assign({ vol: 0, pitch: 0, pan: 0, mute: false }, (N.drums.piece || [])[i] || {})); N.drums.kit = N.drums.kit || {};
+    N.drums.piece = DH.PIECES.map((_, i) => Object.assign({ vol: 0, pitch: 0, pan: 0, mute: false, rev: 0, dly: 0, lag: 0 }, (N.drums.piece || [])[i] || {})); N.drums.kit = N.drums.kit || {};
     N.tracks = TRS.map(i => { const t = (s.tracks || [])[i] || newTrack(i ? ['bass', 'synth', 'keys'][i - 1] : 'drums'); const inst = i === 0 ? 'drums' : (INST.includes(t.inst) ? t.inst : 'synth'); return Object.assign({ vol: -6, pan: 0, mute: false, solo: false }, t, { inst, fx: fx0(t.fx), snd: Object.assign(sndDefault(inst), t.snd || {}) }); });
     N.loops = s.loops || [];
     return N;
@@ -4216,7 +4558,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
       '<li><b>Pads</b>: toca la pista elegida; con «● Notas» y la música sonando, se graba en el clip.</li>' +
       '<li><b>Loops</b>: graba (Pocket Master o micro) o importa audio o vídeo; región, compases, warp, «Suena en», afinador y acordes para los generadores.</li>' +
       '<li><b>Mezcla</b>: faders, efectos por pista con presets, delay y reverb, y máster.</li>' +
-      '<li><b>Exportar</b> (☰): MIDI, WAV, pistas sueltas para Ableton Live y <b>set de Ableton Move</b> (.ablbundle: súbelo con Move Manager).</li></ol>' +
+      '<li><b>Exportar</b> (☰): <b>proyecto de Ableton Live</b> (.als con batería en Bedroom Drummer, instrumentos, efectos y pista de voz), MIDI, WAV, pistas sueltas y <b>set de Ableton Move</b> (.ablbundle: súbelo con Move Manager).</li></ol>' +
       '<p class="note">Versión ' + VERSION + '</p><button id="gdOk" class="on">Entendido</button>');
     $('gdOk').onclick = closeDlg;
   }
@@ -4228,12 +4570,12 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
         me: 'darkhead', name: 'DarkHead', version: VERSION, button: '#menuBtn',
         proyecto: [{ click: '#mNew', icon: '＋' }, { click: '#mSave', icon: '💾', pri: true }, { click: '#mOpen', icon: '📂' }, { click: '#mDl', icon: '⬇' }, { click: '#mOpenFile', icon: '📄' }],
         importar: [{ click: '#mImp', icon: '🎸' }, { label: 'Zips FLAC de Bedroom Drummer…', icon: '🥁', run: () => $('packIn').click() }],
-        exportar: [{ click: '#eMove', icon: '⬛', pri: true }, { click: '#eStems', icon: '🎛' }, { click: '#eMidiSong', icon: '♫' }, { click: '#eMidiScene', icon: '♫' }, { click: '#eWavSong', icon: '🔊' }, { click: '#eWavScene', icon: '🔊' }],
+        exportar: [{ click: '#eLive', icon: '🎚', pri: true }, { click: '#eMove', icon: '⬛', pri: true }, { click: '#eStems', icon: '🎛' }, { click: '#eMidiSong', icon: '♫' }, { click: '#eMidiScene', icon: '♫' }, { click: '#eWavSong', icon: '🔊' }, { click: '#eWavScene', icon: '🔊' }],
         apps: { kinds: ['loop'], provide: sceneItem, accept: async items => { await ensureAudio(); show('loops'); const tl = await loopTrackFor(); for (const it of items) { let b = it.audio; if (!b && it.wav) b = await actx.decodeAudioData(it.wav.slice(0)); if (b) { const ch = []; for (let i = 0; i < Math.min(2, b.numberOfChannels); i++) ch.push(b.getChannelData(i).slice()); audioToLoop({ sr: b.sampleRate, ch }, it.name, tl); } } return true; } },
         ajustes: [{ label: 'Audio del dispositivo', icon: '🔊', run: () => { show('sonidos'); const s = $('sAudio'); s.classList.remove('shut'); s.scrollIntoView({ block: 'nearest' }); } }],
         guide, report: () => reportDl()
       });
-    } else $('menuBtn').onclick = () => { dialog('<h2>Menú</h2><div class="plist">' + ['mNew', 'mSave', 'mOpen', 'mDl', 'eMove', 'eStems', 'eMidiSong', 'eWavSong', 'hGuide'].map(id => '<button data-id="' + id + '"><span>' + $(id).textContent + '</span></button>').join('') + '</div>'); $('dlgIn').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { closeDlg(); $(b.dataset.id).click(); }); };
+    } else $('menuBtn').onclick = () => { dialog('<h2>Menú</h2><div class="plist">' + ['mNew', 'mSave', 'mOpen', 'mDl', 'eLive', 'eMove', 'eStems', 'eMidiSong', 'eWavSong', 'hGuide'].map(id => '<button data-id="' + id + '"><span>' + $(id).textContent + '</span></button>').join('') + '</div>'); $('dlgIn').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { closeDlg(); $(b.dataset.id).click(); }); };
   }
 
   /* ============ cabecera ============ */
@@ -4252,7 +4594,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
     loadPackFromDb().catch(e => console.warn(e)).then(loadEmbedded);
     if (!S.scenes.some(sc => Object.keys(sc.clips).length)) setTimeout(() => toast('Empieza en «Generar»: elige un estilo y pulsa «Canción entera»'), 600);
   })();
-  window.DarkHead = { get G() { return mixer; }, get mixer() { return mixer; }, get S() { return S; }, get T() { return T; }, get drums() { return drums; }, get ENG() { return ENG; }, get actx() { return actx; }, get AUDIO() { return AUDIO; }, ensureAudio, launchScene, stopAll, render, arrangement, midiBlob, show, renderGrid, genClip, audioToLoop, prepareAll, loadState, setInst, exportMove, tonoDialog, VERSION };
+  window.DarkHead = { get G() { return mixer; }, get mixer() { return mixer; }, get S() { return S; }, get T() { return T; }, get drums() { return drums; }, get ENG() { return ENG; }, get actx() { return actx; }, get AUDIO() { return AUDIO; }, ensureAudio, launchScene, stopAll, render, arrangement, midiBlob, setKit, applyMixPreset, notesOver, show, renderGrid, genClip, audioToLoop, prepareAll, loadState, setInst, exportMove, exportLive, tonoDialog, VERSION };
 })();
 
 </script>

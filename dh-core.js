@@ -72,12 +72,13 @@
       const enc = new TextEncoder(), parts = [], cds = []; let off = 0;
       const crcT = DH.zip._crcT || (DH.zip._crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })());
       const crc = d => { let c = 0xffffffff; for (let i = 0; i < d.length; i++) c = crcT[(c ^ d[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+      const now = new Date(), dt = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1, dd = Math.max(0, now.getFullYear() - 1980) << 9 | (now.getMonth() + 1) << 5 | now.getDate();
       for (const f of files) {
-        const nm = enc.encode(f.name), c = crc(f.data), lh = new DataView(new ArrayBuffer(30));
-        lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint32(14, c, true); lh.setUint32(18, f.data.length, true); lh.setUint32(22, f.data.length, true); lh.setUint16(26, nm.length, true);
+        const nm = enc.encode(f.name), c = crc(f.data), lh = new DataView(new ArrayBuffer(30)), fl = nm.length === f.name.length ? 0 : 0x0800;
+        lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, fl, true); lh.setUint16(10, dt, true); lh.setUint16(12, dd, true); lh.setUint32(14, c, true); lh.setUint32(18, f.data.length, true); lh.setUint32(22, f.data.length, true); lh.setUint16(26, nm.length, true);
         parts.push(lh.buffer, nm, f.data);
         const ch = new DataView(new ArrayBuffer(46));
-        ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint32(16, c, true); ch.setUint32(20, f.data.length, true); ch.setUint32(24, f.data.length, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+        ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, fl, true); ch.setUint16(12, dt, true); ch.setUint16(14, dd, true); ch.setUint32(16, c, true); ch.setUint32(20, f.data.length, true); ch.setUint32(24, f.data.length, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
         cds.push(ch.buffer, nm); off += 30 + nm.length + f.data.length;
       }
       const cdSize = cds.reduce((s, b) => s + (b.byteLength || b.length), 0), e = new DataView(new ArrayBuffer(22));
@@ -196,6 +197,17 @@
     hatc: ['Bedroom', 'Garage'], hato: ['Bedroom', 'Garage'], crashl: ['Bedroom', 'Garage'], crashr: ['Bedroom', 'Garage'], ride: ['Bedroom', 'Garage'],
     tamb: ['Bedroom'], stick: ['Bedroom']
   };
+  // Kits completos con los sonidos sueltos de Bedroom Drummer (familias con el nombre que les da el plugin)
+  DH.KITSETS = {
+    'Bedroom (real)': {}, 'Garage (real)': { kick: 'Garage', snare: 'Garage', rim: 'Garage', tom: 'Garage', floor: 'Garage', hatc: 'Garage', hato: 'Garage', crashl: 'Garage', crashr: 'Garage', ride: 'Garage' },
+    'Seco y corto (real)': { kick: 'Snappy', snare: 'Snappy', rim: 'Snappy', tom: 'Edgy', floor: 'Edgy' }, 'Oscuro (real)': { kick: 'Midnight', snare: 'Midnight', rim: 'Midnight', tom: 'Sticky', floor: 'Sticky' },
+    'Máquina 80s': { kick: '1:80s Kick', snare: '1:IOF 80s Snare', tom: '1:80s Tom', floor: '1:Boomy Tom', hatc: '1:Classic Hat', hato: '1:Burn Open Hat', rim: '1:Classic Cowbell', tamb: '1:Classic Tambourine Perc' },
+    'Máquina Iron': { kick: '1:Iron Kick', snare: '1:Iron Snare', hatc: '1:Iron Closed Hat', hato: '1:Iron Open Hat', tom: '1:Hard Tom', floor: '1:Skyscraper Tom', rim: '1:Vandal Perc' },
+    'Máquina Sabotage': { kick: '1:Sabotage Kick', snare: '1:Sabotage Snare', hatc: '1:Sabotage Closed Hat', hato: '1:Sabotage Open Hat', rim: '1:Sabotage Clap', tom: '1:Ghosts Tom', floor: '1:Ignorant Tom' },
+    'Máquina Digi': { kick: '1:Digi Kick', snare: '1:Game Snare', hatc: '1:Simple Hat', hato: '1:Coma Open Hat', rim: '1:Senses Perc', tom: '1:Classic Weird Tom', floor: '1:Whale Tom' },
+    'Máquina Trippy': { kick: '1:Trippy Kick', snare: '1:Trippy Snare', hatc: '1:Trippy Closed Hat', hato: '1:Okay Bro Open Hat', rim: '1:Trippy Clap', tom: '1:Trippy Tom 1', floor: '1:Trippy Tom 2', tamb: '1:Trippy Shaker' }
+  };
+  DH.ONESHOT_OF = { kick: / Kick/, snare: / Snare/, tom: / Tom/, floor: / Tom/, hatc: /Hat/, hato: /Open Hat/, rim: /Perc|Clap|Cowbell|Rim/, crashl: /Cymbal/, crashr: /Cymbal/, ride: /Ride|Cymbal/, tamb: /Tamb|Shaker/, stick: null };
   DH.BD_MAPNAME = { kick: 'Kick', snare: 'Snare', rim: 'Rim', tom: 'Tom', floor: 'Floor', hatc: 'Hat Closed', hato: 'Hat', crashl: 'Crash L', crashr: 'Crash R', ride: 'Ride', tamb: 'Tambourine', stick: 'Drumstick' };
 
   // ---- batería sintética incluida (se genera al arrancar; suena sin paquetes)
@@ -236,8 +248,8 @@
   }
 
   class Drums {
-    constructor(ctx, out) {
-      this.ctx = ctx; this.out = out; this.synth = {}; this.src = 'synth';
+    constructor(ctx, out, sends) {   // sends: {rev, dly} — entradas de los envíos por pieza (Strip)
+      this.ctx = ctx; this.out = out; this.synth = {}; this.src = 'synth'; this.sends = sends || null;
       this.kit = {}; for (const p of DH.PIECES) this.kit[p.id] = DH.BD_KITS[p.id][0];
       this.room = 0.35; this.quality = 'normal';
       this.piece = DH.PIECES.map(() => ({ vol: 0, pitch: 0, pan: 0, mute: false }));
@@ -248,10 +260,12 @@
       const sr = ctx.sampleRate;
       for (const n of Object.keys(DH.NOTE_NAMES).map(Number)) { const x = synthHit(sr, n); if (x) { const b = ctx.createBuffer(1, x.length, sr); b.copyToChannel(x, 0); this.synth[n] = b; } }
     }
-    applyMix() { this.piece.forEach((s, i) => { const c = this.chan[i]; c.g.gain.value = s.mute ? 0 : Math.pow(10, s.vol / 20); if (c.p) c.p.pan.value = s.pan; }); }
+    applyMix() { this.piece.forEach((s, i) => { const c = this.chan[i];
+      if (this.sends) for (const k of ['rev', 'dly']) { const v = s[k] || 0; if (v > 0 && !c[k]) { c[k] = this.ctx.createGain(); (c.p || c.g).connect(c[k]); c[k].connect(this.sends[k]); } if (c[k]) c[k].gain.value = v; }
+      c.g.gain.value = s.mute ? 0 : Math.pow(10, s.vol / 20); if (c.p) c.p.pan.value = s.pan; }); }
     hasPack() { return !!(this.bd && Object.keys(this.bd.maps).length); }
     // ---- Bedroom Drummer: elegir las muestras de una pieza
-    mapsFor(pid) { const k = this.kit[pid], base = k + ' ' + DH.BD_MAPNAME[pid]; return { close: base + ' Close', room: base + ' RVRB' }; }
+    mapsFor(pid) { const k = this.kit[pid]; if (k && k.startsWith('1:')) return { close: '#' + k.slice(2), room: null }; const base = k + ' ' + DH.BD_MAPNAME[pid]; return { close: base + ' Close', room: base + ' RVRB' }; }
     layersFor(rows) {   // reduce capas de velocidad según la calidad
       const byVel = new Map(); for (const r of rows) { const k = r.vlo + '-' + r.vhi; if (!byVel.has(k)) byVel.set(k, []); byVel.get(k).push(r); }
       const L = [...byVel.values()].sort((a, b) => a[0].vlo - b[0].vlo);
@@ -260,7 +274,7 @@
       return [...new Set(pick)].map(g => ({ vlo: g[0].vlo, vhi: g[0].vhi, rrs: g.sort((a, b) => a.rr - b.rr).slice(0, nRR) }));
     }
     sel(mapName, note) {
-      if (!this.bd) return null; const rows = (this.bd.maps[mapName] || []).filter(r => r.lo <= note && note <= r.hi); if (!rows.length) return null;
+      if (!this.bd || !mapName) return null; const rows = mapName[0] === '#' ? (this.bd.oneshots || []).filter(r => r.name === mapName.slice(1)).slice(0, 1) : (this.bd.maps[mapName] || []).filter(r => r.lo <= note && note <= r.hi); if (!rows.length) return null;
       const key = mapName + '|' + note + '|' + this.quality; if (!this.bd.selc) this.bd.selc = {};
       return this.bd.selc[key] || (this.bd.selc[key] = this.layersFor(rows));
     }
@@ -286,7 +300,7 @@
       const want = []; const ns = notes ? [...new Set(notes.map(n => DH.ALIAS[n] || n))] : DH.PIECES.flatMap(p => p.notes);
       for (const n of ns) {
         const pi = DH.pieceOfNote(n); if (pi < 0) continue; const m = this.mapsFor(DH.PIECES[pi].id);
-        for (const mn of this.room > 0.01 ? [m.close, m.room] : [m.close]) { const s = this.sel(mn, n); if (s) for (const L of s) for (const r of L.rrs) want.push(r); }
+        for (const mn of this.room > 0.01 && m.room ? [m.close, m.room] : [m.close]) { const s = this.sel(mn, n); if (s) for (const L of s) for (const r of L.rrs) want.push(r); }
       }
       let done = 0; const todo = want.filter(r => !this.cache.has(r.zip + '/' + r.file));
       const workers = Array.from({ length: 3 }, async () => { while (todo.length) { const r = todo.shift(); try { await this.decode(r); } catch (e) { console.warn('[DarkHead] muestra', r.file, e); } done++; if (onProg) onProg(done, done + todo.length); } });
@@ -303,15 +317,15 @@
     hit(note, vel, t, ctxOut) {
       const n = DH.ALIAS[note] || note, pi = DH.pieceOfNote(n); if (pi < 0) return;
       const ps = this.piece[pi]; if (ps.mute) return;
-      const ctx = this.ctx, chan = this.chan[pi];
+      const ctx = this.ctx, chan = this.chan[pi]; if (ps.lag) t += ps.lag / 1000;
       // choke de los hats: un hat corta al anterior
       if (pi === 8 || pi === 9) { for (const c of this.choke) try { c.g.gain.setTargetAtTime(0, t, 0.012); c.s.stop(t + 0.1); c.end = t + 0.1; } catch (e) {} this.choke = []; }
       if ((n === 75 || n === 80 || n === 87) && this.lastCym) { try { this.lastCym.g.gain.setTargetAtTime(0, t, 0.02); this.lastCym.s.stop(t + 0.2); this.lastCym.end = t + 0.2; } catch (e) {} }
       const rate = Math.pow(2, ps.pitch / 12), list = [];
       if (this.src === 'bd' && this.hasPack()) {
         const m = this.mapsFor(DH.PIECES[pi].id), bc = this.bufFor(m.close, n, vel);
-        if (bc) list.push([bc, 1]);
-        if (this.room > 0.01) { const br = this.bufFor(m.room, n, vel); if (br) list.push([br, this.room * 1.4]); }
+        if (bc) list.push([bc, m.room ? 1 : 0.63 * (0.15 + 0.85 * vel)]);   // los sonidos sueltos no traen capas de fuerza
+        if (this.room > 0.01 && m.room) { const br = this.bufFor(m.room, n, vel); if (br) list.push([br, this.room * 1.4]); }
         if (!list.length && this.synth[n]) list.push([this.synth[n], vel]);   // aún descodificando: suena la sintética
       } else if (this.synth[n]) list.push([this.synth[n], 0.2 + 0.8 * vel]);
       for (const [b, gv] of list) {

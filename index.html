@@ -52,11 +52,11 @@ nav button.on{background:var(--tc);color:#101216}nav button.on i{color:#101216}
 .fold>.bt{cursor:pointer}.fold>.bt::after{content:'▾';font-size:12px;opacity:.7}.fold.shut>.bt::after{content:'▸'}
 .fold.shut>:not(.bt){display:none!important}
 .bgrp{display:grid;gap:5px}.bgrp button,.bgrp label.btn{padding:8px 2px;font-size:12.5px;min-width:0}
-.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.c7{grid-template-columns:.7fr .7fr .7fr .7fr .7fr 1fr 1fr}.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .note{color:var(--mute);font-size:12px}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute);min-width:0;flex:1 1 120px}
-.f.sm{flex:0 1 92px}
+.f.sm{flex:0 1 92px}.bsec>.f{flex:none}
 select,input[type=number],input[type=text]{background:var(--chip);border:0;border-radius:8px;height:44px;padding:0 8px;min-width:0;width:100%}
 input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margin:0}
 /* rejilla de mandos: etiqueta + valor + deslizador */
@@ -124,6 +124,9 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 .foot{color:var(--mute);font-size:12px;text-align:center;margin:6px 0 2px;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 .foot button{background:transparent;border:1px solid var(--chip);min-height:36px;padding:0 10px;color:var(--mute)}
 #toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000d;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;max-width:92vw;z-index:9999;display:none}
+#work{position:fixed;left:0;right:0;bottom:calc(70px + env(safe-area-inset-bottom));z-index:9997;display:flex;justify-content:center;pointer-events:none;padding:0 12px}
+#work>div{background:var(--panel);border-radius:12px;box-shadow:0 6px 24px #000c;padding:12px 14px;width:100%;max-width:440px;display:flex;flex-direction:column;gap:7px;font-size:13px}#work span{color:var(--mute);font-size:12px;min-height:16px}
+.pcrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:4px 10px;align-items:center;font-size:12px;background:var(--panel);border-radius:8px;padding:8px}.pcrow>span{grid-column:1/-1;font-weight:700}.pcrow label{min-width:0;display:block}.pcrow small{color:var(--mute);font-size:12px}.pcrow button{padding:0;grid-column:4;grid-row:2/span 2;align-self:stretch}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:9998;padding:12px}
 .dlg.on{display:flex}
 .dlg>div{background:var(--panel);border-radius:14px;padding:14px;max-width:560px;width:100%;max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
@@ -167,9 +170,9 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
   <section class="view" id="v-editar">
     <div class="row">
       <b id="edTitle" style="flex:1 1 140px;font:700 15px 'Barlow Condensed',sans-serif;letter-spacing:.04em"></b>
-      <select id="edBars" style="width:84px;flex:none" aria-label="Compases"><option value="1">1 c</option><option value="2">2 c</option><option value="4" selected>4 c</option><option value="8">8 c</option></select>
+      <select id="edBars" style="width:104px;flex:none" aria-label="Compases"><option value="1">1 c</option><option value="2">2 c</option><option value="4" selected>4 c</option><option value="8">8 c</option><optgroup label="Vueltas cortas"><option value="s3">3 pasos</option><option value="s5">5 pasos</option><option value="s6">6 pasos</option><option value="s7">7 pasos</option><option value="s10">10 pasos</option><option value="s12">12 pasos</option></optgroup></select>
     </div>
-    <div class="bgrp c5"><button id="zOut">−</button><button id="zIn">+</button><button id="edUndo">↶</button><button id="edCopy">Copiar</button><button id="edPaste">Pegar</button></div>
+    <div class="bgrp c7"><button id="edL" aria-label="Mover el clip un paso atrás">◂</button><button id="edR" aria-label="Mover el clip un paso adelante">▸</button><button id="zOut">−</button><button id="zIn">+</button><button id="edUndo">↶</button><button id="edCopy">Copiar</button><button id="edPaste">Pegar</button></div>
     <div id="edwrap"><canvas id="ed"></canvas></div>
     <div class="bgrp c3"><button id="edGen">🎲 Generar</button><button id="edTono">♯ Tono</button><button id="edClear">Vaciar</button></div>
   </section>
@@ -221,8 +224,9 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
         <label class="f">Acordes<select id="gProg"></select></label>
       </div>
       <div class="row">
-        <label class="f">Densidad<input type="range" id="gDens" min="0" max="1" step="0.05" value="0.5"></label>
-        <label class="f sm">Semilla<input type="number" id="gSeed" value="1"></label>
+        <label class="f" style="flex:1 1 92px">Tiempo<select id="gFeel"></select></label>
+        <label class="f" style="flex:1 1 84px">Densidad<input type="range" id="gDens" min="0" max="1" step="0.05" value="0.5"></label>
+        <label class="f sm" style="flex:0 1 74px">Semilla<input type="number" id="gSeed" value="1"></label>
         <button id="gDice" style="flex:none;width:48px;align-self:flex-end">🎲</button>
       </div>
       <div class="bgrp c3"><button id="gGroove">Grooves reales</button><button id="gSounds">Sonidos y mezcla</button><button id="gLoopCh">Acordes del loop</button></div>
@@ -255,8 +259,8 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
       <div class="prog"><i id="packBar"></i></div>
       <div class="bgrp c3"><label class="btn">Zips FLAC…<input type="file" id="packIn" accept=".zip,application/zip" multiple hidden></label><button id="packPrep">Preparar</button><button id="packDel">Borrar zips</button></div>
     </div>
-    <div class="bsec fold shut" id="sKits" style="--acc:var(--c0)"><div class="bt">Kit de cada pieza <small id="kitsInfo"></small></div><div class="kn" id="kits"></div></div>
-    <div class="bsec fold shut" id="sPieces" style="--acc:var(--c0)"><div class="bt">Volumen, tono y panorama de cada pieza</div><div id="pieces" style="display:flex;flex-direction:column;gap:6px"></div></div>
+    <div class="bsec fold shut" id="sKits" style="--acc:var(--c0)"><div class="bt">Kit de cada pieza <small id="kitsInfo"></small></div><label class="f">Kit completo<select id="kitSet"></select></label><div class="kn" id="kits"></div></div>
+    <div class="bsec fold shut" id="sPieces" style="--acc:var(--c0)"><div class="bt">Mezcla de cada pieza</div><div id="pieces" style="display:flex;flex-direction:column;gap:6px"></div></div>
     <div id="trkSounds" style="display:flex;flex-direction:column;gap:10px"></div>
     <div class="bsec fold shut" id="sAudio"><div class="bt">Audio del dispositivo <small id="audInfo"></small></div>
       <div class="row">
@@ -279,6 +283,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 </nav>
 </div>
 <div id="toast"></div>
+<div id="work" hidden><div><b id="workT"></b><div class="prog"><i id="workB"></i></div><span id="workN"></span></div></div>
 <div class="dlg" id="dlg"><div id="dlgIn"></div></div>
 <!-- botones que usa el menú común -->
 <div hidden>
@@ -286,7 +291,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
   <button id="mDl">Descargar el proyecto (.darkhead)</button><label id="mOpenFile">Abrir un archivo .darkhead…<input type="file" id="openFileIn" accept=".darkhead,.json,application/json" hidden></label>
   <label id="mImp">Audio o vídeo como loop…<input type="file" id="impIn" accept="audio/*,video/*,.wav,.mp3,.flac,.m4a,.ogg,.mp4,.mov,.webm" hidden></label>
   <button id="eMidiSong">MIDI de la canción (.mid)</button><button id="eMidiScene">MIDI de la escena elegida</button>
-  <button id="eWavSong">WAV de la canción</button><button id="eWavScene">WAV de la escena elegida</button><button id="eMove">Set de Ableton Move (.ablbundle)</button><button id="eStems">Pistas sueltas para Ableton (WAV + MIDI, .zip)</button>
+  <button id="eWavSong">WAV de la canción</button><button id="eWavScene">WAV de la escena elegida</button><button id="eLive">Proyecto de Ableton Live 12 (.als, .zip)</button><button id="eMove">Set de Ableton Move (.ablbundle)</button><button id="eStems">Pistas sueltas para Ableton (WAV + MIDI, .zip)</button>
   <button id="hGuide">Guía de uso</button>
 </div>
 <script src="basshead/basshead.js"></script>
@@ -297,6 +302,8 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 <script src="dh-master-presets.js"></script>
 <script src="dh-loop.js"></script>
 <script src="dh-move.js"></script>
+<script src="dh-live-tpl.js"></script>
+<script src="dh-live.js"></script>
 <script src="darkhead.js"></script>
 </body>
 </html>
