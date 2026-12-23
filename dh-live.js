@@ -92,7 +92,7 @@
     const muff = (n, g, tone, mix) => { const s = named(frag('Pedal'), n); man(s, 'Type', 2); man(s, 'Gain', clamp(g, 0, 1)); man(s, 'Treble', clamp((tone - 0.5) * 1.4, -1, 1)); man(s, 'Mid', -0.25); man(s, 'Output', -10 * clamp(g, 0, 1)); man(s, 'DryWet', clamp(mix, 0, 1)); return s; };
     // camino 1
     const d1 = shift('Drop', 0), f1 = muff('Bass Big Muff', q.af, q.at, q.am), ch = named(frag('Chorus2'), 'BBD Chorus'); man(ch, 'Mode', 0); man(ch, 'Rate', q.ar); man(ch, 'Amount', clamp(q.ad, 0, 1)); man(ch, 'DryWet', clamp(q.ac * 0.5, 0, 1)); man(ch, 'HighpassEnabled', 'true'); man(ch, 'HighpassFrequency', 120); man(f1, 'Bass', 0.3);
-    const a1 = named(frag('Amp'), 'Ampli de bajo'), c1 = frag('Cabinet'); man(a1, 'AmpType', 6); man(a1, 'Gain', 3); man(a1, 'Volume', 7); man(c1, 'CabinetType', 4); man(c1, 'MicrophonePosition', 1);
+    const a1 = named(frag('Amp'), 'Ampli de bajo'), c1 = frag('Cabinet'); man(a1, 'AmpType', 6); man(a1, 'Gain', 3); man(a1, 'Volume', 7); man(a1, 'Middle', 10); man(f1, 'Output', 0); man(c1, 'CabinetType', 4); man(c1, 'MicrophonePosition', 1);
     L.macro(d1, 'Pitch_Coarse', 0, 0, -12); L.macro(f1, 'DryWet', 1, 0, 1); L.macro(f1, 'Gain', 2, 0, 1); L.macro(ch, 'DryWet', 3, 0, 0.5);
     // camino 2
     const cut = 900 * Math.pow(15.5, clamp(q.tone, 0, 1)), up = shift('+OCT', 12, q.tm === 0 ? cut : 22000), dr = shift('DRY', 0), sb = shift('−OCT', -12); if (q.det) { man(up, 'Pitch_Fine', q.det === 2 ? 0.14 : 0.07); }
@@ -101,8 +101,8 @@
     const leap = fxRack('Klowra Leap', [{ name: '+OCT', devs: [up], vol: vdb(q.up), map: mv(0) }, { name: 'DRY', devs: [dr], vol: vdb(q.dry), map: mv(1) }, { name: '−OCT', devs: [sb], vol: vdb(q.sub), map: mv(2) }], [['+OCT', lv(q.up)], ['DRY', lv(q.dry)], ['−OCT', lv(q.sub)], ['Drop', drop / 12 * M127]]);
     L.macro(leap, 'MacroControls.3', 0, 0, 127); L.macro(leap, 'MacroControls.0', 4, 0, 127);
     const f2 = muff('Creamy Pi', q.bf, q.bt, q.bm), eq = frag('Eq8'), a2 = named(frag('Amp'), 'Ampli de guitarra'), c2 = frag('Cabinet'); man(eq, 'Bands.0/ParameterA/IsOn', 'true'); man(eq, 'Bands.0/ParameterA/Mode', 1); man(eq, 'Bands.0/ParameterA/Freq', 150);
-    man(a2, 'AmpType', 2); man(a2, 'Gain', 4); man(a2, 'Volume', 7); man(c2, 'CabinetType', 2); man(c2, 'MicrophonePosition', 1); L.macro(f2, 'Gain', 5, 0, 1);
-    for (const x of [a1, c1, a2, c2]) if (!q.amp) man(x, 'On', 'false');
+    man(f2, 'Output', 0); man(a2, 'AmpType', 2); man(a2, 'Gain', 4); man(a2, 'Volume', 7); man(c2, 'CabinetType', 2); man(c2, 'MicrophonePosition', 1); L.macro(f2, 'Gain', 5, 0, 1);
+    for (const x of [a1, c1, a2, c2]) if (!q.amp) man(x, 'On', 'false'); man(c1, 'On', 'false');   // medido en Live 12.3.2: el altavoz de bajo quitaba 7–15 dB por encima de 500 Hz; apagado se parece más a DarkHead y a la demo
     return fxRack('Pedalera de dos amplis', [{ name: 'Bajo', devs: [d1, f1, ch, a1, c1], vol: q.av, pan: 0, map: b => L.macro(b, V, 6, VR[0], VR[1]) }, { name: 'Octavado (guitarra)', devs: [leap, f2, eq, a2, c2], vol: q.bv, pan: q.bp || 0, map: b => L.macro(b, V, 7, VR[0], VR[1]) }],
       [['Drop', drop / 12 * M127], ['Fuzz bajo', q.am * M127], ['Sustain bajo', q.af * M127], ['Chorus', q.ac * M127], ['+OCT', lv(q.up)], ['Sustain Creamy', q.bf * M127], ['Vol. bajo', lv(lin(q.av || 0))], ['Vol. octavado', lv(lin(q.bv || 0))]]);
   };
@@ -202,9 +202,10 @@
     const baseP = new Set(); [...kids(tr, 'ReturnTrack'), main, sub(ls, 'PreHearTrack')].forEach(b => { if (!b) return; for (const e of b.getElementsByTagName('*')) if (ptr(e)) baseP.add(e); });
     for (const e of P) { const id = +e.getAttribute('Id'); if (baseP.has(e) && !seen.has(id)) seen.add(id); else e.removeAttribute('Id'); next = Math.max(next, id + 1); }
     for (const e of P) if (!e.hasAttribute('Id')) e.setAttribute('Id', next++);
+    if (sp.scale) kids(ls, 'ScaleInformation').forEach(e => { sub(e, 'Root').setAttribute('Value', sp.scale[0]); sub(e, 'Name').setAttribute('Value', sp.scale[1]); });
     set(ls, 'NextPointeeId', next + 10);
     const xml = new XMLSerializer().serializeToString(doc), als = await pipe(new TextEncoder().encode((/^<\?xml/.test(xml) ? '' : '<?xml version="1.0" encoding="UTF-8"?>\n') + xml), new CompressionStream('gzip'));
-    const root = sp.name + ' Project/', files = [{ name: root + sp.name + '.als', data: als }, ...sp.files.map(f => ({ name: root + 'Samples/Imported/' + f.name, data: f.data })), { name: root + 'LEEME.txt', data: new TextEncoder().encode(sp.readme || '') }];
+    const root = sp.name + ' Project/', files = [{ name: root + sp.name + '.als', data: als }, ...sp.files.map(f => ({ name: root + 'Samples/Imported/' + f.name, data: f.data })), { name: root + 'Ableton Project Info/LEEME.txt', data: new TextEncoder().encode('Live usa esta carpeta para reconocer el proyecto: no la borres.\r\n') }, { name: root + 'LEEME.txt', data: new TextEncoder().encode(sp.readme || '') }];
     doc = null; return { blob: DH.zip.make(files), als, files };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

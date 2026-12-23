@@ -92,6 +92,12 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
+- **Siguiente versión (sin publicar): exportación a Live corregida con dos canciones reales** («Plaza de los punkis» y «Puntualidad», grabadas en Live 12.3.2 y medidas)
+  - «Dos amplis»: el altavoz de bajo (Cabinet) sale apagado, medios del ampli al máximo y los dos fuzz con salida a 0 dB. Antes el camino del bajo perdía 7–15 dB por
+    encima de 500 Hz; ahora queda a pocos dB de DarkHead. El efecto suelto «Ampli y altavoz» con tipo bajo usa el mismo Cabinet: sin revisar.
+  - La carpeta lleva «Ableton Project Info»: sin ella, Live se negaba a guardar («ubicado fuera de una carpeta del Proyecto») y pedía otra ruta. Comprobado: ya guarda.
+  - El set lleva la tonalidad y la escala de la canción (antes, siempre Do mayor).
+  - Comprobado: marcadores de warp por compás de la voz, a tiempo con batería y bajo (diferencias de unos 20 ms o menos, el margen de la medida).
 - **26.12.89: pistas mudas en el móvil, cambiar de estilo y canción desde un audio**
   - Fallo: en un Android real, con la 26.12.88, los dos bajos de «Plaza de los punkis» no sonaban (batería sí). No se ha podido reproducir en
     Chrome con la app publicada; sí al quitar las muestras de bajo real (modelos 4–12 mudos sin aviso) y al hacer fallar el rack. Causa exacta sin confirmar.
