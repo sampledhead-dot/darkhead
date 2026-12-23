@@ -92,6 +92,24 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
+- **26.12.91: el set de Move, probado por el usuario en su Move, y rehacer una sola pista** (peticiones suyas)
+  - Lo que vio en el Move: el archivo salía con «.zip», la batería casi no se oía y los sonidos llegaban crudos. Causas: el tipo «application/zip» (Android añade .zip); las celdas de batería a −12 dB con la
+    muestra del kit sin la mezcla de la app; y los envíos a delay y reverb, que no iban a ningún sitio.
+  - **Muestras**: todo lo que da carácter va grabado (EQ, compresor, saturación, chorus, rack, kit, sala, capas y afinación de cada pieza), en estéreo si lo es. Se graba con 24 dB de margen (`opts.pad`)
+    para no tocar el recorte de seguridad. La reverb con puerta (tipo «gated») de la batería también va grabada: el Move no tiene puerta.
+  - **Efectos del Move** (`MV.reverb`, `MV.delay`; claves y tipos copiados de sets reales): una pista de Drum Rack admite dos, un retorno con envío por pad y uno para toda la pista. Reverb en el retorno
+    y delay en la pista; si alguna pieza lleva su propio eco, al revés.
+  - **Medido en Live 12.3.2**, que abre los .ablbundle tal cual (Archivo › Abrir): fuerza → volumen = 0,4 dB × `Voice_VelocityToVolume` por unidad, con el cero en la fuerza 70; envolvente A-S-R: cae 84 dB en
+    «Decay» segundos; delay ping-pong: la realimentación actúa cada dos ecos; reverbs ajustadas por energía y caída. Una escena con cuatro reverbs grabada pista a pista: nivel y timbre a unos 2 dB de la app.
+  - Volumen por fuerza de cada celda medido en la app; bajo, sinte, teclas y guitarra se sueltan con la nota (A-S-R). Los niveles se corrigen tocando el clip como lo hará el Move (`play`) y comparando con la app:
+    equilibrio entre pistas a 1 dB, picos de la mezcla en torno a −2 dB. El set lleva tonalidad y escala.
+  - No pasa: bajar con el bombo (el Move no lo tiene por pista), el máster y la voz.
+  - **Rehacer una pista** (`regen`): cada clip generado guarda su origen (`clip.g`: semilla, sección, acordes, tono y huella). «Lo que toca» en todas las pistas (`S.tracks[t].role`; la batería, el ritmo de otro
+    estilo) se aplica al momento, y 🎲 da otra versión en toda la canción o en una escena, con los acordes que ya suenan. Las partes que siempre salían igual cambian con `DH.gen.mutate`. ↶ deshace.
+    En «Generar», las opciones se aplican al tocarlas a los clips sin editar; tono y escala transportan la canción.
+  - **Bajo real que a veces no cargaba**: había un solo intento y, si fallaba o el aparato iba lento, el vigilante lo daba por roto y dejaba un sinte de reserva hasta cambiar de sonido. Ahora: tres intentos por
+    archivo, como mucho 6 a la vez, copia en el dispositivo en la web (`DH.fetchKeep`), reintentos en segundo plano (`loadBajos`), la muestra más cercana si falta una, y el vigilante no cuenta mientras se carga.
+    Simulado cortando las descargas; en el aparato del usuario, sin confirmar la causa exacta.
 - **26.12.90: todo lo pendiente** (petición del usuario: «añade todo lo pendiente a DarkHead», más la guía de GEN-1 de Bruno)
   - **Pistas**: guitarra (`gtr`: muestras `sonidos/inst/`, 8 papeles en `DH.GTR_ROLES`) y **pads** en la pista 1 (`DH.PadKit`, 16 pads con audio propio). `dh-inst.js`: catálogo de
     muestras y `DH.Sampler`. `dh-sinte.js`: sintes nuevos (303, FM, cuadrada, sub…). Cinco cajas por síntesis (`DH.MACHINES`: 808, 909, 606, CR-78, DR-55; sin muestras). Niveles igualados en `LIBGAIN`.

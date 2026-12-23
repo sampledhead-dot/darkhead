@@ -142,7 +142,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 @media (max-width:420px){.brand b{display:none}header{gap:4px;padding-left:8px;padding-right:8px}.tb{min-width:42px;padding:0 8px}.bpm input{width:40px}.bpm small{display:none}#pos{min-width:30px}
   .grid{grid-template-columns:62px repeat(4,minmax(0,1fr))}.pad b{font-size:15px}nav{gap:3px;padding-left:5px;padding-right:5px}nav button{font-size:11px}.mxtr{height:170px}}
 @media (min-width:900px){main{padding:6px 16px 14px}.mxtr{height:230px}}
-.gdl details{border-bottom:1px solid #2a2e36}.gdl summary{cursor:pointer;padding:12px 2px;font-weight:700}.gdl ul{margin:0 0 12px;padding-left:18px;line-height:1.45}.gdl li{margin:0 0 6px}.edc{flex:none;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px}#padRoll button{font-size:12px;padding:6px 2px;min-height:40px}.pdg button{font-size:11px;min-height:44px;padding:2px;overflow:hidden;text-overflow:ellipsis}.bsec[hidden],#syMidi[hidden],#syWhatL[hidden],#sySS[hidden],#syOffL[hidden],#syNote[hidden]{display:none!important}
+.grow{display:flex;flex-direction:column;gap:8px}.grow .f{flex:none}.gr3{grid-template-columns:1fr 1fr 48px!important}.gdl details{border-bottom:1px solid #2a2e36}.gdl summary{cursor:pointer;padding:12px 2px;font-weight:700}.gdl ul{margin:0 0 12px;padding-left:18px;line-height:1.45}.gdl li{margin:0 0 6px}.edc{flex:none;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px}#padRoll button{font-size:12px;padding:6px 2px;min-height:40px}.pdg button{font-size:11px;min-height:44px;padding:2px;overflow:hidden;text-overflow:ellipsis}.bsec[hidden],#syMidi[hidden],#syWhatL[hidden],#sySS[hidden],#syOffL[hidden],#syNote[hidden]{display:none!important}
 #vzBox[hidden],#vzHas[hidden],#vzNone[hidden]{display:none!important}
 </style>
 </head>
@@ -284,6 +284,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
   <!-- SONIDOS -->
   <section class="view" id="v-sonidos">
     <div class="bsec fold" id="sDrums" style="--acc:var(--c0)"><div class="bt">Pista 1 · Batería <small id="packInfo">Cargando…</small></div>
+      <div id="drGen"></div>
       <div class="row">
         <label class="f">Sonido<select id="dSrc"><option value="bd">Bedroom Drummer</option><option value="synth">Sintética</option></select></label>
         <label class="f">Calidad<select id="dQual"><option value="ligera">Ligera</option><option value="normal" selected>Normal</option><option value="completa">Completa (zips FLAC)</option></select></label>

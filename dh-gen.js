@@ -333,26 +333,27 @@
       else for (let b = 0; b < bars; b++) chords.push(chordOf(o.scale, o.root, prog[b % prog.length]));
       lastVoicing = null;
       if (track === 'drums') {
-        if (o.useGrooves && DH.grooves.list.length && !st.own) {
+        const dst = o.role && DH.STYLES.find(x => x.id === o.role) || st;   // papel de la batería: el ritmo de otro estilo
+        if (!o.role && o.useGrooves && DH.grooves.list.length && !st.own) {
           const g = DH.grooves.pick(o.bpm || st.bpm, o.sec, R, 'groove', o.grooveSong); if (g) { let n = fromGroove(g, bars); if (o.noHat) n = n.filter(x => { const k = DH.pieceOfNote(DH.ALIAS[x.p] || x.p); return k < 8 || k === 5; }); if (o.flat) n = n.filter(x => x.v >= 0.35).map(x => Object.assign({}, x, { v: 0.88 })); if (o.kickOnly) n = [...Array(bars * 4)].map((_, t) => ({ t, d: 0.25, p: 36, v: 0.78 + 0.2 * t / (bars * 4) })); n.src = g.name; return { notes: n, src: g.name }; }
         }
         const fe = o.fillEach == null ? 0 : +o.fillEach, isFill = b => o.noFill || o.sec === 'Final' ? false : fe < 0 ? false : fe > 0 ? (b + 1) % fe === 0 : b === bars - 1 && bars > 1; o = Object.assign({}, o, { seed0: (o.seed || 1) * 7919 + DH.SECTIONS.indexOf(o.sec) * 31 | 0 });
-        for (let b = 0; b < bars; b++) drumBar(st, o.sec, R, o.dens == null ? 0.5 : o.dens, isFill(b), b === 0, b, o).forEach(n => notes.push(Object.assign(n, { t: n.t + b * 4 })));
+        for (let b = 0; b < bars; b++) drumBar(dst, o.sec, R, o.dens == null ? 0.5 : o.dens, isFill(b), b === 0, b, o).forEach(n => notes.push(Object.assign(n, { t: n.t + b * 4 })));
         if (o.poly) {   // polimetría: charles, tom y aro dan vueltas de otra longitud y vuelven a coincidir al empezar cada frase de 4 compases
           const sd = o.seed0, eu = (n, k, r) => { const a = []; for (let i = 0; i < n; i++) a.push((i * k + r) % n < k); return a; }, HP = [57, 58, 59, 60, 68, 65, 91], hat = notes.find(n => HP.includes(n.p)), hp = hat ? hat.p : 57, N = [10, 11, 13, 14][Math.floor(azar(sd, 0, 1, 31) * 4)], TN = [9, 10, 11][Math.floor(azar(sd, 0, 2, 31) * 3)], CN = [5, 6, 7][Math.floor(azar(sd, 0, 3, 31) * 3)], hE = eu(N, Math.round(N * 0.6), 0), tE = eu(TN, 2 + Math.floor(azar(sd, 0, 4, 31) * 2), 0), cE = eu(CN, 2, 0);
-          const back = st.back || 38; for (let i = notes.length - 1; i >= 0; i--) if (HP.includes(notes[i].p) || notes[i].p === 45) notes.splice(i, 1);
+          const back = dst.back || 38; for (let i = notes.length - 1; i >= 0; i--) if (HP.includes(notes[i].p) || notes[i].p === 45) notes.splice(i, 1);
           for (let i = 0; i < bars * 16; i++) { const q = i % 64, t = i / 4; if (hE[q % N]) notes.push({ t, d: 0.25, p: hp, v: hatVel(i % 16, i >> 4, sd, 0.78) }); if (o.dens !== 0 && tE[q % TN]) notes.push({ t, d: 0.25, p: 45, v: 0.5 + 0.2 * azar(sd, i >> 4, i & 15, 32) }); if (back !== 42 && cE[q % CN] && azar(sd, i >> 6, q % CN, 33) < (o.dens == null ? 0.5 : o.dens)) notes.push({ t, d: 0.25, p: 42, v: 0.4 }); } notes.sort((a, b) => a.t - b.t);
         }
       } else if (track === 'bass') {
-        const kind = (o.sec === 'Verso' || o.sec === 'Verso 2') && st.bassV ? st.bassV : st.bass, motif = hookMotif(R);
+        const kind = o.role ? o.role : (o.sec === 'Verso' || o.sec === 'Verso 2') && st.bassV ? st.bassV : st.bass, motif = hookMotif(R);
         for (let b = 0; b < bars; b++) bassBar(kind, chords[b], chords[b + 1] || chords[0], o.scale, o.root, R, motif, o.sec, b).forEach(n => notes.push(Object.assign(n, { t: n.t + b * 4 })));
         if (o.lock && o.kicks && o.kicks.length) { const src = notes.slice().sort((a, b) => a.t - b.t), ks = [...new Set(o.kicks.map(t => Math.round(t * 4) / 4))].filter(t => t < bars * 4).sort((a, b) => a - b); if (src.length && ks.length) { notes.length = 0; ks.forEach((t, i) => { let n = src[0]; for (const x of src) if (x.t <= t + 0.01) n = x; const nx = i + 1 < ks.length ? ks[i + 1] : bars * 4; notes.push({ t, d: Math.min(1.5, (nx - t) * 0.92), p: n.p, v: i % 2 ? 0.84 : 0.95 }); }); } }   // el bajo pega donde pega el bombo
       } else if (track === 'gtr') {
-        const role = o.gtr || GTR[st.id] || 'arpegio', motif = hookMotif(R), sd = (o.seed || 1) * 104729 | 0; for (let b = 0; b < bars; b++) gtrBar(role, chords[b], chords[b + 1] || chords[0], o.scale, o.root, R, motif, o.sec, b, sd).forEach(n => { n.t += b * 4; if (n.d > 0.05) notes.push(n); });
+        const role = o.role || o.gtr || GTR[st.id] || 'arpegio', motif = hookMotif(R), sd = (o.seed || 1) * 104729 | 0; for (let b = 0; b < bars; b++) gtrBar(role, chords[b], chords[b + 1] || chords[0], o.scale, o.root, R, motif, o.sec, b, sd).forEach(n => { n.t += b * 4; if (n.d > 0.05) notes.push(n); });
       } else if (track === 'pads') return { notes: [] };
       else {
-        const role = (track === 'synth' ? st.synth : st.keys); if (!role) return { notes: [] };
-        if (track === 'synth' && (o.sec === 'Verso' || o.sec === 'Verso 2') && role[0] === 'lead' && R() < 0.5) return { notes: [] };
+        const role = o.role ? [o.role] : (track === 'synth' ? st.synth : st.keys); if (!role) return { notes: [] };
+        if (!o.role && track === 'synth' && (o.sec === 'Verso' || o.sec === 'Verso 2') && role[0] === 'lead' && R() < 0.5) return { notes: [] };
         // secuencias de 3, 5 o 7 tiempos de semicorchea agrupados: no encajan con el compás y van girando sobre él
         if (role[0] === 'poli' || role[0] === 'poli5') { const steps = role[0] === 'poli' ? 12 : 10; return { notes: polySeq(steps, o.scale, o.root, R), steps }; }
         const motif = hookMotif(R);
@@ -363,6 +364,7 @@
     },
     // canción entera: una escena por sección
     song(o) {
+      const sign = L => { L.forEach(x => Object.values(x.clips).forEach(c => { if (c && c.g) c.g.h = DH.gen.hash(c.notes); })); return L; };
       const st = DH.STYLES.find(s => s.id === o.style) || DH.STYLES[0], scenes = [];
       const secs = o.sections || DH.SECTIONS, R = DH.rng((o.seed || 1) * 131 + DH.STYLES.indexOf(st) * 17);   // cada estilo, su groove con la misma semilla
       if (o.useGrooves && DH.grooves.list.length && !o.grooveSong && !st.own) { const gs = DH.grooves.song(o.bpm || st.bpm, R); if (gs) { o = Object.assign({}, o, { grooveSong: gs.song, bpm: gs.bpm }); scenes.grooveSong = gs; } }
@@ -375,7 +377,7 @@
           const key = keyOf(tr, i), rep = seen[tr] = (seen[tr] || 0) + 1;
           if (tr === 'loop') return;
           if (sec === 'Intro' && tr === 'synth' && rep === 1) { c[key] = null; return; }
-          const g = DH.gen.clip(tr, rep > 1 ? Object.assign({}, base, { seed: base.seed + rep * 7919 }) : base); c[key] = g.notes.length ? Object.assign({ notes: g.notes, bars, src: g.src }, g.steps ? { steps: g.steps } : {}) : null;
+          const op = Object.assign({}, base, { seed: base.seed + (rep > 1 ? rep * 7919 : 0) + ((o.tseed || [])[i] || 0), role: (o.roles || [])[i] || '' }), g = DH.gen.clip(tr, op); c[key] = g.notes.length ? Object.assign({ notes: g.notes, bars, src: g.src }, g.steps ? { steps: g.steps } : {}) : null; if (c[key]) c[key].g = DH.gen.mark(op, extra, prog);
           if (tr === 'drums') base.kicks = g.notes.filter(n => n.p === 36).map(n => n.t); if (tr === 'synth' && g.notes.length && st.synth && /lead|linea/.test(st.synth[0])) base.lead = g.notes;
         });
         return c;
@@ -384,16 +386,39 @@
         const a = make('Verso', progMain, { noFill: true }), b = A.two ? make('Estribillo', progB) : a, cp = x => x ? JSON.parse(JSON.stringify(x)) : null;
         const slot = { d: 0, b: kinds.indexOf('bass') }, rest = kinds.map((k, i) => i).filter(i => i && i !== slot.b && kinds[i] !== 'loop');
         A.plan.forEach(([name, on, reps, two]) => { const src = two ? b : a, c = {}; kinds.forEach((tr, i) => { if (tr === 'loop') return; const tag = i === 0 ? 'd' : i === slot.b ? 'b' : String(rest.indexOf(i) + 1); c[keyOf(tr, i)] = on.includes(tag) ? cp(src[keyOf(tr, i)]) : null; }); if (Object.values(c).some(Boolean)) scenes.push({ name, clips: c, reps }); });
-        return scenes;
+        return sign(scenes);
       }
       for (const sec of A.secs || secs) {
         const prog = /Estribillo/.test(sec) ? progB : sec === 'Puente' ? progBr : progMain, sub = sec === 'Subida', c = make(sub ? 'Verso 2' : sec, prog, A.up ? { noHat: /Verso/.test(sec), kickOnly: sub } : null);
         if (sub) kinds.forEach((tr, i) => { if (i && tr !== 'bass') c[keyOf(tr, i)] = null; });
-        if (A.stop && sec !== 'Intro' && sec !== 'Final') for (const k in c) { const x = c[k]; if (!x || x.steps) continue; const L = x.bars * 4; x.notes = x.notes.filter(n => n.t < L - 3 + 0.01 || n.t >= L - 0.5).map(n => n.t < L - 3 ? Object.assign(n, { d: Math.min(n.d, L - 3 - n.t + 0.25) }) : n).filter(n => k === keyOf('drums', 0) || n.t < L - 0.5); }   // parada: el último compás solo tiene el primer golpe
+        if (A.stop && sec !== 'Intro' && sec !== 'Final') for (const k in c) { const x = c[k]; if (!x || x.steps) continue; x.notes = DH.gen.stop(x.notes, x.bars * 4, k === keyOf('drums', 0)); if (x.g) x.g.stop = 1; }   // parada: el último compás solo tiene el primer golpe
         scenes.push({ name: sec, clips: c });
       }
-      return scenes;
+      return sign(scenes);
     },
+    // otra versión de una parte que siempre sale igual (corcheas fijas, acordes largos…): se mueven, se quitan o saltan de octava algunas notas. Los compases pares e impares se responden
+    mutate(track, notes, bars, o) {
+      const by = new Map(), out = [], bass = track === 'bass', lim = bass ? [28, 55] : track === 'gtr' ? [40, 84] : [36, 96], sn = scaleNotes(o.scale, o.root, lim[0], lim[1]);
+      for (const n of notes) { const b = Math.floor(n.t / 4 + 1e-6); if (!by.has(b)) by.set(b, []); by.get(b).push(Object.assign({}, n)); }
+      for (let b = 0; b < bars; b++) {
+        const L = by.get(b) || [], last = b === bars - 1, R = DH.rng((o.seed || 1) * 613 + (b % 2) * 7 + (last ? 3 : 0)), on = [...new Set(L.map(n => Math.round(n.t * 8) / 8))].sort((x, y) => x - y), at = k => L.filter(n => Math.abs(n.t - on[k]) < 0.07);
+        if (on.length && on.length <= 2) {   // notas o acordes largos: otro ritmo y otra inversión
+          const cut = [2, 2.5, 3, 1.5][Math.floor(R() * 4)]; for (const n of L) { const e = n.t + n.d, c = b * 4 + cut; if (n.t < c - 0.4 && e > c + 0.4) { const d = n.d; n.d = c - n.t - 0.08; out.push(Object.assign({}, n, { t: c, d: d - (c - n.t), v: n.v * 0.92 })); } }
+          if (!bass && L.length > 2 && R() < 0.6) { const g = L.slice().sort((x, y) => x.p - y.p)[0], p0 = g.p; if (p0 + 12 <= lim[1]) for (const n of L.concat(out.filter(x => x.t >= b * 4 && x.t < b * 4 + 4))) if (n.p === p0) n.p += 12; }
+        } else if (on.length) {
+          const N = on.length, up = 1 + Math.floor(R() * Math.min(3, N / 3)); for (let i = 0; i < up; i++) { const k = 1 + Math.floor(R() * (N - 1)), s = R() < 0.75 ? 12 : -12; for (const n of at(k)) if (n.p + s >= lim[0] && n.p + s <= lim[1]) n.p += s; }
+          if (R() < 0.7 && N > 4) { const k = 1 + Math.floor(R() * (N - 2)), A = at(k), B = at(k + 1); if (A.length === B.length) A.forEach((n, i) => { const p = n.p; n.p = B[i].p; B[i].p = p; }); }
+          if (R() < 0.6 && N > 4) { const k = 1 + Math.floor(R() * (N - 2)), prev = at(k - 1), gone = at(k); if (R() < 0.5) prev.forEach(n => { n.d = Math.max(n.d, on[k] - n.t + (gone[0] ? gone[0].d : 0)); }); gone.forEach(n => { n.x = 1; }); }
+          if (bass && R() < 0.75) { const z = at(N - 1)[0], nx = (by.get((b + 1) % bars) || [])[0]; if (z && nx) { const i = sn.findIndex(p => p >= nx.p), q = sn[i + (R() < 0.5 ? 1 : -1)]; if (q != null && Math.abs(q - z.p) < 13) z.p = q; } }
+        }
+        out.push(...L.filter(n => !n.x));
+      }
+      return out.sort((x, y) => x.t - y.t || x.p - y.p);
+    },
+    // de dónde sale un clip (semilla, sección, acordes…): con esto se puede rehacer una sola pista sin tocar las demás. h: huella de las notas, para saber si se han editado a mano
+    mark: (op, x, pr) => Object.assign({ sd: op.seed, sec: op.sec, pr: pr == null ? op.prog : pr, r: op.root, k: op.scale }, x && Object.keys(x).length ? { x } : {}, op.chords ? { ch: op.chords } : {}, op.grooveSong ? { gs: op.grooveSong } : {}),
+    hash: notes => { let h = 7; for (const n of notes) h = (Math.imul(h, 31) + n.p * 97 + Math.round(n.t * 48) * 7 + Math.round(n.d * 24) + Math.round((n.v || 0) * 50) * 13) | 0; return h; },
+    stop: (notes, L, dr) => notes.filter(n => n.t < L - 3 + 0.01 || n.t >= L - 0.5).map(n => n.t < L - 3 ? Object.assign(n, { d: Math.min(n.d, L - 3 - n.t + 0.25) }) : n).filter(n => dr || n.t < L - 0.5),
     chordOf, scaleNotes
   };
 })(typeof window !== 'undefined' ? window : globalThis);

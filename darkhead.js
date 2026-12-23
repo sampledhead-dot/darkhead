@@ -4,7 +4,7 @@
  * Versión común de Sampled Head: la cambia scripts/version.py. */
 (function () {
   'use strict';
-  const VERSION = '26.12.90';
+  const VERSION = '26.12.91';
   const $ = id => document.getElementById(id);
   // 4 pistas como el Move: la 1 siempre es la batería; las otras 3, el instrumento que se elija (se pueden repetir)
   const NT = 4, TRS = [0, 1, 2, 3];
@@ -145,13 +145,23 @@
     for (const t of TRS) {
       const h = HEAL[t], st = mixer.strips[t], tr = S.tracks[t]; if (!st || h.n < 1) continue; const [i, o] = st.probe(); h.i = Math.max(h.i, i); h.o = Math.max(h.o, o); h.i1 = Math.max(h.i1, i); h.o1 = Math.max(h.o1, o);
       if (h.n < 6 || now - h.t0 < 2.5) continue; const heard = !tr.mute && (!solo || tr.solo) && tr.vol > -36;
-      if (h.i < 1e-5 && (kindOf(t) === 'bass' || libOf(S.tracks[t]))) heal(t, 'motor', 'llegan notas y no sale nada'); else if (h.i > 3e-3 && h.o < 1e-6 && heard && DH.rackOn(tr.fx) && !h.noRack) heal(t, 'rack', 'entra sonido y no sale');
+      const L = libOf(tr), busy = (L && L.k === 'inst' && (DH.inst.pending(L.id) || !DH.inst.byId(L.id))) || actx.state !== 'running' || !HEAL.some((q, k) => k !== t && (q.i > 1e-4 || q.n === 0 && q.ok)); if (h.i > 1e-4) h.ok = 1;
+      if (h.i < 1e-5 && busy) { h.n = 0; continue; }
+      if (h.i < 1e-5 && (kindOf(t) === 'bass' || L)) heal(t, 'motor', 'llegan notas y no sale nada'); else if (h.i > 3e-3 && h.o < 1e-6 && heard && DH.rackOn(tr.fx) && !h.noRack) heal(t, 'rack', 'entra sonido y no sale');
       h.n = 0; h.i = h.o = 0;
     }
   }
   setInterval(() => { try { watchSound(); } catch (e) { console.warn('[DarkHead] vigilante', e); } }, 250);
   const soundInfo = () => TRS.map(t => (t + 1) + ' ' + kindOf(t) + ': entra ' + HEAL[t].i1.toFixed(4) + ', sale ' + HEAL[t].o1.toFixed(4) + (DH.rackOn(S.tracks[t].fx) ? ' (rack: ' + S.tracks[t].fx.rack.filter(e => e.on).map(e => e.t).join('+') + ')' : '')).join(' · ');
   function killEngine(t) { const e = ENG[t]; if (!e) return; try { if (e.bass) { e.bass.stop(0); e.bass.disconnect(); } if (e.dhs) { e.dhs.stop(0); e.dhs.disconnect(); } if (e.smp) e.smp.allOff(); if (e.kit) e.kit.allOff(); if (e.synth) e.synth.allOff(); if (e.fb) e.fb.allOff(); } catch (x) {} if (e.drums) drums = null; ENG[t] = null; }
+  // muestras de bajo real de BassHead (5 MB, dentro de la app): tres intentos y, si no llegan, se sigue probando y el bajo cambia solo cuando están
+  let bajosTry = 0, bajosTm = 0;
+  async function loadBajos() {
+    if (!HAS_BH || BH.hasBajos()) return true;
+    if (!BH.BAJOS_B64 && DH.fetchKeep) for (const u of [new URL('basshead/basshead-bajos.js', location.href).href + '?v=2', BH.BAJOS_URL]) { if (BH.BAJOS_B64 || /^file:/.test(u)) continue; try { const m = /BAJOS_B64\s*=\s*'([^']+)'/.exec(await (await DH.fetchKeep(u)).text()); if (!m) throw new Error('archivo incompleto'); BH.BAJOS_B64 = m[1]; } catch (e) { BH.bajosError = String(e && e.message || e); step('bajo real: ' + BH.bajosError); } }
+    await BH.bajos().catch(() => {}); if (BH.hasBajos()) { if (bajosTry) step('bajo real: cargado al intento ' + (bajosTry + 1)); return true; }
+    step('bajo real: no carga (' + (BH.bajosError || '?') + ')'); clearTimeout(bajosTm); if (bajosTry++ < 8) bajosTm = setTimeout(async () => { if (await loadBajos()) { bassNo = false; for (const t of TRS) if (kindOf(t) === 'bass' && !libOf(S.tracks[t]) && ENG[t] && mixer) await buildEngine(t).then(applyMix).catch(() => {}); toast('Muestras de bajo real cargadas'); } }, 1500 * bajosTry); return false;
+  }
   async function buildEngine(t) {
     killEngine(t); const k = kindOf(t), st = mixer.strips[t], e = { kind: k }, L = libOf(S.tracks[t]), sn = S.tracks[t].snd, bad = HEAL[t] && HEAL[t].noBass;
     if (L && !bad && L.k === 'dhs') { try { e.dhs = await DHS.node(actx, DHS.vals(L.id, sn)); e.dhs.onprocessorerror = x => heal(t, 'motor', x && x.message || 'el sinte se ha parado'); e.lg = libGain(actx, L, st.in); e.dhs.connect(e.lg); } catch (err) { console.warn('[DarkHead] sinte nuevo', err); } }
@@ -162,7 +172,7 @@
     else if (k === 'drums') { e.drums = drums = new DH.Drums(actx, st.in, st.pieceSends); drums.maxVoices = LIGHT ? 24 : 48; if (packBd) drums.bd = packBd; syncDrums(drums); }
     else if (k === 'synth' || k === 'keys') { e.synth = new DH.Synth(actx, st.in); e.synth.maxVoices = LIGHT ? 8 : 16; }
     else if (k === 'bass') {
-      if (HAS_BH && !(HEAL[t] && HEAL[t].noBass)) { try { await BH.ready(); if (!BH.hasBajos()) { await BH.bajos(); if (!BH.hasBajos()) { step('bajo real: no carga (' + (BH.bajosError || '?') + ')'); setTimeout(() => { if (bassNo) toast('No se han podido cargar las muestras de bajo real: suena un bajo sintetizado'); }, 600); } } e.bass = await BH.node(actx); e.bass.onprocessorerror = x => heal(t, 'motor', x && x.message || 'el motor de bajo se ha parado'); e.bass.tempo(S.bpm, null, T.playing); e.bass.connect(st.in); } catch (err) { console.warn('[DarkHead] BassHead', err); e.bass = null; } }
+      if (HAS_BH && !(HEAL[t] && HEAL[t].noBass)) { try { await loadBajos(); await BH.ready(); if (!BH.hasBajos()) setTimeout(() => { if (bassNo) toast('Las muestras de bajo real aún no han cargado: suena un bajo sintetizado y lo sigo intentando'); }, 600); e.bass = await BH.node(actx); e.bass.onprocessorerror = x => heal(t, 'motor', x && x.message || 'el motor de bajo se ha parado'); e.bass.tempo(S.bpm, null, T.playing); e.bass.connect(st.in); } catch (err) { console.warn('[DarkHead] BassHead', err); e.bass = null; } }
       if (!e.bass) { e.fb = new DH.Synth(actx, st.in); e.fb.setPreset(synthIdx('Lead Odyssey')); toast('El motor de bajo (BassHead) no ha cargado: suena un sinte de reserva'); }
     }
     ENG[t] = e; applySnd(t);
@@ -190,7 +200,7 @@
     if (has && (toLoop || fromLoop) && !confirm('La pista ' + (t + 1) + ' tiene clips de ' + KINDS[was].name.toLowerCase() + ' que no valen para ' + KINDS[kind].name.toLowerCase() + ': se quitan. ¿Seguir?')) return false;
     if (T.playing) stopAll();
     if (toLoop || fromLoop) S.scenes.forEach(sc => delete sc.clips[ck(t)]);
-    const tr = S.tracks[t]; tr.inst = kind; tr.snd = sndDefault(kind, styleOf()); HEAL[t].eng = 0; HEAL[t].noBass = false;
+    const tr = S.tracks[t]; tr.inst = kind; tr.role = ''; tr.snd = sndDefault(kind, styleOf()); HEAL[t].eng = 0; HEAL[t].noBass = false;
     const m = DH.MIXPRESETS[S.mix || DH.STYLE_MIX[S.style]], e = m && m.tracks[DH.MIX_KIND[kind]]; tr.fx = e ? fx0(Object.assign({}, presetFor(kind, e.fx) || {}, { preset: e.fx })) : fx0();
     if (mixer) { mixer.strips[t].setKind(kind); await buildEngine(t); applyMix(); }
     if (sel.t === t && !TRS.includes(sel.t)) sel.t = 0;
@@ -198,8 +208,8 @@
     return true;
   }
   function instDialog(t) {
-    dialog('<h2>Pista ' + (t + 1) + ' · instrumento</h2><div class="bgrp c2">' + (t ? INST : INST0).map(k => '<button data-k="' + k + '"' + (kindOf(t) === k ? ' class="on"' : '') + ' style="box-shadow:inset 0 -3px 0 ' + KINDS[k].col + '">' + KINDS[k].name + '</button>').join('') + '</div><p class="note" style="margin:0">' + (t ? 'Se pueden repetir (por ejemplo, dos pistas de sinte). ' : '') + '«Pads» son trozos de tus audios: salen de «Trocear en pads», en Loops, o de abrir un proyecto de Koala, MPC Sample o SP-404. Como en el Move, la canción tiene 4 pistas.</p><button id="idClose">Cerrar</button>');
-    $('idClose').onclick = closeDlg;
+    dialog('<h2>Pista ' + (t + 1) + ' · instrumento</h2><div class="bgrp c2">' + (t ? INST : INST0).map(k => '<button data-k="' + k + '"' + (kindOf(t) === k ? ' class="on"' : '') + ' style="box-shadow:inset 0 -3px 0 ' + KINDS[k].col + '">' + KINDS[k].name + '</button>').join('') + '</div><p class="note" style="margin:0">' + (t ? 'Se pueden repetir (por ejemplo, dos pistas de sinte). ' : '') + '«Pads» son trozos de tus audios: salen de «Trocear en pads», en Loops, o de abrir un proyecto de Koala, MPC Sample o SP-404. Como en el Move, la canción tiene 4 pistas.</p>' + (isLoopT(t) || isPads(t) ? '' : '<div class="bgrp c2"><button id="idNew">🎲 En toda la canción</button><button id="idNewS">🎲 Solo en «' + esc(S.scenes[sel.s].name) + '»</button></div>') + '<button id="idClose">Cerrar</button>');
+    $('idClose').onclick = closeDlg; if ($('idNew')) { $('idNew').onclick = () => { closeDlg(); regenSay(t, { dice: true }); }; $('idNewS').onclick = () => { closeDlg(); regenSay(t, { dice: true, scenes: [sel.s] }); }; }
     $('dlgIn').querySelectorAll('[data-k]').forEach(b => b.onclick = async () => { closeDlg(); await setInst(t, b.dataset.k); });
   }
   // cambiar el sonido de una pista (lib: '' = el de siempre, «dhs:…» o «inst:…»)
@@ -268,7 +278,7 @@
   }
   const curScene = () => { if (T.song) return T.song.i; const p = T.play.find(x => x); return p ? p.s : -1; };
   async function prepareAll(scenes) {
-    await ensureAudio();
+    await ensureAudio(); if (!T.playing) for (const t of TRS) if (HEAL[t].noBass || (ENG[t] && ENG[t].fb)) { HEAL[t].noBass = false; HEAL[t].eng = 0; await buildEngine(t).then(applyMix).catch(() => {}); }
     const list = scenes || S.scenes.map((_, s) => s), notes = new Set(), vp = hasVoz() ? vozPrep(list).catch(() => {}) : null;
     for (const s of list) { const c = clipOf(s, 0); if (c && c.notes) c.notes.forEach(n => notes.add(n.p)); }
     if (drums && drums.src === 'bd' && drums.hasPack() && notes.size) {
@@ -440,12 +450,12 @@
     if (!c || c.loop || !c.notes) return false; const L = clipBeats(c), nl = L * f;
     if (f > 1) { if (nl > 32 || (c.steps && c.steps * f > 64)) return false; c.notes = c.notes.map(n => Object.assign({}, n, { t: n.t * 2, d: n.d * 2 })); if (c.steps) c.steps *= 2; else c.bars = nl / 4; }
     else { const h = c.notes.map(n => Object.assign({}, n, { t: n.t / 2, d: Math.max(0.1, n.d / 2) })); c.notes = c.steps ? h : h.concat(h.map(n => Object.assign({}, n, { t: n.t + L / 2 }))); if (c.steps) { if (c.steps % 2) return false; c.steps /= 2; } }
-    return true;
+    delete c.g; return true;
   }
   let clipBuf = null;
   function clipMenu(s, t) {
     const cls = k => k === 'loop' || k === 'pads' || k === 'drums' ? k : 'mel', c = clipOf(s, t), sc = S.scenes[s], k = ck(t), okPaste = clipBuf && cls(clipBuf.kind) === cls(kindOf(t)); sel = { s, t };
-    dialog('<h2>' + TRK(t).name + ' · «' + esc(sc.name) + '»</h2><div class="bgrp c3"><button id="cmCopy">Copiar</button><button id="cmCut">Mover</button><button id="cmPaste">Pegar aquí</button><button id="cmNext">Repetir en la siguiente</button><button id="cmAll">Copiar a todas</button><button id="cmDel">Vaciar</button></div>' +
+    dialog('<h2>' + TRK(t).name + ' · «' + esc(sc.name) + '»</h2><div class="bgrp c3"><button id="cmCopy">Copiar</button><button id="cmCut">Mover</button><button id="cmPaste">Pegar aquí</button><button id="cmNext">Repetir en la siguiente</button><button id="cmAll">Copiar a todas</button><button id="cmDel">Vaciar</button></div>' + (isLoopT(t) || isPads(t) ? '' : '<div class="bgrp c2"><button id="cmNew">🎲 Otra versión de este clip</button><button id="cmNewS">🎲 ' + TRK(t).name + ' en toda la canción</button></div>') +
       (c ? '<label class="f">Suena en estas vueltas de la escena (×' + (sc.reps || 1) + ')<select id="cmLap">' + Object.entries(LAPS).map(([v, n]) => '<option value="' + v + '"' + (v === (c.laps || '') ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' + (c.loop ? '' : '<div class="bgrp c2"><button id="cmHalf">A la mitad de velocidad</button><button id="cmDbl">Al doble de velocidad</button></div>') : '') + '<button id="cmOk" class="on">Hecho</button>');
     const done = m => { closeDlg(); renderGrid(); save(); if (m) toast(m); }, on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
     for (const id of ['cmCopy', 'cmCut', 'cmNext', 'cmAll', 'cmDel']) $(id).disabled = !c; $('cmPaste').disabled = !okPaste;
@@ -455,6 +465,7 @@
     on('cmNext', () => { if (!S.scenes[s + 1]) S.scenes.push({ name: 'Escena ' + (S.scenes.length + 1), reps: 1, clips: {} }); S.scenes[s + 1].clips[k] = cloneClip(c); done('Puesto en «' + S.scenes[s + 1].name + '»'); });
     on('cmAll', () => { if (!confirm('¿Poner este clip en todas las escenas que tienen música?')) return; S.scenes.forEach((x, i) => { if (TRS.some(q => clipOf(i, q))) x.clips[k] = cloneClip(c); }); done('Copiado a todas'); });
     on('cmDel', () => { delete sc.clips[k]; done(); });
+    on('cmNew', () => { closeDlg(); regenSay(t, { dice: true, scenes: [s] }); }); on('cmNewS', () => { closeDlg(); regenSay(t, { dice: true }); });
     if (c) $('cmLap').onchange = () => { if ($('cmLap').value) c.laps = $('cmLap').value; else delete c.laps; if ($('cmLap').value && (sc.reps || 1) < 2) toast('Esta escena solo da una vuelta: sube «Vueltas» en su menú para notarlo'); renderGrid(); save(); };
     on('cmHalf', () => { const n = cloneClip(c); if (!timeClip(n, 2)) return toast('El clip ya es demasiado largo'); sc.clips[k] = n; done('A la mitad de velocidad'); });
     on('cmDbl', () => { const n = cloneClip(c); if (!timeClip(n, 0.5)) return toast('No se puede partir este clip'); sc.clips[k] = n; done('Al doble de velocidad'); });
@@ -491,6 +502,7 @@
   }
   function tpDelta(st) { return ((st.root - S.root + 6) % 12 + 12) % 12 - 6 + 12 * st.oct; }
   function tpPitch(p, st) { const rel = p - S.root, o = Math.floor(rel / 12), pc = rel - o * 12; return Math.max(0, Math.min(127, S.root + tpDelta(st) + o * 12 + mapPc(pc, S.scale, st.scale))); }
+  function tpClips(list, st) { for (const c of list) { const ok = c.g && c.g.h === DH.gen.hash(c.notes), d = ((st.root - S.root) % 12 + 12) % 12; for (const n of c.notes) n.p = tpPitch(n.p, st); if (c.g) { c.g.r = st.root; c.g.k = st.scale; if (c.g.ch) c.g.ch = c.g.ch.map(x => Object.assign({}, x, { r: (x.r + d) % 12 })); if (ok) c.g.h = DH.gen.hash(c.notes); } } }
   function tpTargets(scope) {
     const out = [], tracks = TRS.filter(melodic);
     const scenes = scope === 'song' ? S.scenes.map((_, s) => s) : [sel.s];
@@ -529,7 +541,7 @@
         const list = tpTargets(st.scope), ll = st.loops ? tpLoops(st.scope) : []; if (!list.length && !ll.length) return;
         tpUndo = JSON.stringify({ clips: S.scenes.map(sc => sc.clips), loops: S.loops, root: S.root, scale: S.scale, loopKey: S.loopKey, useLoopChords: S.useLoopChords });
         const d = tpDelta(st);
-        for (const c2 of list) for (const nt of c2.notes) nt.p = tpPitch(nt.p, st);
+        tpClips(list, st);
         // loops: el mismo cambio en semitonos; si el loop suena también fuera del ámbito, se hace una copia (mismo audio) para estas escenas
         const done = new Map();
         for (const x of ll) {
@@ -1035,15 +1047,19 @@
   }
   function readGen() { S.style = $('gStyle').value; S.root = +$('gRoot').value; S.scale = +$('gScale').value; S.prog = $('gProg').value === '' ? null : +$('gProg').value; S.dens = +$('gDens').value; S.seed = +$('gSeed').value || 1; }
   $('gStyle').onchange = () => { const st = DH.STYLES.find(s => s.id === $('gStyle').value); if (!(S.useLoopChords && S.loopKey)) $('gScale').value = st.scale; readGen(); updGen(); save(); };
-  ['gRoot', 'gScale', 'gProg', 'gDens', 'gSeed'].forEach(id => $(id).onchange = () => { readGen(); renderPads(); save(); });
+  ['gRoot', 'gScale', 'gProg', 'gDens', 'gSeed'].forEach(id => $(id).onchange = () => {
+    // con una canción hecha, el tono y la escala la transportan; los acordes rehacen las pistas con notas y la densidad, la batería
+    if ((id === 'gRoot' || id === 'gScale') && tpTargets('song').length && !(S.useLoopChords && S.loopKey)) { const st = { root: +$('gRoot').value, scale: +$('gScale').value, oct: 0 }; tpClips(tpTargets('song'), st); readGen(); renderGrid(); renderPads(); save(); prepareAll().catch(() => {}); toast('Canción en ' + keyName(S.root, S.scale)); return; }
+    readGen(); renderPads(); save(); if (id === 'gProg') applyOpt(['bass', 'synth', 'keys', 'gtr'], { prog: S.prog }); if (id === 'gDens') applyOpt(['drums']);
+  });
   $('gFeel').onchange = () => { S.feel = $('gFeel').value; save(); };
   $('gDice').onclick = () => { $('gSeed').value = Math.floor(Math.random() * 99999) + 1; readGen(); save(); };
   $('gGroove').onclick = () => { S.useGrooves = !S.useGrooves; updGen(); save(); };
-  GTG.forEach(([id, k]) => { $(id).onclick = () => { S[k] = !S[k]; updGen(); save(); }; }); $('gVary').onclick = () => { S.vary = S.vary === false; updGen(); save(); }; $('gFill').onchange = () => { S.fillEach = +$('gFill').value; save(); }; $('gArr').onchange = () => { S.arr = $('gArr').value; save(); };
+  GTG.forEach(([id, k]) => { $(id).onclick = () => { S[k] = !S[k]; updGen(); save(); applyOpt(k === 'lock' ? ['bass'] : k === 'room' ? ['keys'] : ['drums']); }; }); $('gVary').onclick = () => { S.vary = S.vary === false; updGen(); save(); applyOpt(['drums']); }; $('gFill').onchange = () => { S.fillEach = +$('gFill').value; save(); applyOpt(['drums']); }; $('gArr').onchange = () => { S.arr = $('gArr').value; save(); };
   $('gSounds').onclick = () => { S.sounds = !S.sounds; updGen(); save(); };
   $('gLoopCh').onclick = () => { if (!S.loopKey) return; S.useLoopChords = !S.useLoopChords; if (S.useLoopChords) { S.root = S.loopKey.root; S.scale = S.loopKey.scale; fillGen(); } updGen(); save(); };
-  function genOpts(sec) { const lc = S.useLoopChords && S.loopKey; return { style: S.style, root: lc ? S.loopKey.root : S.root, scale: lc ? S.loopKey.scale : S.scale, prog: S.prog, seed: S.seed, dens: S.dens, useGrooves: S.useGrooves && DH.grooves.list.length > 0, bpm: S.bpm, sec, arr: S.arr || '', lock: !!S.lock, hats16: !!S.hats16, flat: !!S.flat, chords: lc ? S.loopKey.chords : null, tracks: TRS.map(kindOf), vary: S.vary !== false, fillEach: S.fillEach || 0, room: !!S.room, poly: !!S.poly, gtr: S.gtr || '' }; }
-  function setKit(name) { const k = DH.KITSETS[name]; if (!k) return; DH.PIECES.forEach(p => { S.drums.kit[p.id] = k[p.id] || DH.BD_KITS[p.id][0]; }); S.drums.kitName = name; if (drums) syncDrums(drums); }
+  function genOpts(sec) { const lc = S.useLoopChords && S.loopKey; return { style: S.style, root: lc ? S.loopKey.root : S.root, scale: lc ? S.loopKey.scale : S.scale, prog: S.prog, seed: S.seed, dens: S.dens, useGrooves: S.useGrooves && DH.grooves.list.length > 0, bpm: S.bpm, sec, arr: S.arr || '', lock: !!S.lock, hats16: !!S.hats16, flat: !!S.flat, chords: lc ? S.loopKey.chords : null, tracks: TRS.map(kindOf), vary: S.vary !== false, fillEach: S.fillEach || 0, room: !!S.room, poly: !!S.poly, roles: TRS.map(roleOf), tseed: TRS.map(t => S.tracks[t].ts || 0) }; }
+  function setKit(name) { const k = DH.KITSETS[name]; if (!k) return; DH.PIECES.forEach(p => { S.drums.kit[p.id] = k[p.id] || DH.BD_KITS[p.id][0]; }); S.drums.kitName = name; if (drums) { syncDrums(drums); if (T.playing) prepareAll([Math.max(0, curScene())]).catch(() => {}); } }
   function applyStyleSounds() {
     const st = styleOf(); setBpm(st.bpm);
     TRS.forEach(t => { const k = kindOf(t); if (k === 'bass' || k === 'synth' || k === 'keys' || k === 'gtr') { S.tracks[t].snd = sndDefault(k, st); if (mixer) buildEngine(t).catch(e => console.warn(e)); } });
@@ -1065,10 +1081,58 @@
     sel = { s: 1, t: 0 }; renderGrid(); save(); if (!scenes.grooveSong || keepBpm) toast('Canción generada · ' + styleOf().name); show('escenas');
     prepareAll().catch(() => {});
   };
+  /* ---- rehacer una sola pista: en toda la canción o en una escena, sin tocar las demás ----
+   * Cada clip generado guarda de dónde sale (clip.g). Los que no lo tienen (abiertos de otra versión, tocados o importados) sacan los acordes de lo que ya suena. */
+  const ROLE_CH = [['cuerdas', 'Acordes largos'], ['pad', 'Acordes largos, abiertos'], ['golpes', 'Acordes a golpes'], ['organo', 'Órgano a contratiempo'], ['arpegio', 'Arpegio'], ['secuencia', 'Secuencia de semicorcheas'], ['poli', 'Secuencia que gira (12 pasos)'], ['lead', 'Melodía'], ['linea', 'Línea grave'], ['linea2', 'Frases sueltas'], ['piano', 'Notas sueltas'], ['campanas', 'Campanas'], ['marimba', 'Marimba'], ['ruido', 'Zumbido']];
+  const ROLES = {
+    bass: [['punk', 'Corcheas a la fundamental'], ['gallup', 'Corcheas con adornos'], ['hook', 'Melodía aguda'], ['octavas', 'Octavas'], ['ebm', 'Secuencia EBM'], ['molchat', 'Dark wave rusa'], ['darkclub', 'Dark wave de club'], ['coldwave', 'Cold wave'], ['siniestro', 'Siniestro 82'], ['deathrock', 'Deathrock'], ['dub', 'Dub'], ['onedrop', 'One drop'], ['redondo', 'Redondo, a negras'], ['largas', 'Notas largas'], ['nota', 'Una sola nota'], ['ostinato', 'Dos compases fijos'], ['tresillos', '3 + 3 + 2'], ['riff', 'Riff'], ['riff2', 'Riff con silencios'], ['gancho', 'Gancho sincopado'], ['linea', 'Línea que anda']],
+    gtr: [['quintas', 'Quintas en corcheas'], ['rasgueo', 'Acordes rasgueados'], ['largo', 'Acordes largos'], ['skank', 'Acordes a contratiempo (dub)'], ['funk', 'Acordes en semicorcheas (funk)'], ['arpegio', 'Arpegio'], ['linea', 'Línea'], ['octavas', 'Octavas'], ['notas', 'Notas sueltas'], ['raspado', 'Golpes sueltos'], ['dron', 'Dron'], ['riff', 'Riff'], ['ruido', 'Ruido']],
+    synth: ROLE_CH, keys: ROLE_CH
+  };
+  const rolesOf = k => k === 'drums' ? DH.STYLES.map(x => [x.id, 'Ritmo de ' + x.name]) : ROLES[k] || [];
+  function roleOf(t) { const tr = S.tracks[t], k = kindOf(t), r = tr.role || (k === 'gtr' ? S.gtr : '') || ''; return r && rolesOf(k).some(x => x[0] === r) ? r : ''; }
+  let lastTrk = null;
+  // o: {scenes, dice: otra versión, dry: solo los clips generados y sin editar, keep: no crear donde no hay}. Devuelve [clips rehechos, clips que no se tocan]
+  function regen(t, o) {
+    const k = kindOf(t); if (k === 'loop' || k === 'pads') { toast(k === 'pads' ? 'Los pads se tocan o se trocean desde «Loops»' : 'Esa pista es de loop: ve a «Loops»'); return [0, 0]; }
+    const tr = S.tracks[t], all = S.scenes.map((_, s) => s), list = o.scenes || all, any = all.some(s => clipOf(s, t)), was = { t, ts: tr.ts, role: o.role0 != null ? o.role0 : tr.role, clips: S.scenes.map(sc => sc.clips[ck(t)]) }; let n = 0, skip = 0;
+    if (o.dice) { const sh = 1 + Math.floor(Math.random() * 9999); if (!o.scenes) tr.ts = sh; o.shift = sh; }
+    const song = isDr(t) && !roleOf(t) && S.useGrooves && DH.grooves.list.length && o.dice && !o.scenes ? DH.grooves.song(S.bpm, DH.rng(o.shift)) : null;
+    for (const s of list) {
+      const sc = S.scenes[s], c = clipOf(s, t), others = TRS.filter(q => q !== t && clipOf(s, q)); if (!c && (o.dry || o.keep || (!o.scenes && (any || !others.length)))) continue; const g = c && c.g;
+      if (o.dry && (!g || g.h !== DH.gen.hash(c.notes))) { skip++; continue; }
+      const sec = g ? g.sec : secOf(sc), bars = c ? barsOf(c) : Math.max(1, ...others.filter(q => !isLoopT(q)).map(q => barsOf(clipOf(s, q)))) || 4, op = genOpts(sec); let pr = null;
+      Object.assign(op, { bars, role: roleOf(t), seed: (g ? g.sd : S.seed + Math.max(0, DH.SECTIONS.indexOf(sec)) * 13 + t) + (o.shift || 0) });
+      // los acordes, siempre los que ya suenan en la escena: los de la propia marca, los de otra pista generada o los que se deducen de las notas
+      const src = g || others.map(q => clipOf(s, q)).filter(x => x.g).map(x => x.g)[0];
+      if (src && !op.chords) { op.root = src.r; op.scale = src.k; op.prog = src.pr; op.chords = src.ch || null; pr = src.pr; if (o.prog !== undefined) { pr = op.prog = o.prog != null ? (/Estribillo|Puente/.test(sec) ? src.pr : o.prog) : styleProg(sec); op.chords = null; } }
+      else if (!op.chords && melodic(t) && (others.some(melodic) || c)) { if (sc.chk != null && sc.chk !== tonHash(sc)) { delete sc.ch; delete sc.chk; } op.chords = DH.song.chordsOfScene(sc, bars, TRS.map(q => ({ kind: kindOf(q), clip: isLoopT(q) || isPads(q) ? null : clipOf(s, q) })), { root: S.root, scale: S.scale }); }
+      if (g && g.x) Object.assign(op, g.x); op.grooveSong = song ? song.song : g && g.gs && !o.dice ? g.gs : undefined;
+      if (op.lock && k === 'bass') { const d = isDr(0) ? clipOf(s, 0) : null; op.kicks = d && d.notes ? d.notes.filter(x => x.p === 36).map(x => x.t) : null; }
+      if (op.room && k === 'keys') { const q = TRS.find(q => kindOf(q) === 'synth' && clipOf(s, q)); if (q != null) op.lead = clipOf(s, q).notes; }
+      let mu = 0, r = DH.gen.clip(k, op); if (!r.notes.length && !op.role && (o.dice || o.scenes)) r = DH.gen.clip(k, Object.assign({}, op, { role: k === 'synth' ? 'arpegio' : k === 'keys' ? 'pad' : k === 'gtr' ? 'arpegio' : '', useGrooves: false })); if (!r.notes.length) continue;
+      let notes = r.notes.map(x => Object.assign({}, x)); if (o.dice && c && melodic(t) && !r.steps) { const pat = L => L.map(q => Math.round(q.t * 16) + ':' + q.p).sort().join(), now = pat(c.notes); if (pat(notes) === now || (g && g.mu)) { notes = DH.gen.mutate(k, notes, bars, op); mu = 1; } }
+      if (g && g.stop && !r.steps) notes = DH.gen.stop(notes, bars * 4, isDr(t));
+      const x = { notes, bars, src: r.src || undefined, g: DH.gen.mark(op, g && g.x, pr) }; if (mu) x.g.mu = 1; if (g && g.stop) x.g.stop = 1; if (r.steps) x.steps = r.steps; else if (c && c.steps) { x.notes = x.notes.filter(q => q.t < c.steps / 4); x.steps = c.steps; } x.g.h = DH.gen.hash(x.notes); if (c && c.laps) x.laps = c.laps; sc.clips[ck(t)] = x; n++;
+    }
+    if (n) { lastTrk = was; renderGrid(); if (curView === 'editar') edLayout(); save(); prepareAll(list).catch(() => {}); } return [n, skip];
+  }
+  const styleProg = sec => { const p = styleOf().progs; return /Estribillo/.test(sec) && p[1] != null ? p[1] : sec === 'Puente' && p[2] != null ? p[2] : p[0]; };
+  function regenSay(t, o, what) { const [n, sk] = regen(t, o); toast(n ? TRK(t).name + ': ' + (what || (o.dice ? 'versión nueva' : 'rehecho')) + (n === 1 ? ' en «' + S.scenes[(o.scenes || [sel.s])[0]].name + '»' : ' en ' + n + ' escenas') : sk ? 'Esos clips están editados a mano: para cambiarlos, usa 🎲' : 'No hay nada que rehacer: genera antes una canción'); renderTrackSounds(); return n; }
+  function regenBack() { const w = lastTrk; if (!w) return toast('No hay nada que deshacer en esta pista'); const tr = S.tracks[w.t], now = { t: w.t, ts: tr.ts, role: tr.role, clips: S.scenes.map(sc => sc.clips[ck(w.t)]) }; tr.ts = w.ts; tr.role = w.role; S.scenes.forEach((sc, i) => { if (w.clips[i]) sc.clips[ck(w.t)] = w.clips[i]; else delete sc.clips[ck(w.t)]; }); lastTrk = now; renderGrid(); if (curView === 'editar') edLayout(); save(); prepareAll().catch(() => {}); renderTrackSounds(); toast(TRK(w.t).name + ': como estaba. Otro toque lo vuelve a poner'); }
+  // cuando se toca una opción del generador, se aplica a los clips generados de las pistas que cambian (los editados a mano no se tocan)
+  function applyOpt(kinds, o) { let n = 0, sk = 0; const L = TRS.filter(t => kinds.includes(kindOf(t))); if (!S.scenes.some((_, s) => L.some(t => clipOf(s, t)))) return; for (const t of L) { const r = regen(t, Object.assign({ dry: true }, o)); n += r[0]; sk += r[1]; } if (n || sk) toast(n ? 'Aplicado a ' + L.map(t => TRK(t).name.toLowerCase()).join(', ') + (sk ? ' (' + sk + (sk === 1 ? ' clip editado a mano se queda como está)' : ' clips editados a mano se quedan como están)') : '') : 'Los clips están editados a mano y no se tocan: usa 🎲 en Sonidos'); }
+  // fila «Lo que toca» y botones de una pista (en Sonidos)
+  function genRow(t) {
+    const k = kindOf(t), w = document.createElement('div'); w.className = 'grow'; const l = document.createElement('label'); l.className = 'f'; l.textContent = 'Lo que toca'; const s = document.createElement('select'); s.append(new Option('Lo del estilo (' + styleOf().name + ')', '')); rolesOf(k).forEach(([v, n]) => s.append(new Option(n, v))); s.value = roleOf(t);
+    s.onchange = () => { const r0 = S.tracks[t].role; S.tracks[t].role = s.value; if (k === 'gtr') S.gtr = ''; regenSay(t, { role0: r0 || '' }, s.options[s.selectedIndex].text.toLowerCase()); }; l.append(s);
+    const b = document.createElement('div'); b.className = 'bgrp gr3'; const mk = (n, f, tt) => { const x = document.createElement('button'); x.textContent = n; x.title = tt; x.setAttribute('aria-label', tt); x.onclick = f; b.append(x); return x; };
+    mk('🎲 Toda la canción', () => regenSay(t, { dice: true }), 'Otra versión de ' + TRK(t).name + ' en toda la canción'); mk('🎲 Solo «' + S.scenes[sel.s].name + '»', () => regenSay(t, { dice: true, scenes: [sel.s] }), 'Otra versión de ' + TRK(t).name + ' en la escena elegida'); mk('↶', regenBack, 'Deshacer').disabled = !lastTrk || lastTrk.t !== t; w.append(l, b); return w;
+  }
   function genClip(s, t) {
     if (isPads(t)) { toast('Los pads se tocan o se trocean desde «Loops»'); return false; } if (isLoopT(t)) { toast('Esa pista es de loop: ve a «Loops»'); return false; } const sc = S.scenes[s], sec = DH.SECTIONS.includes(sc.name) ? sc.name : 'Verso', cur = clipOf(s, t);
-    const o = genOpts(sec); const keep = cur && cur.steps; o.bars = cur ? cur.bars : (sec === 'Intro' || sec === 'Final' ? 2 : 4); o.seed = S.seed + s * 13 + t; if (o.lock && kindOf(t) === 'bass') { const d = isDr(0) ? clipOf(s, 0) : null; o.kicks = d && d.notes ? d.notes.filter(n => n.p === 36).map(n => n.t) : null; }
-    const g = DH.gen.clip(kindOf(t), o); if (g.notes.length) sc.clips[ck(t)] = Object.assign({ notes: keep && !g.steps ? g.notes.filter(n => n.t < keep / 4) : g.notes, bars: o.bars, src: g.src }, g.steps || keep ? { steps: g.steps || keep } : {}); else delete sc.clips[ck(t)]; return true;
+    const o = genOpts(sec); const keep = cur && cur.steps; o.bars = cur ? cur.bars : (sec === 'Intro' || sec === 'Final' ? 2 : 4); o.role = roleOf(t); o.seed = S.seed + s * 13 + t + (S.tracks[t].ts || 0); if (o.lock && kindOf(t) === 'bass') { const d = isDr(0) ? clipOf(s, 0) : null; o.kicks = d && d.notes ? d.notes.filter(n => n.p === 36).map(n => n.t) : null; } if (o.prog == null) o.prog = styleProg(sec);
+    const g = DH.gen.clip(kindOf(t), o); if (g.notes.length) { const c = sc.clips[ck(t)] = Object.assign({ notes: keep && !g.steps ? g.notes.filter(n => n.t < keep / 4) : g.notes, bars: o.bars, src: g.src }, g.steps || keep ? { steps: g.steps || keep } : {}); c.g = DH.gen.mark(o); c.g.h = DH.gen.hash(c.notes); } else delete sc.clips[ck(t)]; return true;
   }
   $('gScene').onclick = () => { readGen(); for (const t of TRS) if (!isLoopT(t) && !isPads(t)) genClip(sel.s, t); renderGrid(); save(); prepareAll([sel.s]).catch(() => {}); toast('Escena «' + S.scenes[sel.s].name + '» generada'); };
   $('gClip').onclick = () => { readGen(); if (!genClip(sel.s, sel.t)) return; renderGrid(); save(); toast(TRK(sel.t).name + ' de «' + S.scenes[sel.s].name + '» generado'); };
@@ -1120,14 +1184,14 @@
         if (!c) continue; const bars = barsOf(c);
         const id = t + '|' + m + '|' + sec.replace(/ \d+$/, '') + '|' + bars + '|' + JSON.stringify(keep ? ch : 0) + '|' + (t === 0 || S.lock ? JSON.stringify((drum0 || {}).notes || 0) : ''); let g = memo.get(id);
         if (!g) {
-          const op = Object.assign(genOpts(sec), { style: st.id, bars, noFill: m === 'adapt' && isDr(t), seed: S.seed + DH.SECTIONS.indexOf(sec) * 13 + t + (m === 'new' ? 101 : 0) }); if (keep) op.chords = ch; else { op.chords = null; const pr = st.progs; op.prog = /Estribillo/.test(sec) && pr[1] != null ? pr[1] : sec === 'Puente' && pr[2] != null ? pr[2] : pr[0]; }
+          const op = Object.assign(genOpts(sec), { style: st.id, bars, noFill: m === 'adapt' && isDr(t), seed: S.seed + DH.SECTIONS.indexOf(sec) * 13 + t + (m === 'new' ? 101 : 0), role: m === 'new' ? roleOf(t) : '' }); if (keep) op.chords = ch; else { op.chords = null; const pr = st.progs; op.prog = /Estribillo/.test(sec) && pr[1] != null ? pr[1] : sec === 'Puente' && pr[2] != null ? pr[2] : pr[0]; }
           if (op.lock && k === 'bass') { const d = clipOf(s, 0); op.kicks = d && d.notes ? d.notes.filter(n => n.p === 36).map(n => n.t) : null; }
           if (isDr(t) && m === 'adapt') op.useGrooves = false; g = DH.gen.clip(k, op); let n = g.notes;
           if (isDr(t) && m === 'adapt' && c) { const own = x => x.p === 36 || x.p === 38 || x.p === 42 || x.p === 35; n = c.notes.filter(own).concat(n.filter(x => !own(x))); n.sort((a, b) => a.t - b.t); }
           if (!n.length && c && m !== 'new') n = c.notes;   // el estilo no usa esta pista: se queda lo que había
-          g = { notes: n, steps: g.steps, src: g.src }; memo.set(id, g);
+          g = { notes: n, steps: g.steps, src: g.src, op: m === 'new' ? op : null }; memo.set(id, g);
         }
-        if (!g.notes.length) { delete sc.clips[ck(t)]; continue; } const x = { notes: g.notes.map(n => Object.assign({}, n)), bars, src: g.src || undefined }; if (g.steps) x.steps = g.steps; if (c && c.laps) x.laps = c.laps; sc.clips[ck(t)] = x;
+        if (!g.notes.length) { delete sc.clips[ck(t)]; continue; } const x = { notes: g.notes.map(n => Object.assign({}, n)), bars, src: g.src || undefined }; if (g.op) { x.g = DH.gen.mark(g.op); x.g.h = DH.gen.hash(x.notes); } if (g.steps) x.steps = g.steps; if (c && c.laps) x.laps = c.laps; sc.clips[ck(t)] = x;
       }
     });
     S.scenes.forEach(sc => { if (sc.ch) sc.chk = tonHash(sc); });
@@ -1331,7 +1395,7 @@
       const re = DH.ONESHOT_OF[p.id], os = re && packBd ? [...new Set((packBd.oneshots || []).map(o => o.name).filter(n => re.test(n) && !(p.id === 'hatc' && /Open/.test(n))))] : []; if (os.length || /^1:/.test(S.drums.kit[p.id] || '')) { const g = document.createElement('optgroup'); g.label = 'Sonidos sueltos'; (os.length ? os : [S.drums.kit[p.id].slice(2)]).forEach(n => g.appendChild(new Option(n, '1:' + n))); s.appendChild(g); }
       s.appendChild(optg('Por síntesis', Object.entries(DH.MACHINES).map(([k, n]) => ['2:' + k, n.replace('Sinte ', 'Tipo ')])));
       s.value = S.drums.kit[p.id] || s.options[0].value; S.drums.kit[p.id] = s.value;
-      s.onchange = () => { S.drums.kit[p.id] = s.value; S.drums.kitName = ''; $('kitSet').value = ''; if (drums) { syncDrums(drums); if (!T.playing) drums.prepare(p.notes).catch(() => {}); } save(); };
+      s.onchange = () => { S.drums.kit[p.id] = s.value; S.drums.kitName = ''; $('kitSet').value = ''; if (drums) { syncDrums(drums); drums.prepare(p.notes).catch(() => {}); } save(); };
       l.appendChild(s); k.appendChild(l);
     }
     const ks = [...new Set(DH.PIECES.map(p => S.drums.kit[p.id]))]; $('kitsInfo').textContent = S.drums.kitName || (ks.length === 1 ? ks[0] : ks.length + ' kits');
@@ -1356,11 +1420,12 @@
   const instItems = u => (DH.inst.list.length ? DH.inst.of(u) : []).map(q => ['inst:' + q.id, q.n]);
   let padSel = 0;
   function renderTrackSounds() {
-    const host = $('trkSounds'); host.replaceChildren(); for (const id of ['sDrums', 'sKits', 'sPieces']) $(id).hidden = !isDr(0);
+    const host = $('trkSounds'); host.replaceChildren(); for (const id of ['sDrums', 'sKits', 'sPieces']) $(id).hidden = !isDr(0); if (isDr(0)) $('drGen').replaceChildren(genRow(0));
     TRS.filter(t => t || !isDr(0)).forEach(t => {
       const R = TRK(t), kd = kindOf(t), sn = S.tracks[t].snd, L = libOf(S.tracks[t]), sec = document.createElement('div'); sec.className = 'bsec fold' + (foldOpen['snd' + t] === false ? ' shut' : ''); sec.style.setProperty('--acc', R.col);
       sec.innerHTML = '<div class="bt">Pista ' + (t + 1) + ' · ' + R.name + ' <small>' + esc(sndName(t) || '') + '</small></div>';
       sec.querySelector('.bt').onclick = () => { sec.classList.toggle('shut'); foldOpen['snd' + t] = !sec.classList.contains('shut'); };
+      if (kd !== 'loop' && kd !== 'pads') sec.appendChild(genRow(t));
       const ig = document.createElement('div'); ig.className = 'bgrp c3'; (t ? INST : INST0).forEach(k => { const b = document.createElement('button'); b.textContent = KINDS[k].name; b.style.boxShadow = 'inset 0 -3px 0 ' + KINDS[k].col; b.classList.toggle('on', kd === k); b.onclick = () => setInst(t, k); ig.appendChild(b); }); sec.appendChild(ig);
       const fx = v => '×' + (+v).toFixed(2).replace('.', ','), three = () => { const kn = document.createElement('div'); kn.className = 'kn'; for (const k of ['cut', 'atk', 'rel']) if (sn[k] == null) sn[k] = 1; knobs(kn, [{ k: 'cut', n: 'Brillo', min: 0.25, max: 2.5, st: 0.05, f: fx, z: 1 }, { k: 'atk', n: 'Ataque', min: 0.2, max: 4, st: 0.05, f: fx, z: 1 }, { k: 'rel', n: 'Suelta', min: 0.2, max: 4, st: 0.05, f: fx, z: 1 }], sn, () => { applySnd(t); save(); }); return kn; };
       const note = x => { const n = document.createElement('div'); n.className = 'note'; n.textContent = x; return n; }, pick = async v => { const m = /^bh:(\d+)$/.exec(v) || /^sy:(\d+)$/.exec(v); if (m) { sn.preset = +m[1]; sn.vals = null; await setLib(t, ''); if (kd === 'bass') applySnd(t); } else await setLib(t, v); renderTrackSounds(); renderGrid(); };
@@ -1380,7 +1445,6 @@
       } else if (kd === 'gtr') {
         const s = document.createElement('select'), li = instItems('g'); s.setAttribute('aria-label', 'Guitarra'); (li.length ? li : [['inst:' + L.id, 'Cargando la lista…']]).forEach(([v, n]) => s.appendChild(new Option(n, v))); s.value = 'inst:' + L.id; s.onchange = () => pick(s.value).catch(e => reportError('cambiar el sonido', e));
         sec.append(s, note(((DH.inst.byId(L.id) || {}).d || '') + '. El ampli, el fuzz y los ecos se eligen en Mezcla.'), three());
-        const st = styleOf(), rl = document.createElement('label'); rl.className = 'f'; rl.innerHTML = 'Lo que toca al generar'; const rs = document.createElement('select'); [['', 'Lo del estilo'], ['quintas', 'Quintas en corcheas'], ['rasgueo', 'Rasgueo'], ['arpegio', 'Arpegio'], ['linea', 'Línea'], ['octavas', 'Octavas'], ['skank', 'Contratiempo (dub)'], ['funk', 'Semicorcheas (funk)'], ['raspado', 'Golpes sueltos'], ['dron', 'Dron'], ['riff', 'Riff'], ['ruido', 'Ruido'], ['largo', 'Acordes largos']].forEach(([v, n]) => rs.appendChild(new Option(n, v))); rs.value = S.gtr || ''; rs.onchange = () => { S.gtr = rs.value; save(); }; rl.appendChild(rs); sec.appendChild(rl);
       } else if (kd === 'synth' || kd === 'keys') {
         const s = document.createElement('select'); s.setAttribute('aria-label', 'Sonido'); s.append(optg('Sinte de DarkHead', DH.SYNTH_PRESETS.map((p, i) => ['sy:' + i, p.name]))); if (window.DHS) s.append(optg('Nuevos: teclas y cuerdas', DHS.of('k').map(q => ['dhs:' + q.id, q.n])), optg('Nuevos: secuencias y leads', DHS.of('s').map(q => ['dhs:' + q.id, q.n]))); s.value = L ? sn.lib : 'sy:' + (sn.preset || 0); s.onchange = () => pick(s.value).catch(e => reportError('cambiar el sonido', e));
         sec.append(s); if (L && L.k === 'dhs') sec.append(note((dhsPre(S.tracks[t]) || {}).d || '')); sec.append(three());
@@ -1491,17 +1555,18 @@
     const eng = [], used = t => opts.notes && t === only ? opts.notes : notesOver(t, A); let sinte = false;
     for (const t of TRS) { const L = libOf(S.tracks[t]); if (L && (only == null || only === t) && used(t).length) { if (L.k === 'inst') await DH.inst.load(L.id, used(t).map(n => n.p)); else { await DHS.ready(); sinte = true; } } }
     TRS.forEach(t => { if (only != null && only !== t) return; const k = kindOf(t), st = mx.strips[t], e = { kind: k };
-      if (k === 'drums') { e.drums = new DH.Drums(oc, st.in, opts.noSends ? null : st.pieceSends); e.drums.bd = drums.bd; e.drums.cache = drums.cache; syncDrums(e.drums); e.drums.decode = async () => null; e.drums.maxVoices = 64; }
+      if (k === 'drums') { e.drums = new DH.Drums(oc, st.in, opts.noSends ? null : opts.noDly ? { rev: st.pieceSends.rev, dly: oc.createGain() } : st.pieceSends); e.drums.bd = drums.bd; e.drums.cache = drums.cache; syncDrums(e.drums); e.drums.decode = async () => null; e.drums.maxVoices = 64; }
       else if (libOf(S.tracks[t])) { const L = libOf(S.tracks[t]); if (L.k === 'inst') { e.smp = new DH.Sampler(oc, libGain(oc, L, st.in)); e.smp.set(L.id, S.tracks[t].snd, isMonoT(t)); } }
       else if (k === 'pads') { e.kit = new DH.PadKit(oc, st.in); e.kit.set(S.tracks[t].snd.pads, AUDIO); }
       else if (k === 'synth' || k === 'keys') { const sn = S.tracks[t].snd; e.synth = new DH.Synth(oc, st.in); e.synth.maxVoices = 32; e.synth.setPreset(sn.preset || 0); Object.assign(e.synth, { cut: sn.cut || 1, atk: sn.atk || 1, rel: sn.rel || 1 }); }
       eng[t] = e; });
     const st = JSON.parse(JSON.stringify(S)); if (only != null) { st.tracks.forEach((x, i) => { x.mute = i !== only; x.solo = false; }); if (st.voz) { st.voz.solo = false; st.voz.mute = only !== 'voz'; } } if (opts.pre && only != null) st.tracks[only].vol = -18; if (opts.noVol && only != null) (only === 'voz' ? st.voz : st.tracks[only]).vol = 0; if (only === 'voz') { if (opts.raw) { st.voz.fx = fx0(); st.voz.pan = 0; } if (opts.noSends) st.voz.fx.dly = st.voz.fx.rev = 0; }
+    if (opts.noDly && only != null && only !== 'voz') { st.tracks[only].fx.dly = 0; st.tracks[only].pan = 0; if (st.drums) st.drums.piece.forEach(p => { p.dly = 0; }); }
     if (opts.noSends && only != null && only !== 'voz') { st.tracks[only].fx.dly = 0; st.tracks[only].fx.rev = 0; st.tracks[only].pan = 0; }
     if (opts.notes && only != null && only !== 'voz' && st.tracks[only].fx.rack) st.tracks[only].fx.rack = st.tracks[only].fx.rack.filter(e => e.t !== 'gate' && !(e.t === 'trem' && e.p.s > 0));   // notas sueltas: sin lo que va a tempo
     if (opts.raw && only != null && only !== 'voz') st.tracks[only].fx = fx0();   // sin efectos: muestras crudas para Live
     const notesOf = t => opts.notes && t === only ? opts.notes : notesOver(t, A);
-    mx.clock(TM.L[0].bpm, 0); mx.apply(st, TM.L[0].bpm); mx.setMaster(st.master, true);
+    mx.clock(TM.L[0].bpm, 0); mx.apply(st, TM.L[0].bpm); mx.setMaster(st.master, true); if (opts.pad) mx.fader.gain.value *= Math.pow(10, -opts.pad / 20);   // más bajo, para que el recorte de seguridad de la salida no toque nada
     if (oc.suspend) for (const g of TM.L.slice(1)) if (g.t < secs) oc.suspend(Math.ceil(g.t * sr / 128) * 128 / sr).then(() => { try { mx.clock(g.bpm, g.t - g.b * 60 / g.bpm); mx.apply(st, g.bpm); } catch (e) { console.warn('[DarkHead] tempo', e); } oc.resume(); }).catch(() => {});
     const tm = TM.tm;
     if (!opts.raw && !opts.notes && isDr(0) && S.tracks.some((x, i) => i && x.fx && x.fx.duck > 0)) for (const n of notesOver(0, A)) { const pi = DH.pieceOfNote(n.p); if (pi >= 0 && !S.drums.piece[pi].mute && !S.tracks[0].mute) mx.duck(st, n.p, tm(n.t)); }
@@ -1544,7 +1609,8 @@
     try { let x = await render(A, null, { prog: f => prog(f / 3, 'midiendo') }), l = lufs(x, 44100); for (let k = 0; k < 2 && Math.abs(l - tg) > 0.4; k++) { S.master.push = Math.max(-18, Math.min(18, (S.master.push || 0) + (tg - l))); x = await render(A, null, { prog: f => prog((k + 1 + f) / 3, 'ajustando') }); l = lufs(x, 44100); } step('exportar: ' + l.toFixed(1) + ' LUFS'); toast('Queda en ' + l.toFixed(1).replace('.', ',') + ' LUFS'); return x; }
     finally { S.master.push = p0; }
   }
-  function dl(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+  // un archivo propio (.ablbundle, .koala) con tipo «zip» lo guarda Android como .zip: se manda sin tipo
+  function dl(blob, name) { if (blob.type === 'application/zip' && !/\.zip$/i.test(name)) blob = new Blob([blob], { type: 'application/octet-stream' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
   const fname = () => (S.name || 'DarkHead').replace(/[^\wáéíóúñÁÉÍÓÚÑ .-]+/g, '').trim().replace(/\s+/g, '_') || 'DarkHead';
   // trabajo largo: aviso con barra que se queda hasta terminar. fn recibe prog(fracción, texto)
   let working = false;
@@ -1571,92 +1637,99 @@
   //  · batería: Drum Rack con las muestras de Bedroom Drummer de las piezas que se usan (máx. 16) y los clips con sus notas (editables en el Move)
   //  · bajo, sinte y teclas: banco afinado como el de TonoPad (una celda por nota, con los efectos de la pista sin envíos; los pads libres siguen la escala) y clips con sus notas
   //  · loop: el audio de cada escena (con sus efectos, sin el máster) en una celda; el clip la dispara al empezar
+  // Set de Ableton Move. Cada pista es un Drum Rack de 16 celdas:
+  //  · en las muestras va grabado lo que da carácter: ecualización, compresión, saturación, chorus y todo el rack de efectos (y la reverb con puerta de la batería, que el Move no tiene)
+  //  · el delay y la reverb van como efectos del Move, para tocarlos: la reverb, con el envío de cada pad; el delay, en toda la pista
+  //  · los volúmenes se miden: las muestras van al máximo y cada pista conserva el nivel que tiene en la app
   async function exportMove() {
     const MV = DH.move, scenes = S.scenes.map((_, s) => s).filter(s => TRS.some(t => clipOf(s, t)));
     if (!scenes.length) return toast('No hay nada que exportar');
     const maxSc = MV.TPL.tracks[0].clipSlots.length, use = scenes.slice(0, maxSc), name = (prompt('Nombre del set de Move:', S.name && S.name !== 'Sin título' ? S.name : 'DarkHead') || '').trim().replace(/[\\/:*?"<>|]+/g, '-'); if (!name) return;
     await busy('Exportando para Move…', async prog => {
       await ensureAudio(); await prepareAll(use);
-      const set = JSON.parse(JSON.stringify(MV.TPL)), t0 = set.tracks[0], files = [], uris = {}, enc = new TextEncoder(), tracks = [];
-      set.tempo = Math.round(S.bpm * 100) / 100; let dropped = 0, folded = 0; const tag = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 24) || 'DarkHead';
-      const addWav = async (file, x, sr) => { const y = await MV.to48(x, sr); files.push({ name: 'Samples/' + file, data: MV.wav16(y, 48000) }); uris['Samples/' + encodeURIComponent(file)] = 'ableton:/user-library/Samples/DarkHead/' + encodeURIComponent(file); return 'Samples/' + encodeURIComponent(file); };
-      const mono = (L, R) => { const m = new Float32Array(L.length); for (let i = 0; i < L.length; i++) m[i] = (L[i] + R[i]) / 2; return m; };
+      const set = JSON.parse(JSON.stringify(MV.TPL)), t0 = set.tracks[0], files = [], uris = {}, enc = new TextEncoder(), SR = 48000, sp = spb();
+      set.tempo = Math.round(S.bpm * 100) / 100; let dropped = 0, folded = 0; const tag = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 24) || 'DarkHead', noGate = [];
+      const db = x => 20 * Math.log10(Math.max(x, 1e-6)), lin = x => Math.pow(10, x / 20), med = a => { const x = a.slice().sort((p, q) => p - q); return x[x.length >> 1]; }, clampV = (x, a, b) => Math.max(a, Math.min(b, x));
+      const peak = ch => { let p = 0; for (const c of ch) for (let i = 0; i < c.length; i++) { const a = Math.abs(c[i]); if (a > p) p = a; } return p; }, rmsOf = (ch, a, n) => { let e = 0; for (const c of ch) for (let i = a; i < Math.min(a + n, c.length); i++) e += c[i] * c[i]; return Math.sqrt(e / (n * ch.length)); };
+      // recorta la cola inaudible, funde el final y deja en mono lo que lo es
+      const tidy = (L, R, a, n, min) => { let e = Math.min(L.length, a + n) - 1; const pk = Math.max(1e-5, peak([L.subarray(a, e), R.subarray(a, e)])) * 0.0012; while (e > a + min && Math.abs(L[e]) < pk && Math.abs(R[e]) < pk) e--; const m = Math.max(64, e - a + 1), x = [new Float32Array(m), new Float32Array(m)], f = Math.min(m >> 1, 480); x[0].set(L.subarray(a, a + m)); x[1].set(R.subarray(a, a + m)); for (const c of x) for (let j = 0; j < f; j++) c[m - 1 - j] *= j / f; let s = 0, d = 0; for (let i = 0; i < m; i++) { const q = x[0][i] + x[1][i], w = x[0][i] - x[1][i]; s += q * q; d += w * w; } if (d > s * 1e-4) return x; for (let i = 0; i < m; i++) x[0][i] = (x[0][i] + x[1][i]) / 2; return [x[0]]; };
+      const bake = (t, notes, secs, o) => render({ parts: [], beats: secs / sp }, Object.assign({ only: t, noVol: true, noSends: true, exact: true, noNorm: true, sr: SR, notes, pad: 24 }, o)).then(up), up = ch => { for (const c of ch) for (let i = 0; i < c.length; i++) c[i] *= UP; return ch; }, UP = lin(24);
+      const TAILS = ['taps', 'spi', 'nolin', 'inf', 'desk', 'dual'], TR = [];
       for (const t of TRS) {
-        prog(t / NT, TRK(t).name); const tr0 = JSON.parse(JSON.stringify(t0)), R = TRK(t), st = S.tracks[t], rack = tr0.devices[0].chains[0].devices[0];
-        tr0.isSelected = t === 0; tr0.color = MV.COLS[t]; tr0.name = ''; rack.name = R.name;
-        const cellS = JSON.parse(JSON.stringify(rack.chains[0].devices[0])), cellE = JSON.parse(JSON.stringify(rack.chains[4].devices[0]));
-        rack.chains.forEach(c => { const e = JSON.parse(JSON.stringify(cellE)); e.deviceData = { sampleUri: null }; c.devices[0] = e; c.drumZoneSettings.chokeGroup = null; });
-        tr0.mixer.volume = Math.max(-70, Math.min(6, Math.round((st.vol || 0) * 100) / 100)); tr0.mixer.pan = Math.round(Math.max(-1, Math.min(1, st.pan || 0)) * 50 * 100) / 100; tr0.mixer['solo-cue'] = !!st.solo; tr0.mixer.speakerOn = !st.mute;
-        tr0.clipSlots.forEach(sl => { sl.clip = null; });
-        const cellAt = (i, uri, params, choke) => { const c = JSON.parse(JSON.stringify(cellS)); c.deviceData = { sampleUri: uri }; Object.assign(c.parameters, params || {}); rack.chains[i].devices[0] = c; rack.chains[i].drumZoneSettings.chokeGroup = choke || null; };
-        const clipAt = (k, beats, notes) => { tr0.clipSlots[k] = { hasStop: true, clip: { isPlaying: !tr0.clipSlots.some(x => x.clip), name: S.scenes[use[k]].name, color: MV.COLS[t], isEnabled: true, region: { start: 0, end: beats, loop: { start: 0, end: beats, isEnabled: true } }, grooveId: null, stepEditorScrollPosition: 0, envelopes: [], notes: MV.cleanNotes(notes) } }; };
-        if (isPads(t)) {   // pads: las muestras tal cual, hasta 16 (las más tocadas)
-          const cnt = new Map(), P = st.snd.pads || []; use.forEach(s => { const c = clipOf(s, t); if (c && c.notes) for (const n of c.notes) if (P[n.p - 36]) cnt.set(n.p, (cnt.get(n.p) || 0) + 1); }); P.forEach((x, i) => { if (x && !cnt.has(36 + i) && cnt.size < 16) cnt.set(36 + i, 0); });
-          const cells = [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 16).map(x => x[0]).sort((a, b) => a - b), slot = new Map(cells.map((p, i) => [p, i]));
-          for (let i = 0; i < cells.length; i++) { const q = P[cells[i] - 36], b = DH.inst.padBuffer(q, AUDIO); if (!b) continue; const uri = await addWav(tag + '_pad' + (t + 1) + '_' + String(i + 1).padStart(2, '0') + '.wav', mono(b.getChannelData(0), b.getChannelData(b.numberOfChannels - 1)), b.sampleRate); cellAt(i, uri, { Voice_Transpose: Math.round(q.p || 0), Pan: Math.round((q.pan || 0) * 100) / 100 }, q.c || null); const vc = rack.chains[i].devices[0].parameters, v = Math.max(-70, Math.min(6, q.v || 0)); if (vc.Volume && typeof vc.Volume === 'object') vc.Volume.value = v; else vc.Volume = v; }
-          use.forEach((s, k) => { const c = flat(clipOf(s, t)); if (!c) return; const L = clipBeats(c), notes = []; for (const n of c.notes || []) { const i = slot.get(n.p); if (i == null) { dropped++; continue; } if (n.t >= L) continue; notes.push({ noteNumber: 36 + i, startTime: Math.max(0, n.t + offOf(t, n)), duration: Math.max(0.05, Math.min(n.d, L - n.t)), velocity: Math.max(1, Math.min(127, Math.round(n.v * 127))), offVelocity: 0 }); } clipAt(k, L, notes); });
-        } else if (t === 0) {   // batería: una celda por nota usada (las más frecuentes si hay más de 16)
-          const cnt = new Map(); use.forEach(s => { const c = clipOf(s, 0); if (c && c.notes) for (const n of c.notes) { const p = DH.ALIAS[n.p] || n.p; cnt.set(p, (cnt.get(p) || 0) + 1); } });
-          const notesUsed = [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 16).map(x => x[0]).sort((a, b) => a - b), slot = new Map(notesUsed.map((p, i) => [p, i]));
-          for (let i = 0; i < notesUsed.length; i++) {
-            const p = notesUsed[i], pi = DH.pieceOfNote(p), pc = S.drums.piece[pi] || { vol: 0, pitch: 0 }; let x = null, sr = 48000;
-            if (drums.src === 'bd' && (drums.hasPack() || drums.mapsFor(DH.PIECES[pi].id).close[0] === '@')) { const m = drums.mapsFor(DH.PIECES[pi].id), bc = drums.bufFor(m.close, p, 0.85), br = S.drums.room > 0.01 ? drums.bufFor(m.room, p, 0.85) : null;
-              if (bc) { sr = bc.sampleRate; const n = Math.max(bc.length, br ? br.length : 0); x = new Float32Array(n); const add = (b, g) => { for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let j = 0; j < d.length; j++) x[j] += d[j] * g / b.numberOfChannels; } }; add(bc, 1); if (br) add(br, S.drums.room * 1.4); } }
-            if (!x && drums.synth[p]) { const b = drums.synth[p]; x = b.getChannelData(0).slice(); sr = b.sampleRate; }
-            if (!x) continue;
-            const uri = await addWav(tag + '_bat_' + String(i + 1).padStart(2, '0') + '_' + (DH.NOTE_NAMES[p] || p).replace(/[^A-Za-z0-9]+/g, '') + '.wav', x, sr);
-            cellAt(i, uri, { Voice_Transpose: Math.round(pc.pitch || 0), Pan: Math.round((pc.pan || 0) * 100) / 100 }, [8, 9].includes(pi) ? 1 : null);
-            const vc = rack.chains[i].devices[0].parameters; if (vc.Volume && typeof vc.Volume === 'object') vc.Volume.value = Math.max(-70, Math.min(6, -12 + (pc.vol || 0))); else vc.Volume = Math.max(-70, Math.min(6, -12 + (pc.vol || 0)));
-          }
-          use.forEach((s, k) => { const c = flat(clipOf(s, 0)); if (!c) return; const L = clipBeats(c), notes = [];
-            for (const n of c.notes || []) { const i = slot.get(DH.ALIAS[n.p] || n.p); if (i == null) { dropped++; continue; } if (n.t >= L) continue; notes.push({ noteNumber: 36 + i, startTime: Math.max(0, n.t + offOf(0, n)), duration: Math.max(0.02, Math.min(0.25, L - n.t)), velocity: Math.max(1, Math.min(127, Math.round(n.v * 127))), offVelocity: 0 }); }
-            clipAt(k, L, notes); });
-        } else if (kindOf(t) !== 'loop') {   // bajo, sinte y teclas: banco afinado (una celda por nota, como TonoPad) y clips con sus notas
-          const used = new Map(), durs = new Map();
-          use.forEach(s => { const c = clipOf(s, t); if (c && c.notes) for (const n of c.notes) { used.set(n.p, (used.get(n.p) || 0) + 1); if (!durs.has(n.p)) durs.set(n.p, []); durs.get(n.p).push(n.d * 60 / bpmOf(s)); } });
-          if (!used.size) { tracks.push(tr0); continue; }
-          let cells = [...used.keys()];
-          if (cells.length > 16) cells = [...used.entries()].sort((a, b) => b[1] - a[1]).slice(0, 16).map(x => x[0]);
-          cells.sort((a, b) => a - b);
-          // pads libres: se completan con las notas siguientes de la escala (para tocar y componer más en el Move)
-          const sc = DH.SCALES[S.scale].st, inScale = p => sc.includes(((p - S.root) % 12 + 12) % 12);
-          for (let p = cells[cells.length - 1] + 1; cells.length < 16 && p < 109; p++) if (inScale(p)) cells.push(p);
-          const pos = new Map(cells.map((p, i) => [p, i]));
-          const cellOf = p => { if (pos.has(p)) return pos.get(p); let best = null, bd = 99; for (const q of cells) { const d = Math.abs(q - p), same = (q - p) % 12 === 0; const sc2 = same ? d / 100 : d; if (sc2 < bd) { bd = sc2; best = q; } } if (best != null) folded++; return pos.get(best); };
-          // una sola grabación con todas las notas separadas; luego se corta cada una
-          // monofónicas (bajo, leads): cada pad dura lo que su nota más larga y la siguiente nota lo corta (grupo de choke);
-          // polifónicas (acordes, pads): la duración típica de la nota, sin choke
-          const isMono = isMonoT(t), choke = isMono ? 1 + t : null;
-          const sp = spb(), med = a => { const x = a.slice().sort((p, q) => p - q); return x[x.length >> 1]; };
-          const lens = cells.map(p => Math.max(0.25, Math.min(isMono ? 3 : 4, durs.has(p) ? (isMono ? Math.max(...durs.get(p)) : med(durs.get(p))) : 1)));
-          const tail = kindOf(t) === 'bass' ? 0.35 : 1.6, slot = Math.max(...lens) + tail + 0.15, nl = cells.map((p, i) => ({ t: i * slot / sp, d: lens[i] / sp, p, v: 0.85 }));
-          const total = cells.length * slot / sp, [L, R2] = await render({ parts: [], beats: total }, { only: t, noVol: true, noSends: true, exact: true, noNorm: true, sr: 48000, notes: nl });
-          const m = mono(L, R2);
-          for (let i = 0; i < cells.length; i++) {
-            const a = Math.round(i * slot * 48000), n = Math.min(m.length - a, Math.round((lens[i] + tail) * 48000)), x = m.slice(a, a + n), f = Math.min(n >> 1, 480); for (let j = 0; j < f; j++) x[n - 1 - j] *= j / f;
-            const uri = await addWav(tag + '_p' + (t + 1) + '_' + String(i + 1).padStart(2, '0') + '_' + DH.noteName(cells[i]).replace(/#/g, 's').replace(/[^A-Za-z0-9]+/g, '') + '.wav', x, 48000);
-            cellAt(i, uri, {}, choke); const vc = rack.chains[i].devices[0].parameters; if (vc.Volume && typeof vc.Volume === 'object') vc.Volume.value = 0; else vc.Volume = 0;
-          }
-          use.forEach((s, k) => { const c = flat(clipOf(s, t)); if (!c) return; const L2 = clipBeats(c), notes = [];
-            for (const n of c.notes || []) { if (n.t >= L2) continue; notes.push({ noteNumber: 36 + cellOf(n.p), startTime: Math.max(0, n.t + offOf(t, n)), duration: Math.max(0.05, Math.min(n.d, L2 - n.t)), velocity: Math.max(1, Math.min(127, Math.round(n.v * 127))), offVelocity: 0 }); }
-            clipAt(k, L2, notes); });
-          rack.name = R.name + ' ' + DH.NOTA[S.root];
-        } else {   // loop: el audio de cada escena en una celda; el clip la dispara al empezar
-          for (let k = 0; k < use.length; k++) {
-            const s = use[k]; if (!clipOf(s, t)) continue; const beats = sceneBeats(s);
-            const [L, R2] = await render({ parts: [{ s, start: 0, len: beats, all: 1 }], beats }, { only: t, noVol: true, exact: true, noNorm: true, sr: 48000, bpm: S.bpm });
-            const uri = await addWav(tag + '_p' + (t + 1) + '_' + String(k + 1).padStart(2, '0') + '_' + S.scenes[s].name.replace(/[^A-Za-z0-9]+/g, '') + '.wav', mono(L, R2), 48000);
-            cellAt(k, uri, {}, null); const vc = rack.chains[k].devices[0].parameters; if (vc.Volume && typeof vc.Volume === 'object') vc.Volume.value = 0; else vc.Volume = 0;
-            clipAt(k, beats, [{ noteNumber: 36 + k, startTime: 0, duration: Math.max(0.25, beats - 0.01), velocity: 100, offVelocity: 0 }]);
-          }
+        prog(t / NT, TRK(t).name); const st = S.tracks[t], fx = st.fx || {}, k0 = kindOf(t), dr = isDr(t), pads = isPads(t), loop = k0 === 'loop', C = { t, cells: [], notes: {}, fx, k: k0 }; TR.push(C); if (!use.some(s => clipOf(s, t))) continue;
+        const eachClip = f => use.forEach((s, k) => { const c = flat(clipOf(s, t)); if (c && c.notes && !c.loop) f(c, k, clipBeats(c), s); });
+        if (loop) {   // loop: el audio de cada escena en una celda; el clip la dispara al empezar
+          for (let k = 0; k < use.length; k++) { const s = use[k]; if (!clipOf(s, t)) continue; const beats = sceneBeats(s), [L, R2] = await render({ parts: [{ s, start: 0, len: beats, all: 1 }], beats }, { only: t, noVol: true, noSends: true, exact: true, noNorm: true, sr: SR, bpm: S.bpm, pad: 24 }).then(up);
+            C.cells[k] = { x: tidy(L, R2, 0, L.length, 4800), n: S.scenes[s].name.replace(/[^A-Za-z0-9]+/g, ''), vs: 0, vr: 0.8 }; C.notes[k] = { len: beats, list: [{ noteNumber: 36 + k, startTime: 0, duration: Math.max(0.25, beats - 0.01), velocity: 102, offVelocity: 0 }] }; }
+          continue;
         }
+        const alias = p => dr ? DH.ALIAS[p] || p : p, cnt = new Map(), durs = new Map(), vels = new Map();
+        eachClip((c, k, L, s) => { for (const n of c.notes) { if (n.t >= L) continue; const p = alias(n.p); if (dr && (S.drums.piece[DH.pieceOfNote(p)] || { mute: 1 }).mute) continue; if (pads && !(st.snd.pads || [])[p - 36]) continue; cnt.set(p, (cnt.get(p) || 0) + 1); if (!durs.has(p)) { durs.set(p, []); vels.set(p, []); } durs.get(p).push(n.d * 60 / bpmOf(s)); vels.get(p).push(n.v); } });
+        if (pads) (st.snd.pads || []).forEach((x, i) => { if (x && !cnt.has(36 + i) && cnt.size < 16) cnt.set(36 + i, 0); }); if (!cnt.size) continue;
+        const cells = [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 16).map(x => x[0]).sort((a, b) => a - b), mel = !dr && !pads;
+        // pads libres: se completan con las notas siguientes de la escala (para tocar y componer más en el Move)
+        if (mel) { const sc = DH.SCALES[S.scale].st, inScale = p => sc.includes(((p - S.root) % 12 + 12) % 12); for (let p = cells[cells.length - 1] + 1; cells.length < 16 && p < 109; p++) if (inScale(p)) cells.push(p); }
+        const pos = new Map(cells.map((p, i) => [p, i])), cellOf = p => { if (pos.has(p)) return pos.get(p); if (!mel) { dropped++; return -1; } let best = null, bd = 99; for (const q of cells) { const d = Math.abs(q - p), e = (q - p) % 12 === 0 ? d / 100 : d; if (e < bd) { bd = e; best = q; } } folded++; return pos.get(best); };
+        const isMono = mel && isMonoT(t), P = st.snd.pads || [], long = DH.rackOn(fx) && fx.rack.some(e => e.on && TAILS.includes(e.t));
+        // lo que se graba de cada celda: melódicas, su nota más larga (la envolvente del Move la corta al soltar); batería y pads, el golpe entero
+        const lens = cells.map(p => mel ? clampV(durs.has(p) ? Math.max(...durs.get(p)) : 1, 0.25, isMono ? 3 : 5) : pads ? clampV(((DH.inst.padBuffer(P[p - 36], AUDIO) || {}).duration || 1) / Math.pow(2, ((P[p - 36] || {}).p || 0) / 12), 0.1, 20) : 0.25);
+        const tail = mel ? (long ? 3 : Math.max(k0 === 'bass' ? 0.35 : 0.6, Math.min(2.5, relOf(t) * 5))) : long ? 3.2 : pads ? 0.4 : 3, at = []; let end = 0; for (const l of lens) { at.push(end); end += l + tail + 0.15; }
+        const vRef = cells.map(p => { const v = vels.get(p); return v ? clampV(med(v), 0.3, 1) : 0.85; }), gatedRev = dr && S.sends.rev === 'gated', piece = dr ? S.drums.piece : [];
+        const [L, R2] = await bake(t, cells.map((p, i) => ({ t: at[i] / sp, d: lens[i] / sp, p, v: vRef[i] })), end, gatedRev ? { noSends: false, noDly: true } : null);
+        // cuánto cambia el volumen con la fuerza, medido en la app con dos golpes flojo y fuerte por celda (melódicas: la del medio)
+        const probe = mel ? [cells[Math.floor(Math.min(cells.length, cnt.size) / 2)]] : pads ? [] : cells, VV = [0.3, 0.95], pl = 0.55, pr = []; if (probe.length) { probe.forEach((p, i) => VV.forEach((v, j) => pr.push({ t: (i * 2 + j) * pl / sp, d: 0.3 / sp, p, v }))); }
+        const px = pr.length ? await bake(t, pr, pr.length * pl) : null, vs = new Map(); if (px) probe.forEach((p, i) => { const r = VV.map((_, j) => rmsOf(px, Math.round((i * 2 + j) * pl * SR), Math.round(0.3 * SR))); vs.set(p, r[0] > 1e-5 && r[1] > 1e-5 ? (db(r[1]) - db(r[0])) / ((VV[1] - VV[0]) * 127) : 0.14); });
+        // caída al soltar: lo que tarda el sonido en bajar 20 dB después de la nota, medido en la grabación
+        const fall = i => { const h = 480, a = Math.round((at[i] + lens[i]) * SR), r0 = rmsOf([L, R2], Math.max(0, a - 960), 960); if (r0 < 1e-5) return 0.05; for (let j = 0; j * h < tail * SR - h; j++) if (rmsOf([L, R2], a + j * h, h) < r0 * 0.1) return (j + 0.5) * h / SR; return tail; }, rels = mel ? clampV(med(cells.slice(0, cnt.size).map((_, i) => fall(i))) / 20 * MV.REL, 0.12, 30) : 0;
+        cells.forEach((p, i) => { const a = Math.round(at[i] * SR), n = Math.round((lens[i] + tail) * SR), q = P[p - 36], pc = piece[DH.pieceOfNote(p)] || {}; C.cells[i] = { x: tidy(L, R2, a, n, Math.round(Math.min(lens[i], 0.1) * SR)), n: (mel ? DH.noteName(p).replace(/#/g, 's') : pads ? (q && q.n) || 'pad' : DH.NOTE_NAMES[p] || String(p)).replace(/[^A-Za-z0-9]+/g, ''), vs: pads ? 0.14 : vs.get(p) == null ? vs.values().next().value : vs.get(p), vr: vRef[i], gate: mel ? rels : pads && q && q.g ? 0.15 : 0, choke: mel ? (isMono ? 1 + t : null) : pads ? (q && q.c) || null : [8, 9].includes(DH.pieceOfNote(p)) ? 1 : null, rev: gatedRev ? 0 : pc.rev || 0, dly: pc.dly || 0 }; });
+        eachClip((c, k, L2) => { const list = []; for (const n of c.notes) { if (n.t >= L2) continue; const p = alias(n.p); if (dr && (piece[DH.pieceOfNote(p)] || { mute: 1 }).mute) continue; const i = cellOf(p); if (i < 0) continue; list.push({ noteNumber: 36 + i, startTime: Math.max(0, n.t + offOf(t, n)), duration: dr ? clampV(L2 - n.t, 0.02, 0.25) : Math.max(0.05, Math.min(n.d, L2 - n.t)), velocity: clampV(Math.round(n.v * 127), 1, 127), offVelocity: 0 }); } C.notes[k] = { len: L2, list }; });
+        if (dr && (gatedRev && ((fx.rev || 0) > 0.01 || piece.some(q => (q.rev || 0) > 0.01)))) noGate.push(1);
+      }
+      // niveles: las muestras de cada pista van al máximo y la celda y el fader devuelven el nivel de la app. Para acertar, se tocan aquí los clips como lo hará el Move:
+      // se compara cada pista con la de la app (los golpes sueltos comprimen menos que seguidos) y todo sube junto hasta que la escena más llena queda con picos de −2 dB
+      const velA = c => clampV(c.vs / MV.VEL.k, 0, 0.6), play = (C, k) => {
+        const N = C.notes[k], beats = Math.min(16, N.len), n = Math.ceil(beats * sp * SR), out = [new Float32Array(n), new Float32Array(n)], L = N.list.filter(q => q.startTime < beats).sort((a, b) => a.startTime - b.startTime);
+        L.forEach((q, i) => { const c = C.cells[q.noteNumber - 36]; if (!c) return; const a = Math.round(q.startTime * sp * SR), g = lin(MV.VEL.gain(velA(c), q.velocity) - MV.VEL.gain(velA(c), Math.round(c.vr * 127))); let off = c.gate ? Math.round(q.duration * sp * SR) : 1e9, cut = 1e9; if (c.choke) for (let j = i + 1; j < L.length; j++) { const d = C.cells[L[j].noteNumber - 36]; if (d && d.choke === c.choke && L[j].startTime > q.startTime + 1e-4) { cut = Math.round((L[j].startTime - q.startTime) * sp * SR); break; } }
+          const x = c.x[0], y = c.x[1] || x, m = Math.min(x.length, n - a, cut + 480), kr = c.gate ? Math.pow(10, -MV.REL / c.gate / SR / 20) : 1; let e = 1; for (let z = 0; z < m; z++) { if (z > off) e *= kr; const w = g * e * (z > cut ? 1 - (z - cut) / 480 : 1); out[0][a + z] += x[z] * w; out[1][a + z] += y[z] * w; } }); return out; };
+      const load = k => TR.reduce((a, C) => a + (C.notes[k] ? C.k === 'loop' ? 20 : C.notes[k].list.reduce((q, n) => q + n.velocity / 127, 0) / C.notes[k].len * 4 : 0), 0), ks = use.map((_, k) => k), full = ks.slice().sort((a, b) => load(b) - load(a))[0]; let sum = null;
+      for (const C of TR) {
+        C.pk = 0; C.fix = 0; C.cells.forEach(c => { if (c) C.pk = Math.max(C.pk, peak(c.x)); }); const ok = ks.filter(k => C.notes[k] && C.notes[k].list.length); if (!ok.length || !C.pk) continue; prog(0.88 + 0.03 * C.t, 'niveles'); const k = ok.includes(full) ? full : ok[0], a = play(C, k);
+        if (C.k !== 'loop') { const beats = Math.min(16, C.notes[k].len), gd = isDr(C.t) && S.sends.rev === 'gated', b = up(await render({ parts: [{ s: use[k], start: 0, len: beats, all: 1 }], beats }, { only: C.t, noVol: true, noSends: !gd, noDly: gd, exact: true, noNorm: true, sr: SR, bpm: S.bpm, pad: 24 })), ra = rmsOf(a, 0, a[0].length), rb = rmsOf(b, 0, b[0].length); if (ra > 1e-6 && rb > 1e-6) C.fix = clampV(db(rb) - db(ra), -10, 10); }
+        const st = S.tracks[C.t]; if (k === full && !st.mute) { const g = lin((st.vol || 0) + C.fix); if (!sum) sum = a.map(x => new Float32Array(Math.round(16 * sp * SR) + 8)); a.forEach((x, c) => { for (let i = 0; i < x.length; i++) sum[c][i] += x[i] * g; }); }
+      }
+      const G = clampV(-2 - (sum ? db(peak(sum)) : 0), -24, 24);
+      const tracks = [];
+      for (const C of TR) {
+        const t = C.t, st = S.tracks[t], fx = C.fx, tr0 = JSON.parse(JSON.stringify(t0)), ir = tr0.devices[0].chains[0], rack = ir.devices[0], R = TRK(t);
+        tr0.isSelected = t === 0; tr0.color = MV.COLS[t]; tr0.name = ''; rack.name = R.name + (C.k === 'loop' || isDr(t) || isPads(t) ? '' : ' ' + DH.NOTA[S.root]);
+        const cellS = JSON.parse(JSON.stringify(rack.chains[0].devices[0])), cellE = JSON.parse(JSON.stringify(rack.chains[4].devices[0]));
+        for (const k of Object.keys(cellS.parameters)) { const v = cellS.parameters[k]; if (v && typeof v === 'object' && 'value' in v) cellS.parameters[k] = v.value; }
+        rack.chains.forEach(c => { const e = JSON.parse(JSON.stringify(cellE)); e.deviceData = { sampleUri: null }; c.devices[0] = e; c.drumZoneSettings.chokeGroup = null; c.mixer.sends = [{ isEnabled: true, amount: -70 }]; });
+        tr0.clipSlots.forEach(sl => { sl.clip = null; });
+        // dos efectos del Move. Si algún pad de batería lleva su propio eco, el envío por pad es el delay y la reverb va en toda la pista
+        const byDly = C.cells.some(c => c && c.dly > 0.01), rev = isDr(t) && S.sends.rev === 'gated' ? 0 : fx.rev || 0, ins = byDly ? rev : fx.dly || 0, wet = ins / (1 + ins);
+        if (!rack.returnChains || !rack.returnChains[0]) rack.returnChains = [{ name: '', color: 0, devices: [], mixer: { pan: 0, 'solo-cue': false, speakerOn: true, volume: 0, sends: [{ isEnabled: false, amount: -70 }] } }];
+        const sdR = isDr(t) && S.sends.rev === 'gated' ? Object.assign({}, S.sends, { rev: 'placa' }) : S.sends;
+        rack.returnChains[0].devices = [byDly ? MV.delay(S.sends, S.bpm, 1) : MV.reverb(sdR, 1)]; ir.devices[1] = byDly ? MV.reverb(sdR, wet) : MV.delay(S.sends, S.bpm, wet);
+        const trim = C.pk > 0 ? db(C.pk) + 0.9 + G + C.fix - db(1 - wet) : 0;   // la mezcla seco/efecto baja la señal seca: se devuelve aquí
+        const total = trim + (st.vol || 0), fader = clampV(total + 9, -30, 0), cellV = total - fader;   // el fader del Move queda arriba y el resto lo lleva la celda
+        tr0.mixer.volume = Math.round(fader * 100) / 100; tr0.mixer.pan = Math.round(clampV(st.pan || 0, -1, 1) * 50 * 100) / 100; tr0.mixer['solo-cue'] = !!st.solo; tr0.mixer.speakerOn = !st.mute;
+        for (let i = 0; i < 16; i++) {
+          const c = C.cells[i]; if (!c) continue; const g = 0.9 / C.pk; for (const x of c.x) for (let j = 0; j < x.length; j++) x[j] *= g;
+          const file = tag + '_p' + (t + 1) + '_' + String(i + 1).padStart(2, '0') + '_' + (c.n || 'celda').slice(0, 24) + '.wav', u = 'Samples/' + encodeURIComponent(file); files.push({ name: 'Samples/' + file, data: MV.wav16(c.x, SR) }); uris[u] = 'ableton:/user-library/Samples/DarkHead/' + encodeURIComponent(file);
+          const e = JSON.parse(JSON.stringify(cellS)), p = e.parameters, a = Math.round(velA(c) * 1000) / 1000; e.deviceData = { sampleUri: u };
+          p.Voice_VelocityToVolume = a; p.Volume = Math.round(clampV(cellV - MV.VEL.gain(a, Math.round(c.vr * 127)), -36, 24) * 100) / 100; p.Pan = 0; p.Voice_Transpose = 0; p.Voice_Gain = 1;
+          if (c.gate) { p.Voice_Envelope_Mode = 'A-S-R'; p.Voice_Envelope_Decay = Math.round(c.gate * 1000) / 1000; } else { p.Voice_Envelope_Mode = 'A-H-D'; p.Voice_Envelope_Hold = 60; p.Voice_Envelope_Decay = 0.05; }
+          rack.chains[i].devices[0] = e; rack.chains[i].drumZoneSettings.chokeGroup = c.choke || null; const am = byDly ? (fx.dly || 0) + c.dly : rev + (c.rev || 0); rack.chains[i].mixer.sends = [{ isEnabled: true, amount: am > 0.0005 ? Math.round(clampV(db(am), -70, 0) * 100) / 100 : -70 }];
+        }
+        for (const k of Object.keys(C.notes)) { const n = C.notes[k]; tr0.clipSlots[k] = { hasStop: true, clip: { isPlaying: !tr0.clipSlots.some(x => x.clip), name: S.scenes[use[k]].name, color: MV.COLS[t], isEnabled: true, region: { start: 0, end: n.len, loop: { start: 0, end: n.len, isEnabled: true } }, grooveId: null, stepEditorScrollPosition: 0, envelopes: [], notes: MV.cleanNotes(n.list) } }; }
         tracks.push(tr0);
       }
-      set.tracks = tracks; MV.fix(set);
-      const all = [...files, { name: 'Song.abl', data: enc.encode(MV.json(set)) }, { name: 'BundleInfo.json', data: enc.encode(JSON.stringify({ originalSampleUris: uris }, null, 2)) }];
-      dl(DH.zip.make(all), name + '.ablbundle');
-      toast('Set de Move listo: ' + name + '.ablbundle' + (scenes.length > maxSc ? ' (solo las ' + maxSc + ' primeras escenas)' : '') + (use.some(q => bpmOf(q) !== S.bpm) ? ' · el Move lleva un solo tempo: todo a ' + S.bpm + ' BPM' : '') + (dropped ? ' · ' + dropped + ' golpes sin celda' : '') + (folded ? ' · ' + folded + ' notas a otra octava (más de 16 notas en una pista)' : ''));
-      step('Move: ' + use.length + ' escenas, ' + files.length + ' muestras');
+      set.tracks = tracks; set.rootNote = S.root; set.scale = MV.SCALES[S.scale] || 'Minor'; MV.fix(set);
+      const all = [...files, { name: 'Song.abl', data: enc.encode(MV.json(set)) }, { name: 'BundleInfo.json', data: enc.encode(JSON.stringify({ originalSampleUris: uris }, null, 2)) }], W = [];
+      dl(DH.zip.make(all), name + '.ablbundle'); step('Move: ' + use.length + ' escenas, ' + files.length + ' muestras');
+      if (scenes.length > maxSc) W.push('Solo caben las ' + maxSc + ' primeras escenas'); if (use.some(q => bpmOf(q) !== S.bpm)) W.push('El Move lleva un solo tempo: todo a ' + S.bpm + ' BPM'); if (dropped) W.push(dropped + ' golpes sin celda: hay más de 16 sonidos en una pista'); if (folded) W.push(folded + ' notas a otra octava: hay más de 16 notas en una pista'); if (noGate.length) W.push('La reverb con puerta de la batería va grabada en sus muestras; la del Move queda a cero, lista para usarla'); if (S.tracks.some((x, i) => i && x.fx && x.fx.duck > 0)) W.push('La bajada de volumen con el bombo no pasa: el Move no la tiene por pista'); if (hasVoz()) W.push('La voz no va: el set lleva 4 pistas'); W.forEach(w => step('aviso: ' + w));
+      dialog('<h2>Set de Move listo</h2><p class="note" style="margin:0">«' + esc(name) + '.ablbundle»: súbelo con Move Manager. En cada pista, el ampli, la distorsión, la compresión y el chorus van grabados en las muestras; la reverb (con envío por pad) y el delay son los del Move, y los puedes tocar allí.</p>' + (W.length ? '<ul style="padding-left:18px;margin:0;font-size:12px;line-height:1.4">' + W.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') + '<button id="mvOk" class="on">Hecho</button>'); $('mvOk').onclick = closeDlg;
     });
   }
   $('eMove').onclick = () => exportMove();
@@ -1945,13 +2018,13 @@
     const L = x => '<li>' + x + '</li>', B = (t, a) => '<details><summary>' + t + '</summary><ul>' + a.map(L).join('') + '</ul></details>';
     dialog('<h2>DarkHead · guía rápida</h2><div class="gdl">' +
       B('Pistas y escenas', ['<b>4 pistas</b>, como el Move. La 1 es batería o pads; en las otras eliges bajo, sinte, teclas, guitarra o loop, y se pueden repetir. Se cambia tocando el nombre de la pista o en «Sonidos».', 'Toca una escena para lanzarla: entra al compás siguiente. Un clip: toque = elegir, otro toque = sonar, dos toques = editar.', 'Mantén pulsado un clip para copiarlo, moverlo, cambiarle la velocidad o elegir en qué vueltas suena.', 'Mantén pulsada una escena para sus vueltas, su orden, <b>su tempo</b> y el golpe al revés del final.']) +
-      B('Generar', ['Elige estilo, tono y escala, y pulsa «Canción entera». «Sonidos y mezcla» pone también los sonidos, la mezcla y el máster del estilo.', '<b>Variar en cada compás</b>: los adornos cambian de una vuelta a otra. <b>Polimetría</b>: charles, tom y aro dan vueltas de otra longitud. <b>Hueco para la melodía</b>: las teclas callan cuando toca el sinte.', '<b>Cambiar de estilo</b> conserva la estructura y las notas que elijas. <b>Desde un audio</b> convierte una demo en una canción del estilo que quieras, mejor con las pistas separadas.', '<b>Escribir con IA</b>: escribe lo que buscas y prepara la canción o un clip. Usa tu clave gratuita de Gemini; sin clave trabaja con las reglas de la app.']) +
+      B('Generar', ['Elige estilo, tono y escala, y pulsa «Canción entera». «Sonidos y mezcla» pone también los sonidos, la mezcla y el máster del estilo.', '<b>Variar en cada compás</b>: los adornos cambian de una vuelta a otra. <b>Polimetría</b>: charles, tom y aro dan vueltas de otra longitud. <b>Hueco para la melodía</b>: las teclas callan cuando toca el sinte.', '<b>Una sola pista</b>: en «Sonidos», cada instrumento tiene «Lo que toca» (acordes, arpegio, línea…), que se aplica al momento, y 🎲 para sacar otra versión en toda la canción o solo en la escena elegida. También está al mantener pulsado un clip y al tocar el nombre de la pista. ↶ deshace.', 'Las opciones de «Generar» (tono, acordes, densidad, rellenos…) se aplican al tocarlas. Lo que hayas editado a mano no se toca.', '<b>Cambiar de estilo</b> conserva la estructura y las notas que elijas. <b>Desde un audio</b> convierte una demo en una canción del estilo que quieras, mejor con las pistas separadas.', '<b>Escribir con IA</b>: escribe lo que buscas y prepara la canción o un clip. Usa tu clave gratuita de Gemini; sin clave trabaja con las reglas de la app.']) +
       B('Pads y edición', ['Los pads tocan la pista elegida; con «● Notas» y la música sonando, se graba en el clip. Con <b>Redoble</b>, mantén un pad para que repita, cada vez más fuerte.', 'En «Editar», «Al tocar una nota» sirve para que una nota suene solo en una de cada dos, tres o cuatro vueltas.']) +
       B('Loops y muestras', ['Graba (Pocket Master o micro) o importa audio o vídeo: región, compases, ajuste al tempo, «Suena en», afinador y acordes para los generadores.', '<b>Trocear en pads</b> reparte un loop por los 16 pads de la pista 1.']) +
       B('Voz', ['En «Escenas», debajo de los clips: graba una escena o la canción entera con «● Escena» y «● Canción». Se guardan varias tomas y eliges cuál suena. Los efectos están en «Mezcla».', 'La voz sale en los WAV, en las pistas sueltas y en Ableton Live. En el Move siguen siendo 4 pistas.']) +
       B('Mezcla', ['Cada pista tiene un rack de hasta 6 efectos en el orden que quieras: amplis, octavador, casete, <b>FuzzHead completo</b>… Las pistas 2 a 4 pueden bajar con el bombo o la caja.', '«Escucha» te deja oírlo en mono o como en un altavoz pequeño.']) +
       B('Tocar con otras máquinas', ['«Sincronía con otras máquinas», en «Sonidos»: reloj MIDI de entrada o salida, y Ableton Link por la wifi. El reloj MIDI necesita la app instalada o Chrome; Link, la app instalada.', 'Si el móvil va justo, deja «Preparar los clips» en automático o siempre: los clips suenan ya calculados.']) +
-      B('Guardar y exportar', ['<b>Ableton Live 12</b>: proyecto con Bedroom Drummer, instrumentos, efectos, pads, voz y los cambios de tempo.', '<b>Ableton Move</b>: un .ablbundle que se sube con Move Manager.', '<b>Koala, MPC Sample y SP-404MK2</b>: la batería y los patrones como muestras. También puedes abrir aquí proyectos de esas máquinas.', 'Y MIDI, WAV y pistas sueltas.']) +
+      B('Guardar y exportar', ['<b>Ableton Live 12</b>: proyecto con Bedroom Drummer, instrumentos, efectos, pads, voz y los cambios de tempo.', '<b>Ableton Move</b>: un .ablbundle que se sube con Move Manager. El ampli, la distorsión, la compresión y el chorus van en las muestras; la reverb y el delay son los del Move.', '<b>Koala, MPC Sample y SP-404MK2</b>: la batería y los patrones como muestras. También puedes abrir aquí proyectos de esas máquinas.', 'Y MIDI, WAV y pistas sueltas.']) +
       '</div><p class="note">Versión ' + VERSION + '</p><button id="gdOk" class="on">Entendido</button>');
     $('gdOk').onclick = closeDlg; $('dlgIn').querySelectorAll('details').forEach((d, i, all) => { if (!i) d.open = true; d.ontoggle = () => { if (d.open) all.forEach(x => { if (x !== d) x.open = false; }); }; });
   }
