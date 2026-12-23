@@ -376,8 +376,8 @@
         kinds.forEach((tr, i) => {
           const key = keyOf(tr, i), rep = seen[tr] = (seen[tr] || 0) + 1;
           if (tr === 'loop') return;
-          if (sec === 'Intro' && tr === 'synth' && rep === 1) { c[key] = null; return; }
-          const op = Object.assign({}, base, { seed: base.seed + (rep > 1 ? rep * 7919 : 0) + ((o.tseed || [])[i] || 0), role: (o.roles || [])[i] || '' }), g = DH.gen.clip(tr, op); c[key] = g.notes.length ? Object.assign({ notes: g.notes, bars, src: g.src }, g.steps ? { steps: g.steps } : {}) : null; if (c[key]) c[key].g = DH.gen.mark(op, extra, prog);
+          if (sec === 'Intro' && tr === 'synth' && rep === 1 && !(o.roleSet && o.roleSet(i, sec))) { c[key] = null; return; }
+          const op = Object.assign({}, base, { seed: base.seed + (rep > 1 ? rep * 7919 : 0) + ((o.tseed || [])[i] || 0), role: o.roleAt ? o.roleAt(i, sec) : (o.roles || [])[i] || '' }); if (op.role === '-') { c[key] = null; return; } const g = DH.gen.clip(tr, op); c[key] = g.notes.length ? Object.assign({ notes: g.notes, bars, src: g.src }, g.steps ? { steps: g.steps } : {}) : null; if (c[key]) c[key].g = DH.gen.mark(op, extra, prog);
           if (tr === 'drums') base.kicks = g.notes.filter(n => n.p === 36).map(n => n.t); if (tr === 'synth' && g.notes.length && st.synth && /lead|linea/.test(st.synth[0])) base.lead = g.notes;
         });
         return c;

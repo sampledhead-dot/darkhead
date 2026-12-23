@@ -202,6 +202,8 @@
   DH.KITSETS = {
     'Bedroom (real)': {}, 'Garage (real)': { kick: 'Garage', snare: 'Garage', rim: 'Garage', tom: 'Garage', floor: 'Garage', hatc: 'Garage', hato: 'Garage', crashl: 'Garage', crashr: 'Garage', ride: 'Garage' },
     'Seco y corto (real)': { kick: 'Snappy', snare: 'Snappy', rim: 'Snappy', tom: 'Edgy', floor: 'Edgy' }, 'Oscuro (real)': { kick: 'Midnight', snare: 'Midnight', rim: 'Midnight', tom: 'Sticky', floor: 'Sticky' },
+    'Con filo (real)': { kick: 'Edgy', snare: 'Edgy', rim: 'Edgy', tom: 'Edgy', floor: 'Edgy' }, 'Pegajoso (real)': { kick: 'Sticky', snare: 'Sticky', rim: 'Sticky', tom: 'Sticky', floor: 'Sticky' },
+    'Gordo (real)': { kick: 'Garage', snare: 'FAT', rim: 'FAT', tom: 'Garage', floor: 'Garage' }, 'Surf (real)': { kick: 'Snappy', snare: 'Surf', rim: 'Surf' },
     'Máquina 80s': { kick: '1:80s Kick', snare: '1:IOF 80s Snare', tom: '1:80s Tom', floor: '1:Boomy Tom', hatc: '1:Classic Hat', hato: '1:Burn Open Hat', rim: '1:Classic Cowbell', tamb: '1:Classic Tambourine Perc' },
     'Máquina Iron': { kick: '1:Iron Kick', snare: '1:Iron Snare', hatc: '1:Iron Closed Hat', hato: '1:Iron Open Hat', tom: '1:Hard Tom', floor: '1:Skyscraper Tom', rim: '1:Vandal Perc' },
     'Máquina Sabotage': { kick: '1:Sabotage Kick', snare: '1:Sabotage Snare', hatc: '1:Sabotage Closed Hat', hato: '1:Sabotage Open Hat', rim: '1:Sabotage Clap', tom: '1:Ghosts Tom', floor: '1:Ignorant Tom' },
