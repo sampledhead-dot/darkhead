@@ -86,6 +86,13 @@
     macros.forEach((m, i) => { set(d, 'MacroDisplayNames.' + i, m[0]); man(d, 'MacroControls.' + i, clamp(m[1], 0, 127)); set(d, 'MacroDefaults.' + i, m[1]); }); return d;
   }
   const named = (d, n) => { set(d, 'UserName', n); return d; };
+  /* amplis de Bruno (26.12.91): saturación suave y la misma curva de filtros que rack-dsp.js (Cab 7 y 8), con dispositivos de Live */
+  const CABQ = { 7: ['GR Bass Cube 1x12', [[1, 38, 0, 0.75], [2, 90, 1.8, 0.7], [3, 650, -1.5, 0.9], [3, 2800, 1.25, 0.9], [6, 9000, 0, 0.75]]], 8: ['Roland Cube 60', [[1, 82, 0, 0.75], [2, 140, 1.5, 0.7], [3, 500, -2, 0.9], [3, 2700, 3.6, 0.9], [6, 4800, 0, 0.75]]] };
+  L.cabDevices = function (k, drive, out) {
+    const [n, c] = CABQ[k], s = named(frag('Saturator'), n), e = named(frag('Eq8'), n + ' · altavoz'); man(s, 'Type', 1); man(s, 'PreDrive', drive); man(s, 'PostDrive', out);
+    for (let i = 0; i < 8; i++) if (sub(e, 'Bands.' + i)) man(e, 'Bands.' + i + '/ParameterA/IsOn', 'false');
+    c.forEach(([m, f, g, q], i) => { const p = 'Bands.' + i + '/ParameterA/'; man(e, p + 'IsOn', 'true'); man(e, p + 'Mode', m); man(e, p + 'Freq', f); man(e, p + 'Gain', g); man(e, p + 'Q', q); }); return [s, e];
+  };
   L.dualDevices = function (p) {
     const q = Object.assign({}, DH.RK ? DH.RK.def('dual') : {}, p), M127 = 127, drop = clamp(q.drop || 0, 0, 12), V = 'MixerDevice/Volume', VR = [0.0003162277571, 1];
     const shift = (n, st, tone) => { const s = named(frag('Shifter'), n); man(s, 'Pitch_Coarse', st - drop); man(s, 'Pitch_WindowSize', st > 0 ? 0.03 : 0.06); man(s, 'Global_Tone', tone || 22000); return s; };
@@ -103,7 +110,8 @@
     const f2 = muff('Creamy Pi', q.bf, q.bt, q.bm), eq = frag('Eq8'), a2 = named(frag('Amp'), 'Ampli de guitarra'), c2 = frag('Cabinet'); man(eq, 'Bands.0/ParameterA/IsOn', 'true'); man(eq, 'Bands.0/ParameterA/Mode', 1); man(eq, 'Bands.0/ParameterA/Freq', 150);
     man(f2, 'Output', 0); man(a2, 'AmpType', 2); man(a2, 'Gain', 4); man(a2, 'Volume', 7); man(c2, 'CabinetType', 2); man(c2, 'MicrophonePosition', 1); L.macro(f2, 'Gain', 5, 0, 1);
     for (const x of [a1, c1, a2, c2]) if (!q.amp) man(x, 'On', 'false'); man(c1, 'On', 'false');   // medido en Live 12.3.2: el altavoz de bajo quitaba 7–15 dB por encima de 500 Hz; apagado se parece más a DarkHead y a la demo
-    return fxRack('Pedalera de dos amplis', [{ name: 'Bajo', devs: [d1, f1, ch, a1, c1], vol: q.av, pan: 0, map: b => L.macro(b, V, 6, VR[0], VR[1]) }, { name: 'Octavado (guitarra)', devs: [leap, f2, eq, a2, c2], vol: q.bv, pan: q.bp || 0, map: b => L.macro(b, V, 7, VR[0], VR[1]) }],
+    const br = q.amp > 1, A1 = br ? L.cabDevices(7, 1, -3.7) : [a1, c1], A2 = br ? L.cabDevices(8, 3.5, -3.7) : [a2, c2];   // salida medida en Live 12.3.2 frente a la app
+    return fxRack('Pedalera de dos amplis', [{ name: br ? 'Bajo · GR Cube' : 'Bajo', devs: [d1, f1, ch, ...A1], vol: q.av, pan: 0, map: b => L.macro(b, V, 6, VR[0], VR[1]) }, { name: br ? 'Octavado · Roland Cube 60' : 'Octavado (guitarra)', devs: [leap, f2, eq, ...A2], vol: q.bv, pan: q.bp || 0, map: b => L.macro(b, V, 7, VR[0], VR[1]) }],
       [['Drop', drop / 12 * M127], ['Fuzz bajo', q.am * M127], ['Sustain bajo', q.af * M127], ['Chorus', q.ac * M127], ['+OCT', lv(q.up)], ['Sustain Creamy', q.bf * M127], ['Vol. bajo', lv(lin(q.av || 0))], ['Vol. octavado', lv(lin(q.bv || 0))]]);
   };
   /* ---- rack de DarkHead → dispositivos de Live. Lo que no tiene equivalente se apunta en miss (está en la pista «Audio DarkHead»). ---- */
@@ -120,7 +128,8 @@
       else if (e.t === 'oct') { const v = x => x > 0.001 ? 20 * Math.log10(x) : -70, up = shf('+OCT', 12, [0, 7, 14][q.det]); man(up, 'Global_Tone', q.tm === 0 ? 900 * Math.pow(15.5, clamp(q.tone, 0, 1)) : 22000); out.push(fxRack(n, [{ name: '+OCT', devs: [up], vol: v(q.up) }, { name: 'DRY', devs: [], vol: v(q.dry) }, { name: '−OCT', devs: [shf('−OCT', -12)], vol: v(q.sub) }], [])); if (q.fz) miss.push(n + ': congelar'); }
       else if (e.t === 'muff') { const f = named(frag('Pedal'), n); man(f, 'Type', 2); man(f, 'Gain', clamp(q.sus, 0, 1)); man(f, 'Treble', clamp((q.tone - 0.5) * 1.4, -1, 1)); man(f, 'Mid', -0.25); man(f, 'Output', clamp(q.vol - 4 * q.sus, -20, 20)); man(f, 'DryWet', q.mix); if (q.low > 0) { man(f, 'Bass', 0.3); } out.push(f); }
       else if (e.t === 'amp') {
-        if (q.k < 3 || q.k === 6) { const a = named(frag('Amp'), n), c = frag('Cabinet'); man(a, 'AmpType', q.k === 0 ? 6 : 2); man(a, 'Gain', clamp(1 + q.g * 8, 0, 10)); man(a, 'Volume', 7); man(a, 'DualMono', kind === 'bass' ? 'false' : 'true'); man(c, 'CabinetType', q.k === 0 ? 4 : q.k === 2 ? 0 : 2); if (q.k === 0) { man(a, 'Middle', 10); man(c, 'On', 'false'); } man(c, 'MicrophonePosition', q.mic > 0.6 ? 0 : q.mic > 0.25 ? 1 : 2); man(c, 'DualMono', kind === 'bass' ? 'false' : 'true'); out.push(q.mix >= 0.995 ? a : par(n, q.mix, [a, c])); if (q.mix >= 0.995) out.push(c); }
+        if (q.k > 6) { const v = L.cabDevices(q.k, 20 * Math.log10(1 + 14 * q.g * q.g), -14.4 * Math.log10(1 + 14 * q.g * q.g) + (q.mix >= 0.995 ? q.vol : 0)); if (q.mix >= 0.995) out.push(...v); else out.push(par(n, q.mix, v)); }
+        else if (q.k < 3 || q.k === 6) { const a = named(frag('Amp'), n), c = frag('Cabinet'); man(a, 'AmpType', q.k === 0 ? 6 : 2); man(a, 'Gain', clamp(1 + q.g * 8, 0, 10)); man(a, 'Volume', 7); man(a, 'DualMono', kind === 'bass' ? 'false' : 'true'); man(c, 'CabinetType', q.k === 0 ? 4 : q.k === 2 ? 0 : 2); if (q.k === 0) { man(a, 'Middle', 10); man(c, 'On', 'false'); } man(c, 'MicrophonePosition', q.mic > 0.6 ? 0 : q.mic > 0.25 ? 1 : 2); man(c, 'DualMono', kind === 'bass' ? 'false' : 'true'); out.push(q.mix >= 0.995 ? a : par(n, q.mix, [a, c])); if (q.mix >= 0.995) out.push(c); }
         else { const s = named(frag('Saturator'), n); man(s, 'Type', 1); man(s, 'PreDrive', 24 * q.g); man(s, 'PostDrive', -10 * q.g); out.push(eq(n, q.k === 4 ? [[1, 400], [1, 400], [3, 1600, 5, 1], [6, 3200], [6, 3200]] : q.k === 5 ? [[1, 250], [3, 1200, 5, 0.8], [6, 4500], [6, 4500]] : [[1, 300], [3, 2000, 4, 0.8], [6, 6000]]), s); }
       }
       else if (e.t === 'dbl') { const v = 20 * Math.log10(Math.max(0.001, q.mix * 1.4)); out.push(fxRack(n, [{ name: 'Directo', devs: [], vol: 20 * Math.log10(1 - q.mix * 0.4) }, { name: 'Izquierda', devs: [shf('+' + q.c + ' cents', 0, q.c), dly(q.tl + ' ms', q.tl, q.fb)], vol: v, pan: -1 }, { name: 'Derecha', devs: [shf('−' + q.c + ' cents', 0, -q.c), dly(q.tr + ' ms', q.tr, q.fb)], vol: v, pan: 1 }], [])); }

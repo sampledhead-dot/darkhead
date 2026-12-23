@@ -103,7 +103,16 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
     «Decay» segundos; delay ping-pong: la realimentación actúa cada dos ecos; reverbs ajustadas por energía y caída. Una escena con cuatro reverbs grabada pista a pista: nivel y timbre a unos 2 dB de la app.
   - Volumen por fuerza de cada celda medido en la app; bajo, sinte, teclas y guitarra se sueltan con la nota (A-S-R). Los niveles se corrigen tocando el clip como lo hará el Move (`play`) y comparando con la app:
     equilibrio entre pistas a 1 dB, picos de la mezcla en torno a −2 dB. El set lleva tonalidad y escala.
-  - No pasa: bajar con el bombo (el Move no lo tiene por pista), el máster y la voz.
+  - **Segunda vuelta, tras otra escucha suya** («las baterías siguen flojas y todo demasiado sintético»; quiere la escala puesta y que la batería sea la de la app, que ya lo era):
+    - Volumen: el Move se iguala a la app **con su máster** (entre −14 y −10,5 dB de media), con recorte suave en las muestras (+5,5 dB la batería, +2,5 las demás) y picos de hasta +5,5 dB antes del limitador del Move;
+      la batería, 1,5 dB por encima. El color del máster (graves y agudos) pasa al ecualizador del máster del Move. Grabado en Live con «Demo Manchester»: −10,4 LUFS (la app, −10,1). «Puntualidad» pasa de −16,6 a −12,6 (simulado).
+    - Naturalidad: las celdas libres llevan un golpe suave y otra toma de caja, bombo, rim, toms y charles, y las notas se reparten entre ellas. La reverb de bombo, caja, rim y toms va grabada; platos y charles usan la del Move.
+    - **Dos modos** (`moveDialog`, `exportMove({name, mode})`): `inst`, bajo, sinte, teclas y guitarra como `melodicSampler` (una muestra, notas reales, se puede cambiar de instrumento); `pads`, una muestra por nota.
+      Las pistas melódicas vacías llevan ya su sonido. Comprobado en Live: afinación, soltado y nivel del bajo, a menos de 0,1 dB de lo calculado; la guitarra, unos 2 dB más alta (seguramente por su eco y su reverb, que el cálculo no suma).
+    - Tono y escala (petición expresa del usuario): el set lleva los elegidos en la app (`rootNote`, `scale`, `melodicLayout: inKey`), y se pueden cambiar al exportar. Si las notas encajan mejor en otra tonalidad (`moveKey`), solo avisa. `presetUri` vacío y el nombre real del kit y de cada sonido (antes ponía «Caption Kit»).
+  - **Amplis de Bruno** (dato suyo, 23-12-2026: GR Bass Cube y Roland Cube 60 de los 80): opción nueva y de serie en «Dos amplis», y dos tipos más en «Ampli y altavoz» (`Cab` 7 y 8). Curvas aproximadas a partir de
+    las fichas (1x12 con trompeta, 38 Hz–18 kHz; transistores, 1x12), no medidas en los aparatos. Los proyectos guardados siguen con los genéricos. En Live, Saturator + EQ Eight con la misma curva (`L.cabDevices`); nivel medido.
+  - No pasa: bajar con el bombo (el Move no lo tiene por pista), el resto del máster y la voz.
   - **Rehacer una pista** (`regen`): cada clip generado guarda su origen (`clip.g`: semilla, sección, acordes, tono y huella). «Lo que toca» en todas las pistas (`S.tracks[t].role`; la batería, el ritmo de otro
     estilo) se aplica al momento, y 🎲 da otra versión en toda la canción o en una escena, con los acordes que ya suenan. Las partes que siempre salían igual cambian con `DH.gen.mutate`. ↶ deshace.
     En «Generar», las opciones se aplican al tocarlas a los clips sin editar; tono y escala transportan la canción.
