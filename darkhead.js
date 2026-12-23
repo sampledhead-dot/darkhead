@@ -27,7 +27,7 @@
   const step = t => { try { if (window.SH && SH.report) SH.report.step(t); } catch (e) {} };
   function reportDl(where, err) { if (window.SH && SH.report) SH.report.download(where, err); else alert('Informe no disponible: ' + (err && err.message || where || '')); }
   function reportError(where, e) { console.error('[DarkHead]', where, e); toast('Error en ' + where + ': ' + (e && e.message || e) + ' — se descarga el informe'); reportDl(where, e); }
-  if (window.SH && SH.report) SH.report.install({ me: 'darkhead', version: VERSION, auto: true, options: () => ({ estilo: S.style, bpm: S.bpm, tonalidad: S.root, escala: S.scale, pistas: S.tracks.map(t => t.inst).join(','), bateria: S.drums.src, calidad: S.drums.quality, paquete: drums && drums.bd ? (drums.bd.embedded ? 'incluido' : Object.keys(drums.bd.zips).length + ' zips') : 'no', grooves: DH.grooves.list.length, escenas: S.scenes.length, loops: S.loops.length, audio: actx ? actx.sampleRate + ' Hz, ' + actx.state + ', latencia ' + Math.round(((actx.baseLatency || 0) + (actx.outputLatency || 0)) * 1000) + ' ms' : 'sin crear', movil: MOBILE, ajustesAudio: AUD, master: S.master.preset + (mixer ? ' · ' + mixer.liveMode + (mixer.node ? '' : ' (sin worklet: ' + (mixer.err || '?') + ')') : ''), notasPerdidas: T.lost, bassHead: HAS_BH, bajoReal: HAS_BH && BH.hasBajos() ? 'cargado' : 'no' + (HAS_BH && BH.bajosError ? ' (' + BH.bajosError + ')' : ''), rack: actx ? !!actx._dhRackOk : 'sin crear', niveles: soundInfo(), arreglos: healLog.slice(-12), voz: hasVoz() ? S.voces.length + ' tomas' + (VZ.err ? ': ' + VZ.err : '') : 'no', sonidos: TRS.map(t => sndName(t)).join(' / '), tempos: S.scenes.map(x => x.bpm || 0).join(',') }) });
+  if (window.SH && SH.report) SH.report.install({ me: 'darkhead', version: VERSION, auto: true, options: () => ({ estilo: S.style, bpm: S.bpm, tonalidad: S.root, escala: S.scale, pistas: S.tracks.map(t => t.inst).join(','), bateria: S.drums.src, calidad: S.drums.quality, paquete: drums && drums.bd ? (drums.bd.embedded ? 'incluido' : Object.keys(drums.bd.zips).length + ' zips') : 'no', grooves: DH.grooves.list.length, escenas: S.scenes.length, loops: S.loops.length, audio: actx ? actx.sampleRate + ' Hz, ' + actx.state + ', latencia ' + Math.round(((actx.baseLatency || 0) + (actx.outputLatency || 0)) * 1000) + ' ms' : 'sin crear', movil: MOBILE, ajustesAudio: AUD, master: S.master.preset + (mixer ? ' · ' + mixer.liveMode + (mixer.node ? '' : ' (sin worklet: ' + (mixer.err || '?') + ')') : ''), notasPerdidas: T.lost, cortes: actx ? CUT.n + ' sonando (' + Math.round(CUT.ms) + ' ms en total)' + (CUT.ok ? '' : ' · estimados') + ' · ' + cfgName(audCfg()) + ' · bloque real ' + (actx.renderQuantumSize || 128) + ' · nivel ' + (AUD.lvl || 0) + (fzOn() ? ' · preparados ' + FZ.map.size : '') : 'sin crear', bassHead: HAS_BH, bajoReal: HAS_BH && BH.hasBajos() ? 'cargado' : 'no' + (HAS_BH && BH.bajosError ? ' (' + BH.bajosError + ')' : ''), rack: actx ? !!actx._dhRackOk : 'sin crear', niveles: soundInfo(), arreglos: healLog.slice(-12), voz: hasVoz() ? S.voces.length + ' tomas' + (VZ.err ? ': ' + VZ.err : '') : 'no', sonidos: TRS.map(t => sndName(t)).join(' / '), tempos: S.scenes.map(x => x.bpm || 0).join(',') }) });
   else { window.addEventListener('error', e => console.error(e.message)); }
 
   /* ============ estado ============ */
@@ -116,7 +116,48 @@
 
   /* ============ audio: un motor por pista ============ */
   let actx = null, mixer = null, drums = null, starting = null; const ENG = [];
-  function latencyHint() { const l = AUD.lat === 'auto' ? (MOBILE ? 'stable' : 'low') : AUD.lat; return l === 'stable' ? 'playback' : 'interactive'; }
+  /* cómo se pide el audio (26.12.91). h: latencia; q: muestras por bloque (Chrome 152 o posterior; los demás siguen con 128); prep: clips preparados.
+   * En el móvil del usuario, con 128 por bloque, 83 cortes en 32 s: el procesador no llegaba. Con bloques de 1024 el mismo sonido cuesta un tercio menos. */
+  function audCfg() {
+    if (AUD.lat === 'low') return { h: 'interactive', q: 0 }; if (AUD.lat === 'stable') return { h: 'playback', q: MOBILE ? 1024 : 0 };
+    if (AUD.cfg) return AUD.cfg; return MOBILE ? { h: 0.12, q: 1024 } : { h: 'interactive', q: 0 };
+  }
+  const cfgName = c => (typeof c.h === 'number' ? Math.round(c.h * 1000) + ' ms' : c.h === 'playback' ? 'estable' : 'baja') + ' · bloques de ' + (c.q || 128) + (c.prep ? ' · clips preparados' : '');
+  function newCtx(c) { const AC = window.AudioContext || window.webkitAudioContext, o = { latencyHint: c.h }; if (c.q) o.renderSizeHint = c.q; try { return new AC(o); } catch (e) { return new AC({ latencyHint: MOBILE ? 'playback' : 'interactive' }); } }
+  /* cortes de audio: los cuenta el navegador (playbackStats, Chrome 146 o posterior); si no puede, se nota porque el reloj del audio se atrasa */
+  const CUT = { n: 0, ms: 0, last: 0, t: [], c0: 0, p0: 0, step: 0, at: 0, ok: false };
+  function cutsNow() { const p = actx && (actx.playbackStats || null); if (p && p.underrunEvents != null) { CUT.ok = true; return { n: p.underrunEvents, ms: p.underrunDuration * 1000 }; } return null; }
+  function cutWatch() {
+    if (!actx || actx.state !== 'running' || CUT.test) { CUT.p0 = 0; return; } const now = performance.now(), c = cutsNow(); let d = 0;
+    if (c) { d = c.n - CUT.last; CUT.last = c.n; CUT.ms = c.ms; } else { const a = actx.currentTime * 1000; if (CUT.p0 && now - CUT.p0 < 1500) { const lag = (now - CUT.p0) - (a - CUT.c0); if (lag > 60 && lag < 1000) { d = 1; CUT.ms += lag; } } CUT.p0 = now; CUT.c0 = a; }
+    if (!T.playing) { CUT.at = now; CUT.t.length = 0; return; } if (now - CUT.at < 1500 || d <= 0) return; CUT.n += d; CUT.t.push(now); while (CUT.t.length && now - CUT.t[0] > 6000) CUT.t.shift(); if (curView === 'sonidos') audInfo();
+    if (CUT.t.length < 3 || now - (CUT.last2 || 0) < 9000) return; CUT.last2 = now; CUT.t.length = 0; ease();
+  }
+  // el aparato no llega: se le quita trabajo por pasos (y se recuerda para la próxima vez)
+  function ease() {
+    if (AUD.prep === 'auto' && !FZ.auto) { FZ.auto = true; AUD.easy = 1; saveAud(); step('cortes de audio (' + CUT.n + '): clips preparados'); toast('El móvil no llega a tiempo: preparo los clips para que no se corte'); fzTouched(); return; }
+    if (AUD.lvl !== 2 && LIGHT) { AUD.lvl = 2; saveAud(); step('cortes de audio (' + CUT.n + '): menos voces y reverb más corta'); easeMix(); toast('Aligero la mezcla mientras suena. Al exportar va completa'); return; }
+    if (!CUT.told) { CUT.told = true; step('cortes de audio (' + CUT.n + '): ya no queda nada que aligerar'); toast('Sigue habiendo cortes. En «Sonidos › Audio del dispositivo», prueba «Buscar el mejor ajuste»'); }
+  }
+  function easeMix() { if (!mixer) return; const lo = AUD.lvl === 2; mixer.maxRev = lo ? 0.9 : 0; if (drums) drums.maxVoices = LIGHT ? (lo ? 14 : 24) : 48; for (const e of ENG) { if (e && e.synth) e.synth.maxVoices = LIGHT ? (lo ? 5 : 8) : 16; if (e && e.smp) e.smp.maxVoices = LIGHT ? (lo ? 9 : 14) : 28; } applyMix(); }
+  setInterval(() => { try { cutWatch(); } catch (e) { console.warn('[DarkHead] cortes', e); } }, 500);
+  // cierra el audio y lo abre otra vez con otros ajustes, sin salir de la app
+  async function resetAudio() {
+    if (starting) await starting.catch(() => {}); if (!actx) return; stopAll(); const c = actx, dc = drums && drums.cache; await new Promise(r => setTimeout(r, 120)); for (const t of TRS) killEngine(t); if (hasVoz()) vozOff(); FZ.map.clear(); FZ.bytes = 0; FZ.ver++; actx = null; mixer = null; drums = null; recM = null; CUT.last = 0; CUT.p0 = 0;
+    try { await c.close(); } catch (e) {} await ensureAudio(); if (dc && drums) drums.cache = dc; easeMix(); if (curView === 'mezcla') renderMixer();
+  }
+  /* prueba: toca la escena elegida con varios ajustes y se queda con el de menos latencia que no se corta */
+  async function audTest() {
+    const s = TRS.some(t => clipOf(sel.s, t)) ? sel.s : S.scenes.findIndex((_, i) => TRS.some(t => clipOf(i, t))); if (s < 0) return toast('Primero genera o abre una canción'); await ensureAudio(); if (!cutsNow()) return toast('Este navegador no cuenta los cortes: hace falta Chrome 146 o posterior');
+    const L = MOBILE ? [{ h: 0.04, q: 512 }, { h: 0.12, q: 1024 }, { h: 'playback', q: 1024 }, { h: 0.04, q: 512, prep: 1 }, { h: 0.12, q: 1024, prep: 1 }, { h: 'playback', q: 0 }] : [{ h: 'interactive', q: 0 }, { h: 0.04, q: 512 }, { h: 0.12, q: 1024 }], was = Object.assign({}, AUD), R = []; let stop = false;
+    dialog('<h2>Prueba de audio</h2><p class="note" style="margin:0">Vas a oír la misma escena ' + L.length + ' veces, unos 7 segundos cada una. No toques nada más mientras tanto.</p><div id="atL" class="note" style="margin:0;color:var(--ink);line-height:1.6"></div><button id="atNo">Parar</button>'); $('atNo').onclick = () => { stop = true; }; const show = x => { const e = $('atL'); if (e) e.innerHTML = R.map(q => (q.n ? '✕ ' : '✓ ') + esc(cfgName(q.c)) + ': <b>' + (q.n ? q.n + ' cortes (' + Math.round(q.ms) + ' ms)' : 'sin cortes') + '</b> · tarda ' + q.lat + ' ms').join('<br>') + (x ? '<br>' + esc(x) : ''); };
+    CUT.test = true; try {
+      for (let i = 0; i < L.length && !stop; i++) {
+        const c = L[i]; show('Probando ' + (i + 1) + ' de ' + L.length + ': ' + cfgName(c) + '…'); AUD.lat = 'auto'; AUD.cfg = c; AUD.prep = c.prep ? 'on' : 'off'; AUD.lvl = 0; FZ.auto = false; await resetAudio(); if (c.prep) await fzPrep([s], true); await launchScene(s); await new Promise(r => setTimeout(r, 1800)); const a = cutsNow(), t0 = performance.now(); while (performance.now() - t0 < 6000 && !stop && T.playing) await new Promise(r => setTimeout(r, 100)); const b = cutsNow(), o = { c, n: b.n - a.n, ms: b.ms - a.ms, lat: Math.round(((actx.baseLatency || 0) + (actx.outputLatency || 0)) * 1000), q: actx.renderQuantumSize || 128 }; stopAll(); if (stop && performance.now() - t0 < 5000) break; R.push(o); step('prueba de audio: ' + cfgName(c) + ' → ' + o.n + ' cortes, ' + Math.round(o.ms) + ' ms · latencia ' + o.lat + ' ms · bloque real ' + o.q); show();
+      } } catch (e) { reportError('prueba de audio', e); } CUT.test = false; Object.assign(AUD, was); if (!('cfg' in was)) delete AUD.cfg; if (!('lvl' in was)) delete AUD.lvl;
+    if (!stop && R.length) { const ok = R.filter(q => q.n <= 1).sort((a, b) => (a.c.prep || 0) - (b.c.prep || 0) || a.lat - b.lat), w = ok[0] || R.slice().sort((a, b) => a.ms - b.ms)[0]; AUD.lat = 'auto'; AUD.cfg = { h: w.c.h, q: w.c.q, prep: w.c.prep || 0 }; AUD.prep = 'auto'; AUD.easy = w.c.prep ? 1 : 0; AUD.lvl = ok.length ? 0 : 2; FZ.auto = !!w.c.prep; saveAud(); step('prueba de audio: se queda ' + cfgName(w.c)); show((ok.length ? 'Me quedo con: ' : 'Ninguno va limpio del todo. Me quedo con el que menos se corta y aligero la mezcla: ') + cfgName(w.c)); } else show('Parada: sigue como estaba.');
+    await resetAudio(); if ($('atNo')) { $('atNo').textContent = 'Cerrar'; $('atNo').onclick = closeDlg; } if (curView === 'sonidos') fillSounds();
+  }
   function syncDrums(d) {
     d.src = S.drums.src; d.room = S.drums.room; d.quality = S.drums.quality; Object.assign(d.kit, S.drums.kit);
     d.piece = S.drums.piece.map(p => Object.assign({}, p)); d.applyMix(); if (d.bd) d.bd.selc = {};
@@ -182,14 +223,14 @@
     if (actx) { if (actx.state === 'suspended') await actx.resume(); return; }
     if (starting) return starting;
     starting = (async () => {
-      step('crear audio (' + latencyHint() + ')');
-      actx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: latencyHint() });
+      const ac = audCfg(); step('crear audio (' + cfgName(ac) + ')');
+      actx = newCtx(ac); CUT.last = 0;
       mixer = new DH.Mixer(actx, TRS.map(kindOf), { light: LIGHT });
       await mixer.initMaster(AUD.mst); mixer.meterCb = showMasterMeter; mixer.onfail = (st, w, why) => { const t = mixer.strips.indexOf(st); if (t < 0) return; if (w === 'rack') heal(t, 'rack', why); else { healLog.push(TRK(t).name + ': ' + why); step('sonido: ' + TRK(t).name + ': efecto ' + why); } }; if (!actx._dhRackOk) step('rack: no ha cargado');
       for (const t of TRS) await buildEngine(t);
-      applyMix();
+      if (AUD.lvl === 2) easeMix(); applyMix();
       if (actx.state === 'suspended') await actx.resume();
-      step('audio listo ' + actx.sampleRate + ' Hz · máster ' + mixer.liveMode + (mixer.node ? '' : ' (sin worklet)') + ' · pistas ' + TRS.map(kindOf).join(',')); setupMidi(); audInfo();
+      step('audio listo ' + actx.sampleRate + ' Hz · bloque ' + (actx.renderQuantumSize || 128) + ' · máster ' + mixer.liveMode + (mixer.node ? '' : ' (sin worklet)') + ' · pistas ' + TRS.map(kindOf).join(',')); setupMidi(); audInfo();
     })();
     try { await starting; } catch (e) { reportError('crear audio', e); throw e; } finally { starting = null; }
   }
@@ -288,7 +329,9 @@
     }
     for (const t of TRS) { const L = libOf(S.tracks[t]); if (L && L.k === 'inst' && notesOfT(t).length) { const p = loadInst(t).catch(e => { console.warn('[DarkHead] instrumento', e); toast(TRK(t).name + ': no se han podido cargar las muestras (' + e.message + ')'); }); await Promise.race([p, new Promise(r => setTimeout(r, 15000))]); } }
     for (const s of list) for (const t of loopTracks()) { const c = clipOf(s, t); const lp = c && c.loop && loopById(c.loop); if (lp) loopBuffer(actx, lp, bpmOf(s)); }
-    if (fzOn()) { const p = fzPrep(list.slice(0, scenes ? 4 : 2), true).then(() => fzPrep(list)); if (!T.playing) await Promise.race([fzPrep(list.slice(0, 1), true), new Promise(r => setTimeout(r, 5000))]); p.catch(() => {}); }
+    if (fzOn()) {   // con la música parada: primero la escena que va a sonar y los motores que no se pueden calcular mientras suena (bajo), con un límite de espera
+      if (!T.playing) { const w = fzPrep(list.slice(0, 1), true).then(() => fzPrep(list, true, 'main')), tk = setTimeout(() => toast('Preparando los clips…'), 700); await Promise.race([w, new Promise(r => setTimeout(r, 12000))]); clearTimeout(tk); } fzPrep(list).catch(() => {});
+    }
     if (vp && VZ.wait) { toast('Preparando la voz…'); await Promise.race([vp, new Promise(r => setTimeout(r, 12000))]); }
   }
   const SWL = 2;   // negras que dura el golpe al revés del final de una escena
@@ -392,14 +435,14 @@
   }
   /* ============ clips preparados: en aparatos justos, cada clip (menos la batería) se calcula de antemano con sus efectos y en directo solo se reproduce ============
    * El volumen, el panorama, el delay y la reverb siguen en directo. Si se toca algo del clip o del sonido, esa pista vuelve a sonar en directo y se prepara otra vez. */
-  const FZ = { auto: false, map: new Map(), ver: 0, keys: new Map(), busy: null, bytes: 0, max: (LIGHT ? 70 : 240) * 1e6, src: TRS.map(() => []), chk: 0, n: 0 };
+  const FZ = { auto: !!AUD.easy, map: new Map(), ver: 0, keys: new Map(), busy: null, bytes: 0, max: (LIGHT ? 70 : 240) * 1e6, src: TRS.map(() => []), chk: 0, n: 0 };
   const fzOn = () => AUD.prep === 'on' || (AUD.prep === 'auto' && FZ.auto), fzCan = (t, c) => !!c && !isDr(t) && !c.laps && !hasCond(c) && !(c.loop ? !loopById(c.loop) : !(c.notes || []).length);
   function fzKey(s, t) { const id = s + '|' + t, o = FZ.keys.get(id); if (o && o.ver === FZ.ver) return o.key; const c = clipOf(s, t), tr = S.tracks[t]; let key = ''; if (fzCan(t, c)) { const fx = Object.assign({}, tr.fx, { dly: 0, rev: 0, preset: '' }), lp = c.loop && loopById(c.loop); key = JSON.stringify([c.notes, c.loop, c.steps || c.bars, lp ? [lp.ver, lp.bars, lp.mode, lp.gain, lp.pitch, lp.region] : 0, tr.inst, tr.snd, fx, S.feel, bpmOf(s), fx.duck > 0 && clipOf(s, 0) ? clipOf(s, 0).notes : 0, S.tracks.some(x => x.fx && x.fx.drive > 0)]); } FZ.keys.set(id, { ver: FZ.ver, key }); return key; }
   const fzGet = (s, t) => { const k = fzKey(s, t), b = k && FZ.map.get(k); if (b) b.used = ++FZ.n; return b || null; };
-  function fzPrep(list, wait) {   // prepara lo que falte de esas escenas, de una en una
+  function fzPrep(list, wait, only) {   // prepara lo que falte de esas escenas, de una en una
     if (!fzOn() || !actx) return Promise.resolve(); const run = (FZ.busy || Promise.resolve()).then(async () => {
       for (const s of list) for (const t of TRS) {
-        const k = fzKey(s, t); if (!k || FZ.map.has(k)) continue; const LB = libOf(S.tracks[t]); if (T.playing && !wait && ((kindOf(t) === 'bass' && !LB) || (LB && LB.k === 'dhs'))) continue;   // esos motores se calculan en el hilo principal: solo con la música parada
+        const k = fzKey(s, t); if (!k || FZ.map.has(k)) continue; const LB = libOf(S.tracks[t]), main = (kindOf(t) === 'bass' && !LB) || (LB && LB.k === 'dhs'); if ((only === 'main' && !main) || (T.playing && main && (!wait || only))) continue;   // esos motores se calculan en el hilo principal: solo con la música parada
         const L = clipBeats(clipOf(s, t)); let x; try { x = await render({ parts: [{ s, start: 0, len: L, all: 1 }], beats: L }, { only: t, pre: true, noSends: true, noNorm: true, sr: actx.sampleRate }); } catch (e) { console.warn('[DarkHead] preparar clip', e); return; }
         if (fzKey(s, t) !== k) continue; let e = x[0].length - 1; const min = Math.round(L * 60 / bpmOf(s) * actx.sampleRate); while (e > min && Math.abs(x[0][e]) < 1e-4 && Math.abs(x[1][e]) < 1e-4) e--; const b = actx.createBuffer(2, e + 1, actx.sampleRate); x.forEach((y, c) => b.copyToChannel(y.subarray(0, e + 1), c)); FZ.map.set(k, { b, used: ++FZ.n, bytes: (e + 1) * 8 }); FZ.bytes += (e + 1) * 8;
         while (FZ.bytes > FZ.max && FZ.map.size > 4) { let o = null; for (const [q, v] of FZ.map) if (!o || v.used < o[1].used) o = [q, v]; FZ.map.delete(o[0]); FZ.bytes -= o[1].bytes; } await new Promise(r => setTimeout(r, 5));
@@ -1507,8 +1550,9 @@
     cuts.forEach((c, i) => { const k = base + i; if (k > 63) return; while (P.length < k) P.push(null); const e = i + 1 < cuts.length ? cuts[i + 1] : b; P[k] = { a: lp.audio, n: lp.name.slice(0, 12) + ' ' + (i + 1), s: c, e, v: lp.gain || 0, p: lp.pitch || 0, pan: 0, g: 0, c: grp, r: 0 }; const tb = (c - a) / (b - a) * L; notes.push({ t: Math.round(tb * 96) / 96, d: Math.max(0.1, (e - c) / (b - a) * L), p: 36 + k, v: 0.8 }); n++; });
     if (clip && n) S.scenes[sel.s].clips[ck(t)] = { notes, bars: lp.bars }; return n;
   }
-  function audInfo() { $('audInfo').textContent = actx ? actx.sampleRate + ' Hz · ' + Math.round(((actx.baseLatency || 0) + (actx.outputLatency || 0)) * 1000) + ' ms' + (LIGHT ? ' · móvil' : '') : (LIGHT ? 'móvil: modo ligero' : ''); }
-  $('aLat').onchange = () => { AUD.lat = $('aLat').value; saveAud(); toast('Latencia: se aplica al volver a abrir DarkHead'); };
+  function audInfo() { $('audInfo').textContent = actx ? actx.sampleRate + ' Hz · ' + Math.round(((actx.baseLatency || 0) + (actx.outputLatency || 0)) * 1000) + ' ms' + ' · ' + CUT.n + (CUT.n === 1 ? ' corte' : ' cortes') : (LIGHT ? 'móvil: modo ligero' : ''); }
+  $('aLat').onchange = async () => { AUD.lat = $('aLat').value; delete AUD.cfg; AUD.lvl = 0; AUD.easy = 0; FZ.auto = false; saveAud(); await resetAudio(); audInfo(); toast('Latencia cambiada'); };
+  $('aTest').onclick = () => audTest().catch(e => reportError('prueba de audio', e));
   $('aMst').onchange = () => { AUD.mst = $('aMst').value; saveAud(); if (mixer) { mixer.liveSetting = AUD.mst; mixer.setMaster(S.master, true); } renderMasterK(); };
   $('aPrep').onchange = () => { AUD.prep = $('aPrep').value; saveAud(); if (!fzOn()) { FZ.map.clear(); FZ.bytes = 0; } fzTouched(); prepInfo(); };
   $('dSrc').onchange = () => { S.drums.src = $('dSrc').value; if (drums) { syncDrums(drums); if (S.drums.src === 'bd') prepPack(); } save(); };

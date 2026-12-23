@@ -444,12 +444,15 @@
       inp.connect(dry); dry.connect(out); inp.connect(dl[0]); inp.connect(dl[1]);
       lfo.connect(dep[0]); lfo.connect(dep[1]); dep[0].connect(dl[0].delayTime); dep[1].connect(dl[1].delayTime);
       dl.forEach((d, i) => { d.connect(fb[i]); fb[i].connect(d); d.connect(mg, 0, i); });
-      mg.connect(wet); wet.connect(out); lfo.start();
+      mg.connect(wet); wet.connect(out); lfo.start(); let fn = null, fon = false;
       const o = { input: inp, output: out };
       o.set = (mix, rate, depth, base, feedback) => {
         const t = ctx.currentTime; wet.gain.setTargetAtTime(mix, t, 0.02); dry.gain.setTargetAtTime(1 - mix * 0.45, t, 0.02);
         lfo.frequency.setTargetAtTime(rate || 0.6, t, 0.02); const b = base || 0.007, d = (depth == null ? 0.5 : depth) * b * 0.8;
         dl[0].delayTime.value = b; dl[1].delayTime.value = b * 1.13; dep[0].gain.value = d; dep[1].gain.value = -d;
+        const v = { r: rate || 0.6, d, b, f: feedback || 0 }, big = feedback > 0 && mix > 0 && (ctx.renderQuantumSize || 128) > 128 && ctx._dhRackOk;
+        if (big) { if (!fn) fn = new AudioWorkletNode(ctx, 'dh-flan', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], processorOptions: v }); else fn.port.postMessage(v); }
+        if (big && !fon) { fon = true; dl.forEach(d => inp.disconnect(d)); mg.disconnect(); inp.connect(fn); fn.connect(wet); } else if (!big && fon) { fon = false; inp.disconnect(fn); fn.disconnect(); dl.forEach(d => inp.connect(d)); mg.connect(wet); }
         fb[0].gain.value = fb[1].gain.value = feedback || 0;
       };
       o.set(0); return o;

@@ -227,6 +227,14 @@
   }
   const RK = { DEFS: D, def, Chain, order: Object.keys(D) };
   if (typeof registerProcessor === 'function') {
+    // chorus o flanger con realimentación para bloques de más de 128 muestras: con nodos normales, un retardo dentro de un bucle no puede bajar de un bloque y el flanger se rompe
+    registerProcessor('dh-flan', class extends AudioWorkletProcessor {
+      constructor(o) { super(); this.v = o.processorOptions; this.port.onmessage = e => { this.v = e.data; }; this.b = [new Float32Array(8192), new Float32Array(8192)]; this.h = [new Float32Array(128), new Float32Array(128)]; this.w = 0; }   // h: la realimentación llega un bloque de 128 más tarde, como en Chrome
+      process(I, O) { const x = I[0], o = O[0], n = o[0].length, v = this.v, a = x && x[0], c = x && (x[1] || x[0]), S = sampleRate, B = this.b, dp = v.d * S, d0 = v.b * S, d1 = d0 * 1.13; let w = this.w, ph = (currentTime * v.r + 0.7956) % 1; const st = v.r / S;
+        for (let i = 0; i < n; i++) { const m = a ? 0.5 * (a[i] + c[i]) : 0, l = Math.sin(6.283185307179586 * ph) * dp; ph += st; if (ph >= 1) ph -= 1;
+          for (let k = 0; k < 2; k++) { const b = B[k]; const d = k ? d1 - l : d0 + l, h = this.h[k]; b[w] = m + v.f * h[w & 127]; const p = w - (d > 0 ? d : 0) + 8192, j = Math.floor(p), f = p - j, y = b[j & 8191] * (1 - f) + b[(j + 1) & 8191] * f; h[w & 127] = y; o[k][i] = y; } w = (w + 1) & 8191; }
+        this.w = w; return true; }
+    });
     registerProcessor('dh-rack', class extends AudioWorkletProcessor {
       constructor(o) { super(); this.k = new Chain(sampleRate); this.k.onbad = (t, why, n) => this.port.postMessage({ bad: t, why, n }); this.t0 = 0; this.bpm = 120; const s = d => { if (d.rack) this.k.set(d.rack); if (d.bpm) this.bpm = d.bpm; if (d.t0 != null) this.t0 = d.t0; }; if (o.processorOptions) s(o.processorOptions); this.port.onmessage = e => s(e.data); this.L = new Float32Array(128); this.R = new Float32Array(128); }
       process(I, O) { const x = I[0], o = O[0], n = o[0].length, L = this.L, R = this.R; if (x && x.length) { L.set(x[0]); R.set(x[1] || x[0]); } else { L.fill(0); R.fill(0); } const c = this.k.c; c.bps = this.bpm / 60; c.beat = (currentTime - this.t0) * c.bps; this.k.p(L, R, n); o[0].set(L); if (o[1]) o[1].set(R); return true; }

@@ -371,7 +371,7 @@
       if (vz) { this.vz.pad = late; this.vz.set(vz, vz.fx || DH.FX0, !vz.mute && (!anySolo || vz.solo)); }
       const sd = S.sends;
       this.delay.set(Math.min(3.9, (sd.div || 0.75) * 60 / bpm), sd.fb == null ? 0.35 : sd.fb, sd.tone || 3000);
-      this.reverb.set(sd.rev || 'sala', sd.size || 1, this.light ? 1.8 : 6);
+      this.reverb.set(sd.rev || 'sala', sd.size || 1, this.maxRev || (this.light ? 1.8 : 6));
       if (this.ctx.startRendering) this.fader.gain.value = dB(S.master.vol || 0); else this.fader.gain.setTargetAtTime(dB(S.master.vol || 0), this.ctx.currentTime, 0.02);
       this.setMaster(S.master);
     }
