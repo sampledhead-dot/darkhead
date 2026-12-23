@@ -1370,7 +1370,7 @@
       await dbPut('projects', 'ref:' + id, pack); N.ref = ref; } catch (e) { console.warn('[DarkHead] guardar el audio original', e); toast('No hay sitio para guardar la demo: la canción se crea igual'); }
     if (N.ref && N.ref.voz) { N.voces = [{ id: N.ref.id, name: 'Voz de la demo', barT: N.ref.barT, bars: N.ref.bars }]; let b = 0; N.scenes.forEach((x, i) => { const n = A.scenes[i].len * x.reps, a = A.scenes[i].blocks[0][0]; x.v = [a == null ? b : a, n, N.ref.id]; b += n; }); } await loadState({ S: N, AUDIO: AU }); TRS.forEach(t => { if (/^r:/.test(o.m[t])) S.tracks[t].role = o.m[t].slice(2); }); const md = o.m.map((m, t) => m === 'new' ? 'new' : /^r:/.test(m) ? 'new' : m === 'adapt' ? 'adapt' : 'same');
     // el relleno de sinte y teclas es solo una marca: si el estilo no usa esa pista, se queda vacía
-    restyle({ style: o.style, mode: md, sounds: true, tempo: o.tempo, bpm: N.bpm }); for (const t of TRS) if (o.snd[t]) await pickSound(t, o.snd[t]).catch(e => console.warn('[DarkHead] sonido', e)); S.scenes.forEach(sc => { for (const k of ['t1', 't2', 't3']) { const c = sc.clips[k]; if (c && c.notes.length === 1 && c.notes[0].v === 0.1) delete sc.clips[k]; } });
+    restyle({ style: o.style, mode: md, sounds: true, tempo: o.tempo, bpm: N.bpm }); for (const t of TRS) if (o.snd[t]) await pickSound(t, o.snd[t]).catch(e => console.warn('[DarkHead] sonido', e)); S.scenes.forEach(sc => { for (const k of ['t1', 't2', 't3']) { const c = sc.clips[k]; if (c && c.notes && c.notes.length === 1 && c.notes[0].v === 0.1) delete sc.clips[k]; } });
     lastSong = { S: old }; renderGrid(); save(); show('escenas'); toast('Canción creada: ' + S.scenes.length + ' escenas en «' + styleOf().name + '»');
   }
 
