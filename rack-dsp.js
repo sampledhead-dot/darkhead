@@ -237,7 +237,10 @@
     });
     registerProcessor('dh-rack', class extends AudioWorkletProcessor {
       constructor(o) { super(); this.k = new Chain(sampleRate); this.k.onbad = (t, why, n) => this.port.postMessage({ bad: t, why, n }); this.t0 = 0; this.bpm = 120; const s = d => { if (d.rack) this.k.set(d.rack); if (d.bpm) this.bpm = d.bpm; if (d.t0 != null) this.t0 = d.t0; }; if (o.processorOptions) s(o.processorOptions); this.port.onmessage = e => s(e.data); this.L = new Float32Array(128); this.R = new Float32Array(128); }
-      process(I, O) { const x = I[0], o = O[0], n = o[0].length, L = this.L, R = this.R; if (x && x.length) { L.set(x[0]); R.set(x[1] || x[0]); } else { L.fill(0); R.fill(0); } const c = this.k.c; c.bps = this.bpm / 60; c.beat = (currentTime - this.t0) * c.bps; this.k.p(L, R, n); o[0].set(L); if (o[1]) o[1].set(R); return true; }
+      process(I, O) { const x = I[0], o = O[0], N = o[0].length, L = this.L, R = this.R, c = this.k.c, x0 = x && x[0], x1 = x && (x[1] || x[0]); c.bps = this.bpm / 60;
+        for (let p = 0; p < N; p += 128) {   // siempre de 128 en 128, aunque el navegador trabaje con bloques más grandes
+          if (x0) { L.set(x0.subarray(p, p + 128)); R.set(x1.subarray(p, p + 128)); } else { L.fill(0); R.fill(0); } c.beat = (currentTime + p / sampleRate - this.t0) * c.bps; this.k.p(L, R, 128); o[0].set(L, p); if (o[1]) o[1].set(R, p);
+        } return true; }
     });
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = RK;
