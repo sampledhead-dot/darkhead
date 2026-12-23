@@ -252,7 +252,7 @@
     // canción entera: una escena por sección
     song(o) {
       const st = DH.STYLES.find(s => s.id === o.style) || DH.STYLES[0], scenes = [];
-      const secs = o.sections || DH.SECTIONS, R = DH.rng(o.seed || 1);
+      const secs = o.sections || DH.SECTIONS, R = DH.rng((o.seed || 1) * 131 + DH.STYLES.indexOf(st) * 17);   // cada estilo, su groove con la misma semilla
       if (o.useGrooves && DH.grooves.list.length && !o.grooveSong && !st.own) { const gs = DH.grooves.song(o.bpm || st.bpm, R); if (gs) { o = Object.assign({}, o, { grooveSong: gs.song, bpm: gs.bpm }); scenes.grooveSong = gs; } }
       const progMain = o.prog != null ? o.prog : st.progs[0], progB = st.progs[1] != null ? st.progs[1] : progMain, progBr = st.progs[2] != null ? st.progs[2] : progB;
       for (const sec of secs) {

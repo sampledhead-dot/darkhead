@@ -4,7 +4,7 @@
  * Versión común de Sampled Head: la cambia scripts/version.py. */
 (function () {
   'use strict';
-  const VERSION = '26.12.85';
+  const VERSION = '26.12.86';
   const $ = id => document.getElementById(id);
   // 4 pistas como el Move: la 1 siempre es la batería; las otras 3, el instrumento que se elija (se pueden repetir)
   const NT = 4, TRS = [0, 1, 2, 3];
@@ -282,6 +282,7 @@
     requestAnimationFrame(uiLoop); if (ts - lastUi < (LIGHT ? 90 : 45)) return; lastUi = ts;
     if (T.playing && actx) {
       const b = Math.max(0, beatOf(actx.currentTime)); $('pos').textContent = (Math.floor(b / 4) + 1) + '.' + (Math.floor(b % 4) + 1);
+      if (curView === 'escenas' && !gridDown) { const sg = playSig(); if (sg !== gridSig) renderGrid(); }   // al pasar de escena, la marca «▶» sigue a la que suena
       if (curView === 'escenas') document.querySelectorAll('.clip').forEach(el => { const s = +el.dataset.s, t = +el.dataset.t, pl = T.play[t]; const bar = el.querySelector('.bar'); if (pl && pl.s === s) { const L = clipBeats(clipOf(s, t)); bar.style.width = (((b - pl.start) % L + L) % L / L * 100) + '%'; } else if (bar.style.width !== '0px') bar.style.width = '0'; });
       if (curView === 'editar') drawEd();
     }
@@ -295,8 +296,11 @@
     if (c.loop) { const l = loopById(c.loop); return l ? l.bars + 'c' + (l.pitch ? ' · ' + (l.pitch > 0 ? '+' : '') + l.pitch : '') : '?'; }
     return (c.src ? '♫' : '♪') + (c.notes || []).length + ' · ' + (c.steps ? c.steps + ' pasos' : c.bars + 'c');
   }
+  let gridSig = '', gridDown = false;
+  const playSig = () => TRS.map(t => { const p = T.play[t], q = T.q[t]; return (T.playing && p ? p.s : '-') + (q ? 'q' + q.s : ''); }).join('|');
+  $('grid').addEventListener('pointerdown', () => { gridDown = true; }); ['pointerup', 'pointercancel'].forEach(n => window.addEventListener(n, () => { gridDown = false; }));
   function renderGrid() {
-    const g = $('grid'); g.replaceChildren();
+    gridSig = playSig(); const g = $('grid'); g.replaceChildren();
     const hd = document.createElement('div'); hd.className = 'gh'; hd.textContent = 'Escena'; g.appendChild(hd);
     TRS.forEach(t => { const R = TRK(t), h = document.createElement('button'); h.className = 'gh'; h.textContent = R.short + (t ? ' ▾' : ''); h.style.setProperty('--tc', R.col); h.title = t ? 'Elegir el instrumento de la pista ' + (t + 1) : 'Batería'; h.onclick = () => instDialog(t); g.appendChild(h); });
     S.scenes.forEach((sc, s) => {
@@ -983,11 +987,13 @@
     const ks = [...new Set(DH.PIECES.map(p => S.drums.kit[p.id]))]; $('kitsInfo').textContent = S.drums.kitName || (ks.length === 1 ? ks[0] : ks.length + ' kits');
     $('kitSet').replaceChildren(new Option('Personalizado', ''), ...Object.keys(DH.KITSETS).map(n => new Option(n, n))); $('kitSet').value = S.drums.kitName || '';
     $('kitSet').onchange = () => { if (!$('kitSet').value) return; setKit($('kitSet').value); S.drums.auto = false; fillSounds(); save(); if (drums && !T.playing) drums.prepare(null).catch(() => {}); };
+    const sg = (v, d) => (v > 0 ? '+' : '') + v.toFixed(d).replace('.', ',');
+    const pcVal = (k, v) => k === 'vol' ? sg(v, 1) + ' dB' : k === 'pitch' ? sg(v, 1) + ' st' : k === 'pan' ? (Math.abs(v) < 0.01 ? 'centro' : (v < 0 ? 'I ' : 'D ') + Math.round(Math.abs(v) * 100)) : k === 'lag' ? Math.round(v) + ' ms' : Math.round(v * 100) + ' %';
     const pc = $('pieces'); pc.replaceChildren();
     DH.PIECES.forEach((p, i) => {
       const s = S.drums.piece[i], row = document.createElement('div'); row.className = 'pcrow';
       row.innerHTML = '<span>' + p.name + '</span>';
-      [['vol', -24, 12, 0.5, 'Volumen'], ['pitch', -12, 12, 0.5, 'Tono'], ['pan', -1, 1, 0.05, 'Panorama'], ['rev', 0, 1, 0.05, 'A reverb'], ['dly', 0, 1, 0.05, 'A delay'], ['lag', 0, 40, 1, 'Retraso ms']].forEach(([kk, a, b, st, n]) => { const L = document.createElement('label'); L.innerHTML = '<small>' + n + '</small>'; const r = document.createElement('input'); r.type = 'range'; r.min = a; r.max = b; r.step = st; r.value = s[kk] || 0; r.title = n; r.oninput = () => { s[kk] = +r.value; if (drums) syncDrums(drums); save(); }; r.ondblclick = () => { s[kk] = 0; r.value = 0; if (drums) syncDrums(drums); save(); }; L.appendChild(r); row.appendChild(L); });
+      [['vol', -24, 12, 0.5, 'Volumen'], ['pitch', -12, 12, 0.5, 'Tono'], ['pan', -1, 1, 0.05, 'Pan'], ['rev', 0, 1, 0.05, 'A reverb'], ['dly', 0, 1, 0.05, 'A delay'], ['lag', 0, 40, 1, 'Retraso']].forEach(([kk, a, b, st, n]) => { const L = document.createElement('label'); L.innerHTML = '<small>' + n + ' <b></b></small>'; const r = document.createElement('input'), out = L.querySelector('b'), txt = () => { out.textContent = pcVal(kk, +r.value); }; r.type = 'range'; r.min = a; r.max = b; r.step = st; r.value = s[kk] || 0; r.title = n; txt(); r.oninput = () => { s[kk] = +r.value; txt(); if (drums) syncDrums(drums); save(); }; r.ondblclick = () => { s[kk] = 0; r.value = 0; txt(); if (drums) syncDrums(drums); save(); }; L.appendChild(r); row.appendChild(L); });
       const m = document.createElement('button'); m.textContent = 'M'; m.classList.toggle('on', s.mute); m.onclick = () => { s.mute = !s.mute; m.classList.toggle('on', s.mute); if (drums) syncDrums(drums); save(); }; row.appendChild(m);
       pc.appendChild(row);
     });

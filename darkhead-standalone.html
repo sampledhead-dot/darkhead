@@ -125,7 +125,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 #toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000d;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;max-width:92vw;z-index:9999;display:none}
 #work{position:fixed;left:0;right:0;bottom:calc(70px + env(safe-area-inset-bottom));z-index:9997;display:flex;justify-content:center;pointer-events:none;padding:0 12px}
 #work>div{background:var(--panel);border-radius:12px;box-shadow:0 6px 24px #000c;padding:12px 14px;width:100%;max-width:440px;display:flex;flex-direction:column;gap:7px;font-size:13px}#work span{color:var(--mute);font-size:12px;min-height:16px}
-.pcrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:4px 10px;align-items:center;font-size:12px;background:var(--panel);border-radius:8px;padding:8px}.pcrow>span{grid-column:1/-1;font-weight:700}.pcrow label{min-width:0;display:block}.pcrow small{color:var(--mute);font-size:12px}.pcrow button{padding:0;grid-column:4;grid-row:2/span 2;align-self:stretch}
+.pcrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:4px 10px;align-items:center;font-size:12px;background:var(--panel);border-radius:8px;padding:8px}.pcrow>span{grid-column:1/-1;font-weight:700}.pcrow label{min-width:0;display:block}.pcrow small{color:var(--mute);font-size:12px;display:flex;justify-content:space-between;gap:4px;white-space:nowrap}.pcrow small b{color:var(--ink);font-weight:600}.pcrow button{padding:0;grid-column:4;grid-row:2/span 2;align-self:stretch}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:9998;padding:12px}
 .dlg.on{display:flex}
 .dlg>div{background:var(--panel);border-radius:14px;padding:14px;max-width:560px;width:100%;max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
@@ -2282,7 +2282,7 @@ registerProcessor('basshead', BassHeadProc);`;
     // canción entera: una escena por sección
     song(o) {
       const st = DH.STYLES.find(s => s.id === o.style) || DH.STYLES[0], scenes = [];
-      const secs = o.sections || DH.SECTIONS, R = DH.rng(o.seed || 1);
+      const secs = o.sections || DH.SECTIONS, R = DH.rng((o.seed || 1) * 131 + DH.STYLES.indexOf(st) * 17);   // cada estilo, su groove con la misma semilla
       if (o.useGrooves && DH.grooves.list.length && !o.grooveSong && !st.own) { const gs = DH.grooves.song(o.bpm || st.bpm, R); if (gs) { o = Object.assign({}, o, { grooveSong: gs.song, bpm: gs.bpm }); scenes.grooveSong = gs; } }
       const progMain = o.prog != null ? o.prog : st.progs[0], progB = st.progs[1] != null ? st.progs[1] : progMain, progBr = st.progs[2] != null ? st.progs[2] : progB;
       for (const sec of secs) {
@@ -3185,7 +3185,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
  * Versión común de Sampled Head: la cambia scripts/version.py. */
 (function () {
   'use strict';
-  const VERSION = '26.12.85';
+  const VERSION = '26.12.86';
   const $ = id => document.getElementById(id);
   // 4 pistas como el Move: la 1 siempre es la batería; las otras 3, el instrumento que se elija (se pueden repetir)
   const NT = 4, TRS = [0, 1, 2, 3];
@@ -3463,6 +3463,7 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
     requestAnimationFrame(uiLoop); if (ts - lastUi < (LIGHT ? 90 : 45)) return; lastUi = ts;
     if (T.playing && actx) {
       const b = Math.max(0, beatOf(actx.currentTime)); $('pos').textContent = (Math.floor(b / 4) + 1) + '.' + (Math.floor(b % 4) + 1);
+      if (curView === 'escenas' && !gridDown) { const sg = playSig(); if (sg !== gridSig) renderGrid(); }   // al pasar de escena, la marca «▶» sigue a la que suena
       if (curView === 'escenas') document.querySelectorAll('.clip').forEach(el => { const s = +el.dataset.s, t = +el.dataset.t, pl = T.play[t]; const bar = el.querySelector('.bar'); if (pl && pl.s === s) { const L = clipBeats(clipOf(s, t)); bar.style.width = (((b - pl.start) % L + L) % L / L * 100) + '%'; } else if (bar.style.width !== '0px') bar.style.width = '0'; });
       if (curView === 'editar') drawEd();
     }
@@ -3476,8 +3477,11 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
     if (c.loop) { const l = loopById(c.loop); return l ? l.bars + 'c' + (l.pitch ? ' · ' + (l.pitch > 0 ? '+' : '') + l.pitch : '') : '?'; }
     return (c.src ? '♫' : '♪') + (c.notes || []).length + ' · ' + (c.steps ? c.steps + ' pasos' : c.bars + 'c');
   }
+  let gridSig = '', gridDown = false;
+  const playSig = () => TRS.map(t => { const p = T.play[t], q = T.q[t]; return (T.playing && p ? p.s : '-') + (q ? 'q' + q.s : ''); }).join('|');
+  $('grid').addEventListener('pointerdown', () => { gridDown = true; }); ['pointerup', 'pointercancel'].forEach(n => window.addEventListener(n, () => { gridDown = false; }));
   function renderGrid() {
-    const g = $('grid'); g.replaceChildren();
+    gridSig = playSig(); const g = $('grid'); g.replaceChildren();
     const hd = document.createElement('div'); hd.className = 'gh'; hd.textContent = 'Escena'; g.appendChild(hd);
     TRS.forEach(t => { const R = TRK(t), h = document.createElement('button'); h.className = 'gh'; h.textContent = R.short + (t ? ' ▾' : ''); h.style.setProperty('--tc', R.col); h.title = t ? 'Elegir el instrumento de la pista ' + (t + 1) : 'Batería'; h.onclick = () => instDialog(t); g.appendChild(h); });
     S.scenes.forEach((sc, s) => {
@@ -4164,11 +4168,13 @@ if (typeof window !== "undefined") window.MasterDSP = MasterDSP;
     const ks = [...new Set(DH.PIECES.map(p => S.drums.kit[p.id]))]; $('kitsInfo').textContent = S.drums.kitName || (ks.length === 1 ? ks[0] : ks.length + ' kits');
     $('kitSet').replaceChildren(new Option('Personalizado', ''), ...Object.keys(DH.KITSETS).map(n => new Option(n, n))); $('kitSet').value = S.drums.kitName || '';
     $('kitSet').onchange = () => { if (!$('kitSet').value) return; setKit($('kitSet').value); S.drums.auto = false; fillSounds(); save(); if (drums && !T.playing) drums.prepare(null).catch(() => {}); };
+    const sg = (v, d) => (v > 0 ? '+' : '') + v.toFixed(d).replace('.', ',');
+    const pcVal = (k, v) => k === 'vol' ? sg(v, 1) + ' dB' : k === 'pitch' ? sg(v, 1) + ' st' : k === 'pan' ? (Math.abs(v) < 0.01 ? 'centro' : (v < 0 ? 'I ' : 'D ') + Math.round(Math.abs(v) * 100)) : k === 'lag' ? Math.round(v) + ' ms' : Math.round(v * 100) + ' %';
     const pc = $('pieces'); pc.replaceChildren();
     DH.PIECES.forEach((p, i) => {
       const s = S.drums.piece[i], row = document.createElement('div'); row.className = 'pcrow';
       row.innerHTML = '<span>' + p.name + '</span>';
-      [['vol', -24, 12, 0.5, 'Volumen'], ['pitch', -12, 12, 0.5, 'Tono'], ['pan', -1, 1, 0.05, 'Panorama'], ['rev', 0, 1, 0.05, 'A reverb'], ['dly', 0, 1, 0.05, 'A delay'], ['lag', 0, 40, 1, 'Retraso ms']].forEach(([kk, a, b, st, n]) => { const L = document.createElement('label'); L.innerHTML = '<small>' + n + '</small>'; const r = document.createElement('input'); r.type = 'range'; r.min = a; r.max = b; r.step = st; r.value = s[kk] || 0; r.title = n; r.oninput = () => { s[kk] = +r.value; if (drums) syncDrums(drums); save(); }; r.ondblclick = () => { s[kk] = 0; r.value = 0; if (drums) syncDrums(drums); save(); }; L.appendChild(r); row.appendChild(L); });
+      [['vol', -24, 12, 0.5, 'Volumen'], ['pitch', -12, 12, 0.5, 'Tono'], ['pan', -1, 1, 0.05, 'Pan'], ['rev', 0, 1, 0.05, 'A reverb'], ['dly', 0, 1, 0.05, 'A delay'], ['lag', 0, 40, 1, 'Retraso']].forEach(([kk, a, b, st, n]) => { const L = document.createElement('label'); L.innerHTML = '<small>' + n + ' <b></b></small>'; const r = document.createElement('input'), out = L.querySelector('b'), txt = () => { out.textContent = pcVal(kk, +r.value); }; r.type = 'range'; r.min = a; r.max = b; r.step = st; r.value = s[kk] || 0; r.title = n; txt(); r.oninput = () => { s[kk] = +r.value; txt(); if (drums) syncDrums(drums); save(); }; r.ondblclick = () => { s[kk] = 0; r.value = 0; txt(); if (drums) syncDrums(drums); save(); }; L.appendChild(r); row.appendChild(L); });
       const m = document.createElement('button'); m.textContent = 'M'; m.classList.toggle('on', s.mute); m.onclick = () => { s.mute = !s.mute; m.classList.toggle('on', s.mute); if (drums) syncDrums(drums); save(); }; row.appendChild(m);
       pc.appendChild(row);
     });

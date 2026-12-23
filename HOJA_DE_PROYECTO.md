@@ -164,6 +164,11 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   duración; La desafinado +20 ¢ → corregido; canción La → Do con el loop (+3 en las dos escenas), solo Verso +2 (copia del loop,
   la otra escena igual), deshacer, reproducción sin notas perdidas.
 
+- **26.12.86 (23-12-2026): fallos vistos al probarla en Windows**
+  - Al tocar la canción, la marca «▶» se quedaba en la primera escena; ahora sigue a la que suena (`playSig`, sin repintar mientras se pulsa la rejilla).
+  - Con la misma semilla, varios estilos cogían la misma canción de grooves: la semilla lleva también el estilo.
+  - Mezcla de cada pieza: cada mando enseña su valor (dB, semitonos, %, ms).
+  - Probado en Windows: 8 estilos nuevos a la vista, kits, exportación a Live desde la app (96 archivos, se abre en Live 12.3.2 sin avisos) y set de Move bien formado (sin probar en un Move).
 - **26.12.85 (23-12-2026): proyecto de Ableton Live, 8 estilos nuevos, kits de máquina, vueltas cortas y exportación arreglada**
   (petición del usuario: «Haz la nueva versión de las apps… en Dark Head puedes ya incluir algunas de las novedades»).
   - **Exportar › Proyecto de Ableton Live 12 (.als, .zip)**: `dh-live.js` (generador) y `dh-live-tpl.js` (trozos XML de sets
