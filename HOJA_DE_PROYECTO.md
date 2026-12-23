@@ -93,6 +93,11 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
 
 ## Historial
 - **Pendiente de publicar (después de la 26.12.92)**
+  - **Set de Move pensado para tocar en directo** (petición suya, 24-12-2026: «tener en cuenta el límite de 8 clips por pista… los clips que se repiten sin variación, procurar no repetirlos»). Antes iban las 8 primeras escenas y el resto se perdía (a «Puntualidad», con 13, le faltaba el final y llevaba dos veces el estribillo y la estrofa).
+    - `DH.move.layout` (`dh-move.js`): junta primero lo que es igual (mismas notas, aunque cambie la fuerza o la longitud del clip) y, si pasan de 8, lo que menos cambia y menos rato suena; se queda la versión que más dura.
+    - Dos repartos: **por partes** (una columna = una parte entera; en el Move se lanza deslizando el dedo por la columna) y **clip a clip** (cada pista guarda sus clips distintos, sin ninguno repetido; se lanzan pista a pista).
+    - El diálogo enseña la guía para tocarla (columnas y orden), qué partes comparten clip y qué cambia, y deja elegir la columna de cada parte o dejarla fuera.
+    - Al abrir el set solo quedan lanzados los clips de la primera parte (antes, también el primero de cada pista aunque entrara más tarde). Falta comprobarlo en el Move.
   - Exportar a Live: cada clip MIDI lleva la tonalidad de la canción. Antes solo la llevaba el set, y al elegir un clip Live enseñaba Do mayor.
 - **26.12.92: canción desde un enlace** (petición suya: «que no solo se pueda subir audio para crear una canción, también un enlace de YouTube»)
   - «Generar › Desde un audio o enlace…» abre un diálogo con las dos vías: archivos (como antes) o un enlace. El enlace usa `SH.media` de `sh-core.js`, igual que SampledHead App y el Transcriptor: yt-dlp en el programa de escritorio, NewPipeExtractor en la app de Android y, en la web, solo enlaces directos a un archivo (YouTube no deja leer su audio desde otra página; el diálogo lo dice).

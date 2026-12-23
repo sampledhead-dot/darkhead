@@ -39,6 +39,37 @@
     const out = notes.filter(n => !n.drop); for (const n of out) { n.duration = Math.round(n.duration * 1e6) / 1e6; n.startTime = Math.round(n.startTime * 1e6) / 1e6; delete n.drop; }
     return out.sort((a, b) => a.startTime - b.startTime || a.noteNumber - b.noteNumber);
   }
+  /* ---- reparto en los 8 huecos por pista (petición del usuario, 24-12-2026: el set es para tocar en directo) ----
+   * En el Move cada fila es una pista y cada columna, una escena: deslizar el dedo por una columna lanza la parte entera.
+   * P: partes de la canción en orden: {name, sec, beats (con sus vueltas), clips: [null | {len, ev: [[t, nota, dur]…]} | {loop}]}
+   * mode 'parts': una columna por parte distinta. mode 'clips': cada pista guarda sus clips distintos, sin repetir ninguno.
+   * fixed (solo 'parts'): columna de cada parte (0–7, o −1 si no va). Devuelve qué parte da el clip de cada hueco y qué hueco toca cada parte */
+  const near = (a, b) => {   // 0 = iguales, 1 = nada que ver
+    if (!a && !b) return 0; if (!a || !b) return 1; if (a.loop || b.loop) return a.loop === b.loop ? 0 : 1; if (!a.ev.length || !b.ev.length) return a.ev.length === b.ev.length ? 0 : 1;
+    const g = (x, y) => y > 1e-6 ? g(y, x % y) : x, L = Math.min(64, a.len * b.len / g(a.len, b.len)), un = c => { const o = []; for (let k = 0; k * c.len < L - 1e-6; k++) for (const e of c.ev) if (k * c.len + e[0] < L) o.push([k * c.len + e[0], e[1], e[2]]); return o; }, A = un(a), B = un(b), by = new Map();
+    B.forEach(e => { if (!by.has(e[1])) by.set(e[1], []); by.get(e[1]).push(e.concat(0)); }); let m = 0; for (const e of A) { const q = (by.get(e[1]) || []).filter(z => !z[3] && Math.abs(z[0] - e[0]) < 0.13).sort((x, y) => Math.abs(x[0] - e[0]) - Math.abs(y[0] - e[0]))[0]; if (q) { q[3] = 1; m += e[2] == null || Math.min(e[2], q[2]) > 0.45 * Math.max(e[2], q[2]) ? 1 : 0.7; } } return 1 - 2 * m / (A.length + B.length);
+  };
+  function layout(P, mode, fixed) {
+    const N = 8, NT = P.length ? P[0].clips.length : 4, SAME = 0.02, T = P.reduce((a, p) => a + p.beats, 0) || 1;
+    // junta por parecido: primero lo que es igual; después, si no cabe, lo que menos cambia y menos rato suena
+    const group = (it, dist) => {
+      let G = []; for (const i of it) { const g = G.find(g => dist(g.rep, i) <= SAME); if (g) { g.of.push(i); g.t += P[i].beats; if (P[i].beats > P[g.rep].beats) g.rep = i; } else G.push({ rep: i, of: [i], t: P[i].beats }); }
+      while (G.length > N) { let b = null; for (let x = 0; x < G.length; x++) for (let y = x + 1; y < G.length; y++) { const c = (dist(G[x].rep, G[y].rep) + 0.02) * Math.sqrt(Math.min(G[x].t, G[y].t) / T) * (P[G[x].rep].sec === P[G[y].rep].sec ? 0.8 : 1); if (!b || c < b.c) b = { c, x, y }; } const X = G[b.x], Y = G[b.y]; X.rep = Y.t > X.t ? Y.rep : X.rep; X.of.push(...Y.of); X.t += Y.t; G.splice(b.y, 1); }
+      return G.map(g => Object.assign(g, { of: g.of.sort((a, b) => a - b) })).sort((a, b) => a.of[0] - b.of[0]);
+    };
+    const all = P.map((_, i) => i), memo = new Map(), dT = (t, a, b) => { const k = t + '|' + Math.min(a, b) + '|' + Math.max(a, b); if (!memo.has(k)) memo.set(k, near(P[a].clips[t], P[b].clips[t])); return memo.get(k); };
+    const dP = (a, b) => { let s = 0, w = 0; for (let t = 0; t < NT; t++) if (P[a].clips[t] || P[b].clips[t]) { const q = t < 2 ? 1 : 0.8; s += q * dT(t, a, b); w += q; } return w ? s / w : 0; };
+    const R = { mode, src: [], slot: [], names: [], order: [], merged: [] }, title = g => { const n = P[g.rep].name, base = n.replace(/\s+\d+$/, ''); return g.of.length > 1 && g.of.some(i => P[i].name === base) ? base : n; };
+    if (mode === 'clips') {
+      for (let t = 0; t < NT; t++) { const G = group(all.filter(i => P[i].clips[t]), (a, b) => dT(t, a, b)), src = Array(N).fill(null), sl = all.map(() => -1), nm = []; G.forEach((g, k) => { src[k] = g.rep; nm[k] = title(g); g.of.forEach(i => { sl[i] = k; const d = dT(t, g.rep, i); if (d > SAME) R.merged.push({ from: i, to: g.rep, tracks: [t], d }); }); }); R.src.push(src); R.slot.push(sl); R.names.push(nm); }
+    } else {
+      let G; if (fixed) { G = []; for (let c = 0; c < N; c++) { const of = all.filter(i => fixed[i] === c); G.push(of.length ? { of, rep: of.slice().sort((a, b) => P[b].beats - P[a].beats || a - b)[0] } : null); } } else G = group(all, dP);
+      const col = all.map(() => -1); R.cols = G; G.forEach((g, k) => { if (g) g.of.forEach(i => { col[i] = k; const ch = []; let d = 0; for (let t = 0; t < NT; t++) { const q = dT(t, g.rep, i); if (q > SAME) { ch.push(t); d = Math.max(d, q); } } if (ch.length) R.merged.push({ from: i, to: g.rep, tracks: ch, d }); }); });
+      for (let t = 0; t < NT; t++) { R.src.push(Array.from({ length: N }, (_, k) => G[k] && P[G[k].rep].clips[t] ? G[k].rep : null)); R.slot.push(all.map(i => col[i] >= 0 && P[G[col[i]].rep].clips[t] ? col[i] : -1)); R.names.push(G.map(g => g ? title(g) : '')); } R.col = col; R.out = all.filter(i => col[i] < 0);
+    }
+    R.first = R.out ? all.find(i => R.col[i] >= 0) : 0; return R;
+  }
+
   // chs: [mono] o [izquierda, derecha]; 16 bits
   function wav16(chs, sr) {
     if (!Array.isArray(chs)) chs = [chs]; const c = chs.length, n = chs[0].length, b = new ArrayBuffer(44 + n * 2 * c), v = new DataView(b), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
@@ -71,5 +102,5 @@
     if (sr === 48000) return x; const n = Math.max(16, Math.round(x.length * 48000 / sr)), oc = new OfflineAudioContext(1, n, 48000), b = oc.createBuffer(1, x.length, sr);
     b.getChannelData(0).set(x); const s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start(); return (await oc.startRendering()).getChannelData(0).slice();
   }
-  const MV = DH.move = { sampler, masterEq, SREL: 84, SCALES: ['Minor', 'Phrygian', 'Dorian', 'Harmonic Minor', 'Minor Pentatonic', 'Major', 'Mixolydian', 'Mixolydian'], REV: REV0, reverb, delay, VEL, REL, TPL: MOVE_TPL, fix: mvFix, json: (o) => mvJson(o, 0, ''), cleanNotes, wav16, to48, COLS: [11, 15, 7, 16] };
+  const MV = DH.move = { layout, sampler, masterEq, SREL: 84, SCALES: ['Minor', 'Phrygian', 'Dorian', 'Harmonic Minor', 'Minor Pentatonic', 'Major', 'Mixolydian', 'Mixolydian'], REV: REV0, reverb, delay, VEL, REL, TPL: MOVE_TPL, fix: mvFix, json: (o) => mvJson(o, 0, ''), cleanNotes, wav16, to48, COLS: [11, 15, 7, 16] };
 })(typeof window !== 'undefined' ? window : globalThis);
