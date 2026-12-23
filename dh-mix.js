@@ -8,7 +8,7 @@
   const dB = x => Math.pow(10, x / 20);
 
   /* ---------------- EQ de cada pista: frecuencias de graves, medios y agudos ---------------- */
-  DH.EQF = { voz: [200, 1200, 7000], drums: [80, 400, 6000], bass: [80, 800, 3000], synth: [200, 1200, 6000], keys: [200, 1200, 6000], loop: [120, 900, 5000] };
+  DH.EQF = { voz: [200, 1200, 7000], drums: [80, 400, 6000], bass: [80, 800, 3000], synth: [200, 1200, 6000], keys: [200, 1200, 6000], loop: [120, 900, 5000], gtr: [150, 900, 4000], pads: [100, 800, 6000] };
   DH.MIDF = [250, 400, 600, 800, 1200, 2000, 3000];
   DH.MODS = { '': 'Sin modulación', chorus: 'Chorus', flanger: 'Flanger', ensemble: 'Ensemble (Solina)' };
   DH.FX0 = { preset: 'Seco', hp: 0, lo: 0, mid: 0, midF: 0, hi: 0, comp: 0, drive: 0, mod: '', modAmt: 0, dly: 0, rev: 0, rack: null, rackPos: 'post', duck: 0, duckBy: 'kick', duckT: 0.18 };
@@ -73,9 +73,43 @@
     }
   };
   DH.FXPRESETS.keys = DH.FXPRESETS.synth;
+  // guitarra (26.12.90): las muestras son cuerda y pastilla; el ampli va en el rack
+  DH.FXPRESETS.gtr = {
+    'Seco': P({}),
+    'Limpia · Combo con chorus': P({ hp: 90, hi: 1, comp: 0.35, mod: 'chorus', modAmt: 0.5, rev: 0.2, rk: 'Guitarra · combo limpio' }),
+    'Guitarra post-punk · Chorus y eco': P({ hp: 100, mid: -2, midF: 400, hi: 2, comp: 0.3, mod: 'chorus', modAmt: 0.5, dly: 0.25, rev: 0.3, rk: 'Guitarra · combo limpio' }),
+    'The Cure · Flanger': P({ hp: 90, mid: -1, midF: 400, hi: 1, comp: 0.3, mod: 'flanger', modAmt: 0.5, rev: 0.35, rk: 'Guitarra · combo limpio' }),
+    'Gótico · Delay largo': P({ hp: 100, hi: 1, comp: 0.35, dly: 0.45, rev: 0.45, rk: 'Guitarra · combo limpio' }),
+    'McGeoch · Flanger por la fuerza': P({ hp: 90, hi: 2, comp: 0.4, rev: 0.2, rk: 'Guitarra · McGeoch' }),
+    'Cold wave · Chorus y casete': P({ hp: 100, hi: -3, drive: 0.15, mod: 'chorus', modAmt: 0.6, rev: 0.2, rk: 'Guitarra · combo limpio' }),
+    'Cocteau · Nube': P({ hp: 110, comp: 0.5, mod: 'chorus', modAmt: 0.6, rev: 0.35, rk: 'Guitarra bosque' }),
+    'Punk · Saturada': P({ hp: 90, mid: 2, midF: 1200, hi: 1, comp: 0.4, rk: 'Guitarra · 4x12 saturado' }),
+    'Garaje · Combo roto': P({ hp: 100, mid: 2.5, midF: 1200, hi: 1, comp: 0.4, rev: 0.15, rk: 'Guitarra · combo roto' }),
+    'Noise rock · Muro': P({ hp: 80, mid: 3, midF: 1200, hi: 2, comp: 0.3, rev: 0.25, rk: 'Guitarra · fuzz y 4x12' }),
+    'Shoegaze · Al revés': P({ hp: 100, comp: 0.3, mod: 'chorus', modAmt: 0.4, rev: 0.4, rk: 'Guitarra al revés (glide)' }),
+    'Dub · Rasgueo con eco': P({ hp: 180, hi: -1, comp: 0.4, dly: 0.45, rev: 0.25, rk: 'Guitarra · combo limpio' })
+  };
+  DH.FXPRESETS.pads = DH.FXPRESETS.loop;
+  // canal de voz: ecos a tempo y dobles voces, como en directo
+  DH.FXPRESETS.voz = {
+    'Natural': P({ hp: 110, comp: 0.35, hi: 1.5, rev: 0.1 }),
+    'Seca y delante': P({ hp: 120, mid: 1, midF: 3000, hi: 2, comp: 0.55, rk: 'Voz · de-esser' }),
+    'Post-punk · Eco a tempo': P({ hp: 130, mid: -1, midF: 400, hi: 1, comp: 0.5, dly: 0.35, rev: 0.12, rk: 'Voz · de-esser' }),
+    'Doble voz': P({ hp: 120, comp: 0.5, hi: 1.5, rev: 0.12, rk: 'Voz · doblada' }),
+    'Doble voz y eco': P({ hp: 120, comp: 0.5, hi: 1.5, dly: 0.3, rev: 0.15, rk: 'Voz · doblada' }),
+    'Hannett · Digital y frío': P({ hp: 150, mid: -2, midF: 400, hi: 2, comp: 0.5, dly: 0.2, rev: 0.3, rk: 'Voz · doblada digital' }),
+    'Gótica · Catedral': P({ hp: 100, lo: 1, comp: 0.5, dly: 0.15, rev: 0.55, rk: 'Voz · de-esser' }),
+    'Tomas cortas (slap)': P({ hp: 130, comp: 0.55, hi: 1, rev: 0.06, rk: 'Voz · slap' }),
+    'Megáfono punk': P({ hp: 250, comp: 0.6, rev: 0.06, rk: 'Voz · megáfono' }),
+    'EBM · Orden': P({ hp: 160, mid: 2, midF: 1200, comp: 0.7, drive: 0.3, dly: 0.12, rev: 0.05, rk: 'Voz · doblada digital' }),
+    'Más grave (octava)': P({ hp: 70, comp: 0.5, rev: 0.15, rk: 'Voz · con octava abajo' }),
+    'Espiral': P({ hp: 130, comp: 0.5, rev: 0.25, rk: 'Espiral que sube' }),
+    'Dub · Eco oscuro': P({ hp: 120, hi: -2, comp: 0.5, dly: 0.5, rev: 0.2 }),
+    'Dream pop · Lejos': P({ hp: 180, hi: 1, comp: 0.5, mod: 'chorus', modAmt: 0.4, dly: 0.2, rev: 0.6 })
+  };
 
   /* ---------------- cadenas de efectos preparadas para el rack (26.12.88): [nombre, para qué pistas, [[tipo, mandos]…], posición] ---------------- */
-  const K = { d: ['drums'], b: ['bass', 'loop'], g: ['loop', 'synth', 'keys'], s: ['synth', 'keys', 'loop'], x: ['drums', 'bass', 'synth', 'keys', 'loop'] };
+  const K = { d: ['drums', 'pads'], b: ['bass', 'loop'], g: ['gtr', 'loop', 'synth', 'keys'], s: ['synth', 'keys', 'loop'], x: ['drums', 'bass', 'gtr', 'synth', 'keys', 'pads', 'loop', 'voz'], q: ['gtr', 'loop'], v: ['voz'] };
   DH.RACKPRESETS = [
     ['Tus Hermanas · dos amplis', K.b, [['dual', {}]]],
     ['Tus Hermanas · solo el camino del bajo', K.b, [['dual', { bv: -30 }]]],
@@ -105,6 +139,21 @@
     ['Batería · Por un ampli en la sala', K.d, [['amp', { k: 6, g: 0.35, mic: 0.15, mix: 0.45 }]]],
     ['Maqueta de casete', K.x, [['tape', { n: 3, wow: 0.3, sat: 0.4, his: 0.12 }]]],
     ['Radio vieja', K.x, [['amp', { k: 5, g: 0.35 }]]],
+    ['Guitarra · combo limpio', K.q, [['amp', { k: 2, g: 0.12, mic: 0.5, vol: 2 }]]],
+    ['Guitarra · combo roto', K.q, [['amp', { k: 2, g: 0.6, mic: 0.6, vol: -2 }]]],
+    ['Guitarra · 4x12 saturado', K.q, [['muff', { sus: 0.12, tone: 0.55, vol: 0 }], ['amp', { k: 1, g: 0.55, mic: 0.6, vol: -2 }]]],
+    ['Guitarra · fuzz y 4x12', K.q, [['muff', { sus: 0.6, tone: 0.5 }], ['amp', { k: 1, g: 0.25, mic: 0.5 }]]],
+    ['Guitarra · McGeoch', K.q, [['flan', { m: 1, dep: 0.8, fb: 0.6, mix: 0.5 }], ['amp', { k: 2, g: 0.2, mic: 0.5, vol: 2 }], ['taps', { n: 2, t: 90, g: 1.5, dec: 0.4, mix: 0.2 }]]],
+    ['FuzzHead · Guitarra sinte grave', ['gtr', 'loop', 'bass'], [['fzh', { e: 0, d: 0.3, mix: 0.8 }], ['amp', { k: 2, g: 0.15, mic: 0.5 }]]],
+    ['FuzzHead · Quinta y octava', ['gtr', 'loop'], [['fzh', { e: 4, i1: 7, i2: 12, d: 0.35, mix: 0.7 }]]],
+    ['FuzzHead · Cuerdas', ['gtr', 'loop', 'voz'], [['fzh', { e: 3, d: 0, mo: 0.4, mix: 0.7 }], ['inf', { dec: 3, mix: 0.3 }]]],
+    ['FuzzHead · Fuzz plegado', ['gtr', 'loop', 'bass'], [['fzh', { e: 1, d: 0.6, dm: 3, mix: 0.6 }]]],
+    ['Voz · de-esser', K.v, [['dees', { f: 6500, th: -32, am: 0.6 }]]],
+    ['Voz · doblada', K.v, [['dees', { f: 6500, th: -32, am: 0.6 }], ['dbl', { tl: 18, tr: 27, c: 8, mix: 0.4, low: 180 }]]],
+    ['Voz · doblada digital', K.v, [['dees', { f: 6500, th: -32, am: 0.6 }], ['lofi', { b: 12, sr: 30000, mix: 0.5 }], ['dbl', { tl: 12, tr: 33, c: 6, fb: 0.2, mix: 0.4, low: 180 }]]],
+    ['Voz · slap', K.v, [['dees', { f: 6500, th: -32, am: 0.6 }], ['taps', { n: 2, t: 85, g: 1.6, w: 0.4, dec: 0.4, mix: 0.3 }]]],
+    ['Voz · megáfono', K.v, [['amp', { k: 4, g: 0.6, mix: 1, vol: 2 }], ['taps', { n: 1, t: 60, w: 0, mix: 0.15 }]]],
+    ['Voz · con octava abajo', K.v, [['oct', { up: 0, dry: 0.85, sub: 0.55, det: 1, tone: 0.5 }]]],
     ['Plato infinito', K.g, [['comp3', { n: 3, th: -26, ra: 8, a: 1, r: 400, mk: 12 }], ['flan', { m: 1, dep: 0.8, fb: 0.6, mix: 0.5 }]]]
   ];
   let rid = 0;
@@ -146,8 +195,12 @@
   DH.FXTRIM = {"drums": {"Seco": 13.5, "Post-punk · Hannett (seca con gated)": 6.5, "Gótico · Caja de ritmos grande": 6.5, "The Cure · Pornography (tom-tom)": 5.5, "Dark wave · Máquina 80s": 4.5, "Cold wave · Lo-fi apagada": 3.0, "EBM · Seca y dura": 3.5, "Punk · Garaje en directo": 1.5, "Noise rock · Aplastada": -2.5, "Deathrock · Tribal": 6.5, "Máquina 80s · Caja con puerta": 5.5, "Shoegaze · Hundida": 3.0, "Dub · Caja con eco": 7.0}, "bass": {"Seco": 5.0, "Post-punk · Hook (agudo con chorus)": -8.0, "The Cure · Gallup (flanger y fuzz)": -9.5, "Gótico · Púa con chorus": -8.0, "Dark wave · Sinte grave": -8.0, "Cold wave · Chorus frío": -7.5, "EBM · Secuencia dura": -10.0, "Punk · Púa saturada": -11.0, "Noise rock · Fuzz": -12.5, "Dub · Redondo delante": -3.5, "Dub · Profundo": -4.0}, "synth": {"Seco": 8.0, "Juno · Chorus I": 4.0, "Juno · Chorus II": 4.0, "Solina · Ensemble": 4.0, "Post-punk · Espacio Hannett": 7.0, "The Cure · Disintegration": 4.0, "Gótico · Catedral": 3.5, "Cold wave · Casete": -1.0, "Dark wave · Brillo 80s": -1.5, "EBM · Seco y duro": -9.0, "Noise · Ruido sucio": -7.5, "Punk · Órgano de garaje": -1.5}};
   Object.assign(DH.FXTRIM.bass, { 'Dos amplis (Tus Hermanas)': 2.5, 'Fuzz en paralelo con graves limpios': 7 });   // medidos igual (26.12.88)
   Object.assign(DH.TRIM.synth, { 'Bajo VI': 4.5, 'Marimba': 4.5, 'Metal industrial': 2, 'Zumbido fijo': 2, 'Tecla electrónica húmeda': 2 });
-  DH.MIX_KIND = { drums: 0, bass: 1, synth: 2, keys: 3, loop: 4 };   // posición de cada instrumento en tracks de DH.MIXPRESETS
-  DH.STYLE_MIX = { mcr: 'Post-punk · Martin Hannett', cure: 'The Cure · Pornography', goth: 'Gótico · Sisters of Mercy', bauhaus: 'Dub gótico · Bauhaus', cold: 'Cold wave', molchat: 'Darkwave ruso', club: 'Darkwave club', ebm: 'EBM', siniestro: 'Siniestro 82 / Movida', death: 'Deathrock', punk: 'Punk', noise: 'Noise rock', sumo: 'Dub punk', sec83: 'Secuencias 83', disco: 'Disco-punk', tribal: 'Tribal gótico', indus: 'Industrial', shoe: 'Shoegaze', dream: 'Dream pop', pared: 'Pop ruidoso', revival: 'Revival 2000', punk180: 'Punk', stoner: 'Tus Hermanas · dos amplis', rapm: 'Tus Hermanas · dos amplis', bigb: 'Noise rock', posthc: 'Revival 2000', cruz: 'Disco-punk' };
+  // sonidos nuevos (26.12.90): ganancia antes de los efectos para que entren con el mismo nivel que los de siempre, y compensación por instrumento
+  DH.LIBGAIN = {'dhs:sierra20':-4.5, 'dhs:rasposo20':-4.5, 'dhs:pulso20':-4.5, 'dhs:cuadrada101':-5.0, 'dhs:pluck101':0.5, 'dhs:odisea':-4.5, 'dhs:junobajo':-5.5, 'dhs:pluckdark':-2.0, 'dhs:redondo3':-6.5, 'dhs:profrio':-4.5, 'dhs:acido303':-4.0, 'dhs:acido303c':-5.0, 'dhs:fmdigital':-5.5, 'dhs:fmanalogico':-5.5, 'dhs:fmmetal':-5.0, 'dhs:pedal':-8.0, 'dhs:subseno':-4.5, 'dhs:olafria':-4.5, 'dhs:fuzzindus':-4.0, 'dhs:profeta':-2.5, 'dhs:solina':-7.5, 'dhs:solinabaja':-8.5, 'dhs:omnifria':-8.0, 'dhs:coro':-7.0, 'dhs:juno':-6.0, 'dhs:epianofm':-2.5, 'dhs:campanafm':-4.0, 'dhs:organofm':-6.5, 'dhs:metalfm':-5.5, 'dhs:acidolead':-3.0, 'dhs:secms20':-7.0, 'dhs:secfm':-6.0, 'dhs:leadfrio':-3.5, 'dhs:sincro':-3.0, 'dhs:voxfm':-3.5, 'dhs:brass':-1.0, 'dhs:barrido':-4.5, 'inst:b-jazz-pua':3.0, 'inst:b-jazz-seco':3.5, 'inst:b-roundwound':3.0, 'inst:b-flatwound':2.0, 'inst:b-precision':2.5, 'inst:b-negro':1.5, 'inst:b-azul':1.0, 'inst:b-contrabajo':0.5, 'inst:b-contrabajo-suave':0.5, 'inst:b-lately':1.0, 'inst:b-dx7':1.0, 'inst:gretsch':-2.5, 'inst:hofner':0.0, 'inst:gretsch-seca':0.5, 'inst:hofner-seca':4.0, 'inst:puente':0.5};
+  DH.LIBTRIM = { 'dhs:bass': 0.5, 'inst:bass': 0.5, 'dhs:keys': 3, 'dhs:synth': 2 };
+  DH.FXTRIM.gtr = { 'Seco': 7, 'Limpia · Combo con chorus': -1.5, 'Guitarra post-punk · Chorus y eco': -1, 'The Cure · Flanger': -1, 'Gótico · Delay largo': -2.5, 'McGeoch · Flanger por la fuerza': -1, 'Cold wave · Chorus y casete': 0, 'Cocteau · Nube': 2.5, 'Punk · Saturada': 2, 'Garaje · Combo roto': 3, 'Noise rock · Muro': 3, 'Shoegaze · Al revés': 0, 'Dub · Rasgueo con eco': -2.5 };
+  DH.MIX_KIND = { drums: 0, bass: 1, synth: 2, keys: 3, loop: 4, gtr: 4 };   // posición de cada instrumento en tracks de DH.MIXPRESETS
+  DH.STYLE_MIX = { mcr: 'Post-punk · Martin Hannett', cure: 'The Cure · Pornography', goth: 'Gótico · Sisters of Mercy', bauhaus: 'Dub gótico · Bauhaus', cold: 'Cold wave', molchat: 'Darkwave ruso', club: 'Darkwave club', ebm: 'EBM', siniestro: 'Siniestro 82 / Movida', death: 'Deathrock', punk: 'Punk', noise: 'Noise rock', sumo: 'Dub punk', sec83: 'Secuencias 83', disco: 'Disco-punk', tribal: 'Tribal gótico', indus: 'Industrial', shoe: 'Shoegaze', dream: 'Dream pop', pared: 'Pop ruidoso', revival: 'Revival 2000', punk180: 'Punk', stoner: 'Tus Hermanas · dos amplis', rapm: 'Tus Hermanas · dos amplis', bigb: 'Noise rock', posthc: 'Revival 2000', cruz: 'Disco-punk', halfdrop: 'Dub punk', steppers: 'Dub gótico · Bauhaus', newwave: 'Revival 2000', planet: 'Secuencias 83' };
 
   /* ---------------- presets de máster: los de SampledHead Editor (Ozone 9 + estilos) ---------------- */
   DH.MASTER_PRESETS = [];   // [{c, n, p}] — los rellena dh-master-presets.js
@@ -307,13 +360,13 @@
     vozIn() { if (!this.vz) this.vz = new Strip(this.ctx, 'voz', this.sum, this); return this.vz.in; }   // canal de la voz (fuera de las 4 pistas)
     clock(bpm, t0) { if (this.vz) this.vz.clock(bpm, t0); this.strips.forEach(s => s && s.clock(bpm, t0)); }
     // golpe de batería a la hora t: baja las pistas que lo tengan puesto
-    duck(S, note, t) { const w = note === 36 ? 'kick' : note === 38 || note === 42 ? 'snare' : ''; if (!w) return; S.tracks.forEach((tr, i) => { const f = tr.fx, s = this.strips[i]; if (i && s && f && f.duck > 0 && f.duckBy === w) s.duckAt(t, Math.min(0.97, f.duck), f.duckT || 0.18); }); }
+    duck(S, note, t) { const w = note === 36 ? 'kick' : note === 38 || note === 42 ? 'snare' : ''; if (!w) return; S.tracks.forEach((tr, i) => { const f = tr.fx, s = this.strips[i]; if (tr.inst !== 'drums' && s && f && f.duck > 0 && f.duckBy === w) s.duckAt(t, Math.min(0.97, f.duck), f.duckT || 0.18); }); }
     route() {
       try { this.sum.disconnect(); } catch (e) {} if (this.node) try { this.node.disconnect(); } catch (e) {}
       if (this.node && this.liveMode !== 'off') { this.sum.connect(this.node); this.node.connect(this.fader); } else this.sum.connect(this.fader);
     }
     apply(S, bpm) {
-      const vz = S.ref && S.ref.voz && S.voz ? S.voz : null, anySolo = S.tracks.some(t => t.solo) || !!(vz && vz.solo); if (vz) { this.vozIn(); if (this.vz.bpm !== bpm) this.vz.clock(bpm); } this.strips.forEach(s => { if (s && s.bpm !== bpm) s.clock(bpm); });
+      const vz = S.voz && S.voz.on ? S.voz : null, anySolo = S.tracks.some(t => t.solo) || !!(vz && vz.solo); if (vz) { this.vozIn(); if (this.vz.bpm !== bpm) this.vz.clock(bpm); } this.strips.forEach(s => { if (s && s.bpm !== bpm) s.clock(bpm); });
       const late = S.tracks.some(t => t.fx && t.fx.drive > 0); S.tracks.forEach((tr, i) => { const st = this.strips[i]; if (st) st.pad = late; if (st) st.set(tr, tr.fx || DH.FX0, !tr.mute && (!anySolo || tr.solo)); });
       if (vz) { this.vz.pad = late; this.vz.set(vz, vz.fx || DH.FX0, !vz.mute && (!anySolo || vz.solo)); }
       const sd = S.sends;

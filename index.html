@@ -57,6 +57,7 @@ nav button.on{background:var(--tc);color:#101216}nav button.on i{color:#101216}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute);min-width:0;flex:1 1 120px}
 .f.sm{flex:0 1 92px}.bsec>.f{flex:none}
+textarea,input[type=password]{background:var(--chip);border:0;border-radius:8px;padding:10px;width:100%;min-width:0;color:inherit;font:inherit;resize:vertical}input[type=password]{height:44px}
 select,input[type=number],input[type=text]{background:var(--chip);border:0;border-radius:8px;height:44px;padding:0 8px;min-width:0;width:100%}
 input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margin:0}
 /* rejilla de mandos: etiqueta + valor + deslizador */
@@ -141,6 +142,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 @media (max-width:420px){.brand b{display:none}header{gap:4px;padding-left:8px;padding-right:8px}.tb{min-width:42px;padding:0 8px}.bpm input{width:40px}.bpm small{display:none}#pos{min-width:30px}
   .grid{grid-template-columns:62px repeat(4,minmax(0,1fr))}.pad b{font-size:15px}nav{gap:3px;padding-left:5px;padding-right:5px}nav button{font-size:11px}.mxtr{height:170px}}
 @media (min-width:900px){main{padding:6px 16px 14px}.mxtr{height:230px}}
+.gdl details{border-bottom:1px solid #2a2e36}.gdl summary{cursor:pointer;padding:12px 2px;font-weight:700}.gdl ul{margin:0 0 12px;padding-left:18px;line-height:1.45}.gdl li{margin:0 0 6px}.edc{flex:none;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px}#padRoll button{font-size:12px;padding:6px 2px;min-height:40px}.pdg button{font-size:11px;min-height:44px;padding:2px;overflow:hidden;text-overflow:ellipsis}.bsec[hidden],#syMidi[hidden],#syWhatL[hidden],#sySS[hidden],#syOffL[hidden],#syNote[hidden]{display:none!important}
 #vzBox[hidden],#vzHas[hidden],#vzNone[hidden]{display:none!important}
 </style>
 </head>
@@ -162,11 +164,13 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
     <div class="bgrp c4"><button id="songPlay" style="background:var(--ac);color:#fff">▶ Canción</button><button id="sceneAdd">+ Escena</button><button id="toGen">🎲 Generar</button><button id="tonoBtn">♯ Tono</button></div>
     <div class="grid" id="grid"></div>
     <div class="note" id="selInfo"></div>
-    <div class="bsec" id="vzBox" hidden style="--acc:#f2c14e"><div class="bt">Voz <small id="vzInfo"></small></div>
-      <div id="vzNone" class="row"><span class="note" style="flex:1;margin:0">Pon una voz grabada encima de la canción. No ocupa ninguna de las 4 pistas.</span><button id="vzLoad" style="flex:none">Cargar voz…</button></div>
+    <div class="bsec" id="vzBox" style="--acc:#f2c14e"><div class="bt">Voz <small id="vzInfo"></small></div>
+      <span class="note" id="vzNone" style="margin:0">Graba tu voz encima de la música o carga una. No ocupa ninguna de las 4 pistas; al Move no va.</span>
+      <div class="bgrp c4"><button id="vzRecS">● Escena</button><button id="vzRecA">● Canción</button><button id="vzHear" title="Oírte con los efectos mientras grabas">Oírme</button><button id="vzLoad">Cargar…</button></div>
       <div id="vzHas" hidden style="display:flex;flex-direction:column;gap:8px">
-        <div class="kn"><label><span>Volumen<b id="vzVolV"></b></span><input type="range" id="vzVol" min="-36" max="6" step="0.5"></label><label><span>Adelantar o atrasar<b id="vzMsV"></b></span><input type="range" id="vzMs" min="-300" max="300" step="5"></label><label><span>Reverb<b id="vzRevV"></b></span><input type="range" id="vzRev" min="0" max="1" step="0.01"></label><label><span>Delay<b id="vzDlyV"></b></span><input type="range" id="vzDly" min="0" max="1" step="0.01"></label></div>
-        <div class="bgrp c4"><button id="vzOn">Suena</button><button id="vzMap">En orden</button><button id="vzChg">Cambiar…</button><button id="vzDel">Quitar</button></div>
+        <div class="chips" id="vzTakes"></div>
+        <div class="row"><select id="vzPre" aria-label="Efectos de la voz" style="flex:1"></select><button id="vzOn" style="flex:none;min-width:96px">Suena</button></div>
+        <div class="kn"><label><span>Volumen<b id="vzVolV"></b></span><input type="range" id="vzVol" min="-36" max="6" step="0.5"></label><label><span>Adelantar o atrasar<b id="vzMsV"></b></span><input type="range" id="vzMs" min="-300" max="300" step="5"></label><label><span>Reverb<b id="vzRevV"></b></span><input type="range" id="vzRev" min="0" max="1" step="0.01"></label><label><span>Delay a tempo<b id="vzDlyV"></b></span><input type="range" id="vzDly" min="0" max="1" step="0.01"></label></div>
       </div>
       <input type="file" id="vzIn" accept="audio/*" hidden></div>
     <div class="foot"><span class="ver"></span><button class="rep">Descargar informe (.txt)</button></div>
@@ -178,6 +182,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
       <button id="octDn" style="flex:none;width:52px">−</button><span id="padInfo" class="note" style="flex:1;text-align:center"></span><button id="octUp" style="flex:none;width:52px">+</button>
       <button id="padRec" style="flex:none">● Notas</button>
     </div>
+    <div class="bgrp c5" id="padRoll" aria-label="Redoble"><button data-r="0" class="on">Un golpe</button><button data-r="1">Redoble 1/16</button><button data-r="2">1/32</button><button data-r="3">3 por paso</button><button data-r="4">1/64</button></div>
     <div class="pads" id="pads"></div>
   </section>
   <!-- EDITAR -->
@@ -187,6 +192,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
       <select id="edBars" style="width:104px;flex:none" aria-label="Compases"><option value="1">1 c</option><option value="2">2 c</option><option value="4" selected>4 c</option><option value="8">8 c</option><optgroup label="Vueltas cortas"><option value="s3">3 pasos</option><option value="s5">5 pasos</option><option value="s6">6 pasos</option><option value="s7">7 pasos</option><option value="s10">10 pasos</option><option value="s12">12 pasos</option></optgroup></select>
     </div>
     <div class="bgrp c7"><button id="edL" aria-label="Mover el clip un paso atrás">◂</button><button id="edR" aria-label="Mover el clip un paso adelante">▸</button><button id="zOut">−</button><button id="zIn">+</button><button id="edUndo">↶</button><button id="edCopy">Copiar</button><button id="edPaste">Pegar</button></div>
+    <label class="f edc">Al tocar una nota<select id="edCond"><option value="">Poner o quitar</option><option value="1:2">Que suene 1 de cada 2 vueltas (la 1.ª)</option><option value="2:2">1 de cada 2 (la 2.ª)</option><option value="1:4">1 de cada 4 (la 1.ª)</option><option value="4:4">1 de cada 4 (la última)</option><option value="1:3">1 de cada 3 (la 1.ª)</option><option value="3:3">1 de cada 3 (la última)</option><option value="x">Que suene siempre</option></select></label>
     <div id="edwrap"><canvas id="ed"></canvas></div>
     <div class="bgrp c3"><button id="edGen">🎲 Generar</button><button id="edTono">♯ Tono</button><button id="edClear">Vaciar</button></div>
   </section>
@@ -200,6 +206,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
       <div id="lwrap"><canvas id="lcv"></canvas></div>
       <div class="bgrp c5" style="margin-top:6px"><button id="lPlay">▶</button><button id="lZo">−</button><button id="lZi">+</button><button id="lAll">Todo</button><button id="lUndo">↶</button></div>
       <div class="bgrp c4" style="margin-top:5px"><button id="lTrim">Recortar</button><button id="lNorm">Normalizar</button><button id="lFade">Fundidos</button><button id="lRev">Invertir</button></div>
+      <button id="lChop" style="margin-top:5px;width:100%">✂ Trocear en pads…</button>
     </div>
     <div class="bsec fold" id="sWarp" hidden><div class="bt">Tempo y warp <small id="lTempo"></small></div>
       <div class="row">
@@ -243,12 +250,19 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
         <label class="f sm" style="flex:0 1 74px">Semilla<input type="number" id="gSeed" value="1"></label>
         <button id="gDice" style="flex:none;width:48px;align-self:flex-end">🎲</button>
       </div>
-      <div class="row"><label class="f">Forma de la canción<select id="gArr"></select></label></div>
+      <div class="row"><label class="f">Forma de la canción<select id="gArr"></select></label><label class="f sm" style="flex:0 1 130px">Rellenos<select id="gFill"><option value="0">Al final del clip</option><option value="-1">Ninguno</option><option value="1">Cada compás</option><option value="2">Cada 2</option><option value="4">Cada 4</option><option value="8">Cada 8</option></select></label></div>
       <div class="bgrp c3"><button id="gLock">Bajo con el bombo</button><button id="gH16">Hats en semicorcheas</button><button id="gFlat">Sin acentos</button></div>
+      <div class="bgrp c3"><button id="gVary">Variar en cada compás</button><button id="gRoom">Hueco para la melodía</button><button id="gPoly">Polimetría</button></div>
       <div class="bgrp c3"><button id="gGroove">Grooves reales</button><button id="gSounds">Sonidos y mezcla</button><button id="gLoopCh">Acordes del loop</button></div>
     </div>
     <div class="bgrp c3"><button id="gSong" style="background:var(--c5);color:#101216">Canción entera</button><button id="gScene">Escena</button><button id="gClip">Clip</button></div>
     <div class="bgrp c2"><button id="gRestyle">Cambiar de estilo…</button><button id="gAudio">Desde un audio…</button></div><input type="file" id="gAudioIn" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg,.zip" multiple hidden>
+    <div class="bsec" id="sIA" style="--acc:#e58ac2"><div class="bt">Escribir con IA <small id="iaWho"></small></div>
+      <textarea id="iaText" rows="3" placeholder="Por ejemplo: como Bauhaus, pero más lento; que el bajo conteste a la caja y el estribillo entre con todo"></textarea>
+      <div class="chips" id="iaIdeas"><button data-t="Post-punk frío a 140, bajo agudo que lleva la melodía, batería seca y estribillo con cuerdas">Post-punk frío</button><button data-t="EBM a 124 con secuencia de semicorcheas, bajo a contratiempo y un puente casi vacío">EBM</button><button data-t="Dream pop a 92, acordes largos y arpegio de guitarra, bajo muy sencillo">Dream pop</button><button data-t="Dub gótico a 78, mucho espacio, rim con eco y bajo profundo">Dub gótico</button></div>
+      <div class="bgrp c4"><button id="iaSong" style="background:#e58ac2;color:#101216">Canción</button><button id="iaClip">Este clip</button><button id="iaVar">Variar clip</button><button id="iaKey">Clave…</button></div>
+      <div class="note" id="iaOut"></div>
+    </div>
     <button id="gBack" hidden>↶ Volver a la canción de antes</button>
     <div class="note" id="gNote"></div>
   </section>
@@ -281,12 +295,21 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
     <div class="bsec fold shut" id="sKits" style="--acc:var(--c0)"><div class="bt">Kit de cada pieza <small id="kitsInfo"></small></div><label class="f">Kit completo<select id="kitSet"></select></label><div class="kn" id="kits"></div></div>
     <div class="bsec fold shut" id="sPieces" style="--acc:var(--c0)"><div class="bt">Mezcla de cada pieza</div><div id="pieces" style="display:flex;flex-direction:column;gap:6px"></div></div>
     <div id="trkSounds" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="bsec fold shut" id="sSync" style="--acc:#35c6c6"><div class="bt">Sincronía con otras máquinas <small id="syInfo"></small></div>
+      <div class="bgrp c4" id="syMode"><button data-m="">No</button><button data-m="out">Mandar reloj</button><button data-m="in">Seguir reloj</button><button data-m="link">Ableton Link</button></div>
+      <div class="note" id="syNote"></div>
+      <label class="f" id="syMidi"><span id="syPortN"></span><select id="syPort"></select></label>
+      <div class="row"><label class="f" id="syWhatL">Al arrancar desde fuera, suena<select id="syWhat"><option value="song">La canción</option><option value="scene">La escena elegida</option></select></label><button id="sySS" style="flex:none;align-self:flex-end">Arrancar y parar juntos</button></div>
+      <div class="kn" id="syOffL"><label class="w2"><span>Ajuste fino<b id="syMsV"></b></span><input type="range" id="syMs" min="-60" max="60" step="1"></label></div>
+    </div>
     <div class="bsec fold shut" id="sAudio"><div class="bt">Audio del dispositivo <small id="audInfo"></small></div>
       <div class="row">
         <label class="f">Latencia<select id="aLat"><option value="auto">Automática</option><option value="stable">Estable (recomendada en móvil)</option><option value="low">Baja (ordenador)</option></select></label>
         <label class="f">Máster en directo<select id="aMst"><option value="auto">Automático</option><option value="full">Completo</option><option value="lite">Ligero</option><option value="off">Apagado</option></select></label>
+      
+        <label class="f">Preparar los clips<select id="aPrep"><option value="auto">Automático</option><option value="on">Siempre</option><option value="off">Nunca</option></select></label>
       </div>
-      <div class="note">La latencia se aplica al volver a abrir la app. Al exportar el máster va siempre completo.</div>
+      <div class="note">La latencia se aplica al volver a abrir la app. Al exportar el máster va siempre completo. «Preparar los clips» los calcula antes de tocarlos: gasta memoria y ahorra mucho trabajo en móviles lentos. <span id="aPrepI"></span></div>
     </div>
     <div class="foot"><span class="ver"></span><button class="rep">Descargar informe (.txt)</button></div>
   </section>
@@ -309,19 +332,24 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
   <button id="mNew">Nuevo proyecto</button><button id="mSave">Guardar en «Mis proyectos»</button><button id="mOpen">Mis proyectos…</button>
   <button id="mDl">Descargar el proyecto (.darkhead)</button><label id="mOpenFile">Abrir un archivo .darkhead…<input type="file" id="openFileIn" accept=".darkhead,.json,application/json" hidden></label>
   <label id="mImp">Audio o vídeo como loop…<input type="file" id="impIn" accept="audio/*,video/*,.wav,.mp3,.flac,.m4a,.ogg,.mp4,.mov,.webm" hidden></label>
+  <label id="mImpMaq">Proyecto de Koala, MPC Sample o SP-404…<input type="file" id="impMaq" multiple hidden></label>
   <button id="eMidiSong">MIDI de la canción (.mid)</button><button id="eMidiScene">MIDI de la escena elegida</button>
-  <button id="eWavSong">WAV de la canción</button><button id="eWavScene">WAV de la escena elegida</button><button id="eLive">Proyecto de Ableton Live 12 (.als, .zip)</button><button id="eMove">Set de Ableton Move (.ablbundle)</button><button id="eStems">Pistas sueltas para Ableton (WAV + MIDI, .zip)</button>
+  <button id="eWavSong">WAV de la canción</button><button id="eWavScene">WAV de la escena elegida</button><button id="eLive">Proyecto de Ableton Live 12 (.als, .zip)</button><button id="eMove">Set de Ableton Move (.ablbundle)</button><button id="eKoala">Proyecto de Koala (.koala)</button><button id="eMpc">Proyecto de MPC Sample (.zip)</button><button id="eSp">Proyecto de SP-404MK2 (.zip)</button><button id="eStems">Pistas sueltas para Ableton (WAV + MIDI, .zip)</button>
   <button id="hGuide">Guía de uso</button>
 </div>
 <script src="basshead/basshead.js"></script>
 <script src="sh-core.js"></script>
 <script src="dh-core.js"></script>
 <script src="rack-dsp.js"></script>
+<script src="dh-inst.js"></script>
+<script src="dh-sinte.js"></script>
 <script src="dh-gen.js"></script>
+<script src="dh-ia.js"></script>
 <script src="dh-mix.js"></script>
 <script src="dh-master-presets.js"></script>
 <script src="dh-loop.js"></script>
 <script src="dh-song.js"></script>
+<script src="dh-sync.js"></script>
 <script src="dh-move.js"></script>
 <script src="dh-live-tpl.js"></script>
 <script src="dh-live.js"></script>

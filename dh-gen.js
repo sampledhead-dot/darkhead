@@ -59,27 +59,32 @@
     bigbb: { 36: 'x-x-x-x-x-x-x-x-', 38: '----x-------x-xx', 42: '--x---x---x---x-' },
     posthc: { 36: 'x-----x--x------x-----x-x-------', 38: '----x--.----x--.----x--.-x--x---', 57: 'x-o-x-o-x-o-x-o-x-o-x-o-x-o-x---', 68: '------------------------------x-' },
     posthcb: { 36: 'x-x---x-x-x-----', 38: '----x-------x---', 83: 'x-x-x-x-x-x-x-x-' },
+    halfdrop: { 36: 'x---------------', 42: '--------x-------', 57: 'x-x-x-x-x-x-x-x-', 68: '--------------o-' },
+    twodrop: { 36: 'x-------x-------', 42: '--------x-------', 57: 'x-x-x-x-x-x-x-x-' },
+    steppers: { 36: 'x---x---x---x---', 42: '--------x-------', 57: 'x-x-x-x-x-x-x-x-' },
+    newwave: { 36: 'x-----x-xx------', 38: '----x-------x---', 57: 'xxxxxxxxxxxxxxxx', 68: '--x-------------' },
+    planet: { 36: 'x-----x---x--x--', 38: '----x-------x---', 57: 'x-xxx-xxx-xxxxxx', 86: 'x-x-x-xx-x-xx-x-' },
     cruz: { 36: 'x-----x---x-----', 38: '----x-------x---', 57: 'o.o-o.o-o.o-o.o-', 45: '-------------.--' }
   };
   DH.STYLES = [
     { id: 'mcr', name: 'Post-punk Manchester', ref: 'Joy Division, primeros New Order', bpm: 148, scale: 0, progs: [0, 5, 3], drum: 'jd', bass: 'hook', bassV: 'gallup', bassPreset: 'Post punk púa', synth: ['lead', 'Lead Transcendent'], keys: ['cuerdas', 'Cuerdas Omni'] },
     { id: 'cure', name: 'The Cure oscuro', ref: 'The Cure (Seventeen Seconds, Faith, Pornography)', bpm: 128, scale: 0, progs: [5, 3, 9], drum: 'cure', bass: 'gallup', bassPreset: 'Post punk fuzz', synth: ['piano', 'Piano Casete'], keys: ['pad', 'Pad Disintegration'] },
     { id: 'goth', name: 'Gothic rock', ref: 'The Sisters of Mercy, Fields of the Nephilim', bpm: 132, scale: 3, progs: [0, 3, 9], drum: 'gothic', bass: 'adams', bassPreset: 'Post punk corcheas', synth: ['organo', 'Órgano Frío'], keys: ['cuerdas', 'Cuerdas Omni'] },
-    { id: 'bauhaus', name: 'Dub gótico', ref: 'Bauhaus, Siouxsie and the Banshees', bpm: 108, scale: 1, progs: [2, 4], drum: 'bauhaus', bass: 'dub', bassPreset: 'Dub profundo', synth: ['ruido', 'Ruido Industrial'], keys: ['pad', 'Coro Vocal'] },
-    { id: 'cold', name: 'Cold wave', ref: 'Lebanon Hanover, Mica, Asylum Party', bpm: 118, scale: 0, progs: [5, 1, 4], drum: 'coldwave', bass: 'coldwave', bassPreset: 'Post punk púa', synth: ['lead', 'Lead Transcendent'], keys: ['pad', 'Juno Pad Frío'] },
+    { id: 'bauhaus', back: 42, name: 'Dub gótico', ref: 'Bauhaus, Siouxsie and the Banshees', bpm: 108, scale: 1, progs: [2, 4], drum: 'bauhaus', bass: 'dub', bassPreset: 'Dub profundo', synth: ['ruido', 'Ruido Industrial'], keys: ['pad', 'Coro Vocal'] },
+    { id: 'cold', back: 42, name: 'Cold wave', ref: 'Lebanon Hanover, Mica, Asylum Party', bpm: 118, scale: 0, progs: [5, 1, 4], drum: 'coldwave', bass: 'coldwave', bassPreset: 'Post punk púa', synth: ['lead', 'Lead Transcendent'], keys: ['pad', 'Juno Pad Frío'] },
     { id: 'molchat', name: 'Darkwave ruso', ref: 'Molchat Doma, Ploho, Motorama', bpm: 128, scale: 0, progs: [6, 0, 3], drum: 'cure', bass: 'molchat', bassPreset: 'Post punk púa', synth: ['campanas', 'Campana DX'], keys: ['pad', 'Juno Pad Frío'] },
     { id: 'club', name: 'Darkwave club', ref: 'She Wants Revenge, Boy Harsher, Drab Majesty', bpm: 120, scale: 0, progs: [0, 3, 6], drum: 'darkclub', bass: 'darkclub', bassPreset: 'Moog seco', synth: ['secuencia', 'Secuencia MS-20'], keys: ['cuerdas', 'Solina Ensemble'] },
-    { id: 'ebm', name: 'EBM', ref: 'DAF, Nitzer Ebb, Front 242', bpm: 122, scale: 1, progs: [4, 2], drum: 'ebm', bass: 'ebm', bassPreset: 'Reese corto', synth: ['secuencia', 'Secuencia SH-101'], keys: ['organo', 'Juno Brass'] },
+    { id: 'ebm', bassLib: 'dhs:sierra20', name: 'EBM', ref: 'DAF, Nitzer Ebb, Front 242', bpm: 122, scale: 1, progs: [4, 2], drum: 'ebm', bass: 'ebm', bassPreset: 'Reese corto', synth: ['secuencia', 'Secuencia SH-101'], keys: ['organo', 'Juno Brass'] },
     { id: 'siniestro', name: 'Siniestro 82 / Movida', ref: 'Parálisis Permanente, Gabinete Caligari, Alaska y los Pegamoides', bpm: 150, scale: 0, progs: [3, 0, 6], drum: 'siniestro', bass: 'siniestro', bassPreset: 'Post punk corcheas', synth: ['lead', 'Lead Odyssey'], keys: ['organo', 'Órgano Frío'] },
     { id: 'death', name: 'Deathrock', ref: 'Christian Death, 45 Grave, Kælan Mikla', bpm: 150, scale: 1, progs: [2, 4], drum: 'deathrock', bass: 'deathrock', bassPreset: 'Post punk fuzz', synth: ['ruido', 'Ruido Industrial'], keys: ['cuerdas', 'Cuerdas Omni'] },
     { id: 'punk', name: 'Punk', ref: 'Ramones, Sex Pistols, Eskorbuto', bpm: 176, scale: 4, progs: [7, 1], drum: 'punk', bass: 'punk', bassPreset: 'Post punk corcheas', synth: null, keys: null },
     { id: 'noise', name: 'Noise rock', ref: 'Sonic Youth, Big Black, The Jesus Lizard, Swans', bpm: 138, scale: 1, progs: [2, 4, 1], drum: 'motorik', bass: 'punk', bassPreset: 'Post punk fuzz', synth: ['ruido', 'Ruido Industrial'], keys: null },
-    { id: 'sumo', name: 'Dub punk', ref: 'Sumo, The Clash, The Ruts', bpm: 84, scale: 2, progs: [8, 1], drum: 'onedrop', bass: 'onedrop', bassPreset: 'Dub profundo', synth: ['organo', 'Órgano Frío'], keys: ['piano', 'Piano Casete'] },
+    { id: 'sumo', back: 42, name: 'Dub punk', ref: 'Sumo, The Clash, The Ruts', bpm: 84, scale: 2, progs: [8, 1], drum: 'onedrop', bass: 'onedrop', bassPreset: 'Dub profundo', synth: ['organo', 'Órgano Frío'], keys: ['piano', 'Piano Casete'] },
     // drumC / drumB: patrón del estribillo y del puente · own: la batería sale siempre del patrón del estilo · kit: kit completo · feel: tiempo humano
-    { id: 'sec83', name: 'Secuencias 83', ref: 'New Order, Section 25, Cabaret Voltaire', bpm: 128, scale: 0, progs: [4, 0, 3], drum: 'sec83', drumC: 'sec83b', own: 1, kit: 'Máquina 80s', bass: 'octavas', bassPreset: 'Moog seco', synth: ['poli', 'Secuencia MS-20'], keys: ['pad', 'Coro Vocal'] },
+    { id: 'sec83', bassLib: 'dhs:cuadrada101', name: 'Secuencias 83', ref: 'New Order, Section 25, Cabaret Voltaire', bpm: 128, scale: 0, progs: [4, 0, 3], drum: 'sec83', drumC: 'sec83b', own: 1, kit: 'Máquina 80s', bass: 'octavas', bassPreset: 'Moog seco', synth: ['poli', 'Secuencia MS-20'], keys: ['pad', 'Coro Vocal'] },
     { id: 'disco', name: 'Disco-punk', ref: 'PiL, Gang of Four, ESG', bpm: 118, scale: 2, progs: [4, 8, 1], drum: 'disco', drumC: 'discob', own: 1, kit: 'Seco y corto (real)', feel: 'atras', bass: 'ostinato', bassPreset: 'Post punk púa', synth: ['golpes', 'Órgano Frío'], keys: null },
     { id: 'tribal', name: 'Tribal gótico', ref: 'Siouxsie and the Banshees, The Creatures', bpm: 140, scale: 1, progs: [2, 4, 3], drum: 'tribal', drumC: 'tribalb', own: 1, kit: 'Oscuro (real)', feel: 'adelante', bass: 'tresillos', bassPreset: 'Post punk corcheas', synth: ['marimba', 'Piano Casete'], keys: ['pad', 'Coro Vocal'] },
-    { id: 'indus', name: 'Industrial', ref: 'Throbbing Gristle, Skinny Puppy, SPK', bpm: 102, scale: 1, progs: [4, 2], drum: 'indus', drumC: 'indusb', own: 1, kit: 'Máquina Iron', bass: 'nota', bassPreset: 'Reese corto', synth: ['poli5', 'Secuencia SH-101'], keys: ['ruido', 'Ruido Industrial'] },
+    { id: 'indus', bassLib: 'dhs:fmmetal', name: 'Industrial', ref: 'Throbbing Gristle, Skinny Puppy, SPK', bpm: 102, scale: 1, progs: [4, 2], drum: 'indus', drumC: 'indusb', own: 1, kit: 'Máquina Iron', bass: 'nota', bassPreset: 'Reese corto', synth: ['poli5', 'Secuencia SH-101'], keys: ['ruido', 'Ruido Industrial'] },
     { id: 'shoe', name: 'Shoegaze', ref: 'My Bloody Valentine, Slowdive', bpm: 106, scale: 5, progs: [9, 0, 8], drum: 'shoe', kit: 'Bedroom (real)', feel: 'atras', bass: 'largas', bassPreset: 'Post punk fuzz', synth: ['pad', 'Pad Disintegration'], keys: ['cuerdas', 'Solina Ensemble'] },
     { id: 'dream', name: 'Dream pop', ref: 'Cocteau Twins', bpm: 94, scale: 5, progs: [5, 9, 6], drum: 'dream', own: 1, kit: 'Máquina 80s', bass: 'redondo', bassPreset: 'Post punk púa', synth: ['arpegio', 'Arpegio Frío'], keys: ['pad', 'Juno Pad Frío'] },
     { id: 'pared', name: 'Pop ruidoso', ref: 'The Jesus and Mary Chain', bpm: 114, scale: 5, progs: [8, 7, 9], drum: 'pared', own: 1, kit: 'Garage (real)', bass: 'motorik', bassPreset: 'Post punk corcheas', synth: null, keys: null },
@@ -90,17 +95,23 @@
     { id: 'rapm', name: 'Rap metal', ref: 'Rage Against the Machine, Beastie Boys', bpm: 90, scale: 4, progs: [4, 1], drum: 'rapm', drumC: 'rapmb', own: 1, kit: 'Seco y corto (real)', feel: 'mpc54', bass: 'riff2', bassPreset: 'Post punk púa', synth: null, keys: null },
     { id: 'bigb', name: 'Noise con caja de ritmos', ref: 'Big Black, Godflesh', bpm: 146, scale: 1, progs: [4, 2], drum: 'bigb', drumC: 'bigbb', own: 1, kit: 'Máquina Sabotage', bass: 'punk', bassPreset: 'Post punk fuzz', synth: ['golpes', 'Metal industrial'], keys: null },
     { id: 'posthc', name: 'Post-hardcore', ref: 'Fugazi, Drive Like Jehu', bpm: 126, scale: 2, progs: [4, 8, 1], drum: 'posthc', drumC: 'posthcb', own: 1, kit: 'Bedroom (real)', feel: 'suelto', bass: 'gancho', bassPreset: 'Post punk púa', synth: null, keys: null },
-    { id: 'cruz', name: 'Líneas cruzadas sin acordes', ref: 'Wire, Television, Young Marble Giants', bpm: 134, scale: 2, progs: [4, 1, 8], drum: 'cruz', own: 1, kit: 'Seco y corto (real)', bass: 'linea', bassPreset: 'Post punk púa', synth: ['linea', 'Bajo VI'], keys: ['linea2', 'Tecla electrónica húmeda'] }
+    { id: 'cruz', name: 'Líneas cruzadas sin acordes', ref: 'Wire, Television, Young Marble Giants', bpm: 134, scale: 2, progs: [4, 1, 8], drum: 'cruz', own: 1, kit: 'Seco y corto (real)', bass: 'linea', bassPreset: 'Post punk púa', synth: ['linea', 'Bajo VI'], keys: ['linea2', 'Tecla electrónica húmeda'] },
+    // 26.12.90 (siempre al final: los proyectos guardan el estilo por su id y el resto por su orden)
+    { id: 'halfdrop', bassLib: 'inst:b-flatwound', back: 42, name: 'Dub · Half drop', ref: 'dub de los 70, PiL', bpm: 76, scale: 2, progs: [8, 4], drum: 'halfdrop', drumC: 'twodrop', own: 1, kit: 'Oscuro (real)', bass: 'dub', bassPreset: 'Dub profundo', synth: ['golpes', 'Órgano Frío'], keys: ['piano', 'Piano Casete'] },
+    { id: 'steppers', bassLib: 'dhs:subseno', back: 42, name: 'Dub · Steppers', ref: 'The Disciples, On-U Sound, African Head Charge', bpm: 132, scale: 1, progs: [4, 2], drum: 'steppers', drumC: 'steppers', own: 1, kit: 'Oscuro (real)', bass: 'onedrop', bassPreset: 'Dub profundo', synth: ['golpes', 'Órgano Frío'], keys: ['pad', 'Coro Vocal'] },
+    { id: 'newwave', name: 'New wave', ref: 'Devo, Blondie, The Cars', bpm: 144, scale: 5, progs: [8, 0, 7], drum: 'newwave', drumC: 'newwave', own: 1, kit: 'Seco y corto (real)', bass: 'motorik', bassPreset: 'Post punk corcheas', synth: ['lead', 'Lead Odyssey'], keys: ['organo', 'Órgano Frío'] },
+    { id: 'planet', bassLib: 'dhs:cuadrada101', name: 'Electro frío', ref: 'Kraftwerk, Afrika Bambaataa, Cybotron', bpm: 124, scale: 0, progs: [4, 0], drum: 'planet', drumC: 'planet', own: 1, kit: 'Sinte 808', bass: 'octavas', bassPreset: 'Moog seco', synth: ['secuencia', 'Secuencia SH-101'], keys: ['cuerdas', 'Cuerdas Omni'] }
   ];
   // retraso de las semicorcheas pares en la MPC60, en 96 pulsos por negra (del 50 al 75 %)
   DH.MPC60 = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12];
   // tiempo humano: caja antes o después (fracción de negra), azar y swing (retraso de las semicorcheas pares)
-  DH.FEELS = { maquina: { name: 'Máquina' }, atras: { name: 'Caja atrás', sn: 0.01 }, adelante: { name: 'Caja adelante', sn: -0.0075 }, suelto: { name: 'Suelto', rnd: 0.02 }, swing: { name: 'Swing suave', sw: 0.035 }, swing2: { name: 'Swing marcado', sw: 0.07 } };
+  DH.FEELS = { maquina: { name: 'Máquina' }, atras: { name: 'Caja atrás', sn: 0.01 }, adelante: { name: 'Caja adelante', sn: -0.0075 }, suelto: { name: 'Suelto', rnd: 0.02 }, dilla: { name: 'Caja muy adelante (Dilla)', sn: -0.104, hh: 0.02 }, soulq: { name: 'Caja antes, bajo y teclas después', sn: -0.0625, mel: 0.0625 }, melatras: { name: 'Bajo y teclas atrás', mel: 0.03 }, swing: { name: 'Swing suave', sw: 0.035 }, swing2: { name: 'Swing marcado', sw: 0.07 } };
   for (const v of [54, 58, 62, 66, 71]) DH.FEELS['mpc' + v] = { name: 'Swing MPC60 · ' + v + ' %', sw: DH.MPC60[v - 50] / 96 };
-  DH.feelOff = function (feel, drum, n, abs) {   // desfase en negras; el azar sale de la posición, así suena igual al repetir y al exportar
+  DH.feelOff = function (feel, drum, n, abs, back) {   // back: nota que hace de caja en ese estilo (rim en cold wave y dub)
+      // desfase en negras; el azar sale de la posición, así suena igual al repetir y al exportar
     const f = DH.FEELS[feel]; if (!f) return 0; let o = 0; const st = Math.round(n.t * 4);
     if (f.sw && Math.abs(n.t * 4 - st) < 0.02 && st % 2) o += f.sw;
-    if (f.sn && drum && (n.p === 38 || n.p === 35)) o += f.sn;
+    if (f.sn && drum && (n.p === 38 || n.p === 35 || (back && n.p === back))) o += f.sn; if (f.hh && drum && HATS.has(n.p)) o += f.hh; if (f.mel && !drum) o += f.mel;
     if (f.rnd) { const x = Math.sin((abs == null ? n.t : abs) * 127.1 + n.p * 311.7) * 43758.5453; o += ((x - Math.floor(x)) * 2 - 1) * f.rnd * (drum && n.p === 36 ? 0.4 : 1); }
     return o;
   };
@@ -116,6 +127,11 @@
     capas: { name: 'Por capas', two: 1, plan: [['Capa 1', '2', 2], ['Capa 2', 'b2', 2], ['Capa 3', 'db2', 2], ['Capa 4', 'db12', 4], ['Parte B', 'db12', 2, 1], ['Quita bajo', 'd12', 2], ['Vuelve', 'db12', 4], ['Final', '2', 2]] }
   };
 
+  // número de 0 a 1 que depende solo de la semilla y la posición: cambiar una nota no cambia las demás (guía de GEN-1, de Bruno)
+  const azar = DH.azar = (seed, bar, step, salt) => { let a = (seed ^ Math.imul(bar * 16 + step + 1, 0x9E3779B1) ^ Math.imul(salt, 0x85EBCA6B)) >>> 0; a = Math.imul(a ^ a >>> 16, 0x7FEB352D); a = Math.imul(a ^ a >>> 15, 0x846CA68B); return ((a ^ a >>> 16) >>> 0) / 4294967296; };
+  const HATS = new Set([55, 57, 58, 59, 60, 65, 66, 68, 70, 83, 84, 85, 86, 91, 92]);
+  // charles y platos con dinámica: fuerte a tiempo, menos en la corchea y flojo en el resto, con una curva suave distinta en cada compás
+  const hatVel = (step, bar, seed, w) => { const base = step % 4 === 0 ? 0.80 : step % 2 === 0 ? 0.64 : 0.46; return Math.max(0.14, Math.min(1, (base * (w === 1 ? 1.12 : w === 0.78 ? 1 : 0.62)) + 0.05 * Math.sin((step / 16 + azar(seed, bar, 0, 3)) * 2 * Math.PI) + (azar(seed, bar, step, 4) - 0.5) * 0.12)); };
   const vel = c => c === 'x' ? 1 : c === 'o' ? 0.78 : c === '.' ? 0.38 : 0;
   // ---------------- armonía
   function chordOf(sc, root, deg) {   // → notas de la tríada (en semitonos sobre root, sin octava fija) y la raíz
@@ -131,7 +147,7 @@
 
   // ---------------- batería
   function drumBar(style, sec, R, dens, fill, first, bar, o) {
-    const L = drumBar0(style, sec, R, dens, fill, first, bar); o = o || {}; let out = L;
+    const L = drumBar0(style, sec, R, dens, fill, first, bar, o); o = o || {}; let out = L;
     if (o.hats16) {   // hats en semicorcheas con la fuerza cambiando
       const h = L.filter(n => n.p === 57 || n.p === 58 || n.p === 59 || n.p === 91), lim = h.length ? Math.max(...h.map(n => n.t)) + 0.5 : 0; if (h.length > 2) { out = L.filter(n => !h.includes(n)); const A = [0.95, 0.4, 0.68, 0.46]; for (let i = 0; i < lim * 4 && i < 16; i++) if (!L.some(n => (n.p === 68 || n.p === 65) && n.t === i / 4)) out.push({ t: i / 4, d: 0.25, p: h[0].p, v: Math.max(0.15, Math.min(1, A[i % 4] + (R() - 0.5) * 0.14)) }); }
     }
@@ -140,20 +156,29 @@
     if (o.flat) out = out.filter(n => n.v >= 0.45).map(n => Object.assign(n, { v: 0.88 }));   // «olvidar los acentos»: todos los golpes iguales
     return out;
   }
-  function drumBar0(style, sec, R, dens, fill, first, bar) {
+  function drumBar0(style, sec, R, dens, fill, first, bar, o0) {
     const pk = /Estribillo/.test(sec) && style.drumC ? style.drumC : sec === 'Puente' && style.drumB ? style.drumB : style.drum, neu = !!(style.own || style.drumC);
-    const pat = DP[pk] || DP.jd, out = [], hum = () => (R() - 0.5) * 0.08;
+    const pat = DP[pk] || DP.jd, out = [], hum = () => (R() - 0.5) * 0.08, seed = Math.floor(R() * 1e9), B = bar || 0, SD = o0 && o0.seed0 != null ? o0.seed0 : seed;
     const soft = sec === 'Intro' || sec === 'Final', big = /Estribillo/.test(sec), bridge = sec === 'Puente';
     for (const k in pat) {
       let n = +k; const s = pat[k].length === 32 ? pat[k].slice(((bar || 0) % 2) * 16, ((bar || 0) % 2) * 16 + 16) : pat[k];
       if (soft && (n === 38 || n === 42) && style.drum !== 'coldwave') continue;
       if (bridge && (n === 57 || n === 58)) n = 83;            // puente: ride
       if (big && n === 57 && style.drum !== 'ebm' && !neu) n = 59;     // estribillo: hat semiabierto
-      for (let i = 0; i < 16; i++) { const v = vel(s[i]); if (v) out.push({ t: i / 4, d: 0.25, p: n, v: Math.min(1, Math.max(0.15, v + hum())) }); }
+      for (let i = 0; i < 16; i++) { const v = vel(s[i]); if (v) out.push({ t: i / 4, d: 0.25, p: n, v: HATS.has(n) ? hatVel(i, B, SD, v) : Math.min(1, Math.max(0.15, v + (azar(SD, B, i, 5) - 0.5) * 0.08)) }); }
     }
     // fantasmas en la caja y bombos extra según la densidad
-    if (!soft && dens > 0.35 && !(style.own && /M.quina/.test(style.kit || ''))) for (let i = 0; i < 16; i++) { if (i % 4 === 0) continue; if (R() < (dens - 0.35) * 0.25 && !out.some(n => n.p === 38 && n.t === i / 4)) out.push({ t: i / 4, d: 0.25, p: 38, v: 0.25 + R() * 0.12 }); }
-    if (dens > 0.6 && R() < dens - 0.4) out.push({ t: 3.5 + (R() < 0.5 ? 0 : 0.25), d: 0.25, p: 36, v: 0.7 });
+    // cada paso tiene su número: subir la densidad solo añade. Los pasos pegados a un bombo o una caja quedan libres
+    if (!soft && dens > 0.35 && !(style.own && /M.quina|Sinte/.test(style.kit || ''))) { const busy = new Set(out.filter(n => n.p === 36 || n.p === 38 || n.p === 42).map(n => Math.round(n.t * 4))); for (let i = 1; i < 16; i++) { if (i % 4 === 0 || busy.has(i - 1) || busy.has(i) || busy.has(i + 1)) continue; if (azar(SD, B, i, 1) < (dens - 0.35) * 0.5) out.push({ t: i / 4, d: 0.25, p: 38, v: 0.22 + 0.14 * azar(SD, B, i, 2) }); } }
+    if (dens > 0.6 && azar(SD, B, 14, 6) < dens - 0.4) { const k = azar(SD, B, 15, 6) < 0.5 ? 14 : 15; if (!out.some(n => n.p === 36 && n.t === k / 4)) out.push({ t: k / 4, d: 0.25, p: 36, v: 0.7 }); }
+    // que no se repita igual: en los compases que no abren frase cambia algo pequeño del bombo o del charles
+    if (o0 && o0.vary && B % 4 && !soft) {
+      const u = azar(SD, B, 0, 7), kk = out.filter(n => n.p === 36 && n.t % 1 !== 0), hh = out.filter(n => HATS.has(n.p));
+      if (u < 0.3) { const at = [6, 10, 14, 7, 11][Math.floor(azar(SD, B, 1, 7) * 5)] / 4; if (!out.some(n => (n.p === 36 || n.p === 38) && Math.abs(n.t - at) < 0.01)) out.push({ t: at, d: 0.25, p: 36, v: 0.72 }); }
+      else if (u < 0.5 && kk.length) out.splice(out.indexOf(kk[Math.floor(azar(SD, B, 2, 7) * kk.length)]), 1);
+      else if (u < 0.72 && hh.length > 3 && !style.own) { const h = hh[Math.floor(azar(SD, B, 3, 7) * hh.length)]; if (h.p === 57 || h.p === 58 || h.p === 59) h.p = 68; }
+      else if (u < 0.85) { const q = out.find(n => n.p === 38 && n.t >= 3); if (q) out.push({ t: q.t - 0.25, d: 0.25, p: 38, v: 0.34 }); }
+    }
     if (first && (big || sec === 'Verso 2')) { out.push({ t: 0, d: 0.5, p: R() < 0.5 ? 73 : 78, v: 0.95 }); }
     if (fill) {   // relleno en el último tiempo (o dos)
       const from = dens > 0.6 ? 2 : 3; for (let i = out.length - 1; i >= 0; i--) if (out[i].t >= from && out[i].p !== 36) out.splice(i, 1);
@@ -245,6 +270,29 @@
     }
     return out;
   }
+  // ---------------- guitarra: acordes rasgueados (con el tiempo que tarda la púa), quintas, arpegios, líneas
+  const GTR = { mcr: 'linea', cure: 'arpegio', goth: 'arpegio', bauhaus: 'raspado', cold: 'arpegio', molchat: 'linea', club: 'notas', ebm: 'quintas', siniestro: 'rasgueo', death: 'quintas', punk: 'quintas', noise: 'ruido', sumo: 'skank', sec83: 'arpegio', disco: 'funk', tribal: 'dron', indus: 'raspado', shoe: 'largo', dream: 'arpegio', pared: 'rasgueo', revival: 'octavas', punk180: 'quintas', stoner: 'riff', rapm: 'riff', bigb: 'ruido', posthc: 'octavas', cruz: 'linea', halfdrop: 'skank', steppers: 'skank', newwave: 'rasgueo', planet: 'funk' };
+  DH.GTR_ROLES = GTR; DH.STYLE_GTR = { punk: 'gretsch-seca', punk180: 'gretsch-seca', siniestro: 'gretsch', disco: 'gretsch-seca', planet: 'gretsch-seca', stoner: 'hofner-seca', rapm: 'gretsch-seca', sumo: 'gretsch-seca', halfdrop: 'hofner-seca', steppers: 'hofner-seca', bauhaus: 'gretsch-seca', dream: 'hofner', shoe: 'hofner', tribal: 'hofner', indus: 'puente' };
+  function gtrBar(role, ch, next, sc, root, R, motif, sec, bar, seed) {
+    const out = [], r = inRange(ch.root, 40, 51), big = /Estribillo/.test(sec), soft = sec === 'Intro' || sec === 'Final', third = ch.tri[1] - ch.tri[0], N = (s, len, p, v) => { if (p >= 38 && p <= 86) out.push({ t: s / 4, d: len / 4 * 0.94, p, v: Math.min(1, v == null ? 0.8 : v) }); };
+    const open = r <= 45 ? [r, r + 7, r + 12, r + 12 + third, r + 19, r + 24] : [r, r + 7, r + 12, r + 12 + third, r + 19], strum = (s, len, v, up, k) => { const c = (k ? open.slice(-k) : open), q = up ? c.slice().reverse() : c; q.forEach((p, i) => out.push({ t: s / 4 + i * 0.022, d: len / 4 * 0.95 - i * 0.022, p, v: Math.min(1, v * (1 - 0.04 * i)) })); }, five = (s, len, v) => { N(s, len, r, v); N(s, len, r + 7, v * 0.95); if (big) N(s, len, r + 12, v * 0.9); };
+    switch (role) {
+      case 'quintas': if (soft && bar % 2) { five(0, 14, 0.9); break; } for (let i = 0; i < 8; i++) five(i * 2, i % 2 ? 1.6 : 1.8, i % 4 === 0 ? 0.95 : i % 2 ? 0.7 : 0.82); break;
+      case 'rasgueo': [[0, 0, 0.92], [2, 1, 0.6], [4, 0, 0.85], [6, 1, 0.62], [8, 0, 0.88], [10, 1, 0.6], [12, 0, 0.85], [14, 1, 0.66]].forEach(([s, u, v], i) => { if (azar(seed, bar, s, 21) < 0.92 || i === 0) strum(s, 2, v, u, u ? 3 : 0); }); break;
+      case 'largo': strum(0, 8, 0.85); strum(8, 8, 0.75, 0, 4); break;
+      case 'skank': [4, 12].forEach(s => { strum(s, 1, 0.85, 1, 3); if (azar(seed, bar, s, 22) < 0.35) strum(s + 2, 0.8, 0.55, 0, 3); }); break;
+      case 'funk': for (let i = 0; i < 16; i++) { const on = [0, 3, 6, 10, 12, 15].includes(i), v = on ? 0.88 : 0.34; if (on || azar(seed, bar, i, 23) < 0.5) strum(i, on ? 0.8 : 0.35, v, i % 2, 3); } break;
+      case 'arpegio': { const c = [r + 12, r + 19, r + 24, r + 12 + third, r + 24, r + 19, r + 24, r + 12 + third].map(p => inRange(p, 52, 79)); for (let i = 0; i < 8; i++) N(i * 2, 5, c[i], i % 4 === 0 ? 0.86 : 0.66 + 0.1 * azar(seed, bar, i, 24)); break; }
+      case 'linea': { const sn = scaleNotes(sc, root, 62, 82), b0 = Math.max(0, sn.findIndex(n => ((n - ch.root) % 12 + 12) % 12 === 0)); if (soft && bar % 2) break; motif.forEach(([s, l, k]) => N(s, l, sn[Math.max(0, Math.min(sn.length - 1, b0 + k))], s % 4 ? 0.7 : 0.88)); break; }
+      case 'octavas': { const nr = next ? inRange(next.root, 45, 56) : r, o1 = inRange(ch.root, 45, 56); for (let i = 0; i < 8; i++) { const p = i === 7 && nr !== o1 ? nr + (nr > o1 ? -1 : 1) : i === 3 ? o1 + third : o1, v = i % 4 === 0 ? 0.92 : 0.72; N(i * 2, 1.7, p, v); N(i * 2, 1.7, p + 12, v * 0.92); } break; }
+      case 'notas': { const sn = scaleNotes(sc, root, 64, 79); [0, 6, 12].forEach((s, i) => { if (azar(seed, bar, i, 25) < 0.6) N(s, 5, sn[Math.floor(azar(seed, bar, i, 26) * sn.length)], 0.7); }); break; }
+      case 'raspado': [[2, 0.5], [3, 0.5], [6, 1], [11, 0.5], [14, 2]].forEach(([s, l], i) => { if (azar(seed, bar, s, 27) < 0.7) strum(s, l, i % 2 ? 0.55 : 0.85, i % 2, 3); }); break;
+      case 'dron': N(0, 15, r, 0.85); N(0, 15, r + 7, 0.75); for (let i = 1; i < 8; i++) N(i * 2, 2, r + 12 + (i % 3 === 2 ? 1 : 0), 0.62); break;
+      case 'ruido': { const c = [r, r + 1 + 12, r + 6 + 12, r + 11 + 12]; if (bar % 2 === 0) c.forEach((p, i) => out.push({ t: i * 0.03, d: 3.6, p, v: 0.88 })); else [0, 3, 6, 8, 11, 14].forEach((s, i) => { N(s, 1.4, r + 12, 0.85); N(s, 1.4, r + 13 + (i % 3), 0.8); }); break; }
+      case 'riff': { const a = [[0, 3, 0], [3, 3, 0], [6, 2, 3], [8, 4, 0], [12, 2, 5], [14, 2, 6]], b = [[0, 3, 0], [3, 3, 0], [6, 2, 3], [8, 3, 5], [11, 1, 3], [12, 4, bar % 4 === 3 ? -2 : 0]]; (bar % 2 ? b : a).forEach(([s, l, k], i) => { N(s, l, r + k, i ? 0.86 : 0.98); N(s, l, r + k + 7, i ? 0.8 : 0.92); }); break; }
+    }
+    return out;
+  }
   // secuencia de «steps» semicorcheas sobre el pedal de la tónica (raíz, quinta, séptima y octava: valen para todos los acordes)
   function polySeq(steps, sc, root, R) {
     const st = DH.SCALES[sc].st, r = inRange(root, 57, 68), set = [0, 12, 7, st.includes(10) ? 10 : 7, 12, 3 + (st.includes(3) ? 0 : 1)], out = [];
@@ -288,18 +336,28 @@
         if (o.useGrooves && DH.grooves.list.length && !st.own) {
           const g = DH.grooves.pick(o.bpm || st.bpm, o.sec, R, 'groove', o.grooveSong); if (g) { let n = fromGroove(g, bars); if (o.noHat) n = n.filter(x => { const k = DH.pieceOfNote(DH.ALIAS[x.p] || x.p); return k < 8 || k === 5; }); if (o.flat) n = n.filter(x => x.v >= 0.35).map(x => Object.assign({}, x, { v: 0.88 })); if (o.kickOnly) n = [...Array(bars * 4)].map((_, t) => ({ t, d: 0.25, p: 36, v: 0.78 + 0.2 * t / (bars * 4) })); n.src = g.name; return { notes: n, src: g.name }; }
         }
-        for (let b = 0; b < bars; b++) drumBar(st, o.sec, R, o.dens == null ? 0.5 : o.dens, b === bars - 1 && bars > 1 && o.sec !== 'Final' && !o.noFill, b === 0, b, o).forEach(n => notes.push(Object.assign(n, { t: n.t + b * 4 })));
+        const fe = o.fillEach == null ? 0 : +o.fillEach, isFill = b => o.noFill || o.sec === 'Final' ? false : fe < 0 ? false : fe > 0 ? (b + 1) % fe === 0 : b === bars - 1 && bars > 1; o = Object.assign({}, o, { seed0: (o.seed || 1) * 7919 + DH.SECTIONS.indexOf(o.sec) * 31 | 0 });
+        for (let b = 0; b < bars; b++) drumBar(st, o.sec, R, o.dens == null ? 0.5 : o.dens, isFill(b), b === 0, b, o).forEach(n => notes.push(Object.assign(n, { t: n.t + b * 4 })));
+        if (o.poly) {   // polimetría: charles, tom y aro dan vueltas de otra longitud y vuelven a coincidir al empezar cada frase de 4 compases
+          const sd = o.seed0, eu = (n, k, r) => { const a = []; for (let i = 0; i < n; i++) a.push((i * k + r) % n < k); return a; }, HP = [57, 58, 59, 60, 68, 65, 91], hat = notes.find(n => HP.includes(n.p)), hp = hat ? hat.p : 57, N = [10, 11, 13, 14][Math.floor(azar(sd, 0, 1, 31) * 4)], TN = [9, 10, 11][Math.floor(azar(sd, 0, 2, 31) * 3)], CN = [5, 6, 7][Math.floor(azar(sd, 0, 3, 31) * 3)], hE = eu(N, Math.round(N * 0.6), 0), tE = eu(TN, 2 + Math.floor(azar(sd, 0, 4, 31) * 2), 0), cE = eu(CN, 2, 0);
+          const back = st.back || 38; for (let i = notes.length - 1; i >= 0; i--) if (HP.includes(notes[i].p) || notes[i].p === 45) notes.splice(i, 1);
+          for (let i = 0; i < bars * 16; i++) { const q = i % 64, t = i / 4; if (hE[q % N]) notes.push({ t, d: 0.25, p: hp, v: hatVel(i % 16, i >> 4, sd, 0.78) }); if (o.dens !== 0 && tE[q % TN]) notes.push({ t, d: 0.25, p: 45, v: 0.5 + 0.2 * azar(sd, i >> 4, i & 15, 32) }); if (back !== 42 && cE[q % CN] && azar(sd, i >> 6, q % CN, 33) < (o.dens == null ? 0.5 : o.dens)) notes.push({ t, d: 0.25, p: 42, v: 0.4 }); } notes.sort((a, b) => a.t - b.t);
+        }
       } else if (track === 'bass') {
         const kind = (o.sec === 'Verso' || o.sec === 'Verso 2') && st.bassV ? st.bassV : st.bass, motif = hookMotif(R);
         for (let b = 0; b < bars; b++) bassBar(kind, chords[b], chords[b + 1] || chords[0], o.scale, o.root, R, motif, o.sec, b).forEach(n => notes.push(Object.assign(n, { t: n.t + b * 4 })));
         if (o.lock && o.kicks && o.kicks.length) { const src = notes.slice().sort((a, b) => a.t - b.t), ks = [...new Set(o.kicks.map(t => Math.round(t * 4) / 4))].filter(t => t < bars * 4).sort((a, b) => a - b); if (src.length && ks.length) { notes.length = 0; ks.forEach((t, i) => { let n = src[0]; for (const x of src) if (x.t <= t + 0.01) n = x; const nx = i + 1 < ks.length ? ks[i + 1] : bars * 4; notes.push({ t, d: Math.min(1.5, (nx - t) * 0.92), p: n.p, v: i % 2 ? 0.84 : 0.95 }); }); } }   // el bajo pega donde pega el bombo
-      } else {
+      } else if (track === 'gtr') {
+        const role = o.gtr || GTR[st.id] || 'arpegio', motif = hookMotif(R), sd = (o.seed || 1) * 104729 | 0; for (let b = 0; b < bars; b++) gtrBar(role, chords[b], chords[b + 1] || chords[0], o.scale, o.root, R, motif, o.sec, b, sd).forEach(n => { n.t += b * 4; if (n.d > 0.05) notes.push(n); });
+      } else if (track === 'pads') return { notes: [] };
+      else {
         const role = (track === 'synth' ? st.synth : st.keys); if (!role) return { notes: [] };
         if (track === 'synth' && (o.sec === 'Verso' || o.sec === 'Verso 2') && role[0] === 'lead' && R() < 0.5) return { notes: [] };
         // secuencias de 3, 5 o 7 tiempos de semicorchea agrupados: no encajan con el compás y van girando sobre él
         if (role[0] === 'poli' || role[0] === 'poli5') { const steps = role[0] === 'poli' ? 12 : 10; return { notes: polySeq(steps, o.scale, o.root, R), steps }; }
         const motif = hookMotif(R);
         for (let b = 0; b < bars; b++) partBar(role[0], chords[b], o.scale, o.root, R, motif, o.sec, b).forEach(n => notes.push(Object.assign(n, { t: n.t + b * 4 })));
+        if (o.room && track === 'keys' && o.lead && o.lead.length) { const busy = o.lead.map(n => [n.t, n.t + n.d]); for (const n of notes) { const b = busy.find(([a, z]) => a < n.t + n.d - 0.01 && z > n.t + 0.01); if (b && b[0] > n.t + 0.45) n.d = Math.max(0.4, b[0] - n.t - 0.05); else if (b) n.v *= 0.72; } }
       }
       return { notes };
     },
@@ -318,7 +376,7 @@
           if (tr === 'loop') return;
           if (sec === 'Intro' && tr === 'synth' && rep === 1) { c[key] = null; return; }
           const g = DH.gen.clip(tr, rep > 1 ? Object.assign({}, base, { seed: base.seed + rep * 7919 }) : base); c[key] = g.notes.length ? Object.assign({ notes: g.notes, bars, src: g.src }, g.steps ? { steps: g.steps } : {}) : null;
-          if (tr === 'drums') base.kicks = g.notes.filter(n => n.p === 36).map(n => n.t);
+          if (tr === 'drums') base.kicks = g.notes.filter(n => n.p === 36).map(n => n.t); if (tr === 'synth' && g.notes.length && st.synth && /lead|linea/.test(st.synth[0])) base.lead = g.notes;
         });
         return c;
       };

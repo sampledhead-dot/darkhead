@@ -120,7 +120,7 @@
       else if (e.t === 'oct') { const v = x => x > 0.001 ? 20 * Math.log10(x) : -70, up = shf('+OCT', 12, [0, 7, 14][q.det]); man(up, 'Global_Tone', q.tm === 0 ? 900 * Math.pow(15.5, clamp(q.tone, 0, 1)) : 22000); out.push(fxRack(n, [{ name: '+OCT', devs: [up], vol: v(q.up) }, { name: 'DRY', devs: [], vol: v(q.dry) }, { name: '−OCT', devs: [shf('−OCT', -12)], vol: v(q.sub) }], [])); if (q.fz) miss.push(n + ': congelar'); }
       else if (e.t === 'muff') { const f = named(frag('Pedal'), n); man(f, 'Type', 2); man(f, 'Gain', clamp(q.sus, 0, 1)); man(f, 'Treble', clamp((q.tone - 0.5) * 1.4, -1, 1)); man(f, 'Mid', -0.25); man(f, 'Output', clamp(q.vol - 4 * q.sus, -20, 20)); man(f, 'DryWet', q.mix); if (q.low > 0) { man(f, 'Bass', 0.3); } out.push(f); }
       else if (e.t === 'amp') {
-        if (q.k < 3 || q.k === 6) { const a = named(frag('Amp'), n), c = frag('Cabinet'); man(a, 'AmpType', q.k === 0 ? 6 : 2); man(a, 'Gain', clamp(1 + q.g * 8, 0, 10)); man(a, 'Volume', 7); man(a, 'DualMono', kind === 'bass' ? 'false' : 'true'); man(c, 'CabinetType', q.k === 0 ? 4 : q.k === 2 ? 0 : 2); man(c, 'MicrophonePosition', q.mic > 0.6 ? 0 : q.mic > 0.25 ? 1 : 2); man(c, 'DualMono', kind === 'bass' ? 'false' : 'true'); out.push(q.mix >= 0.995 ? a : par(n, q.mix, [a, c])); if (q.mix >= 0.995) out.push(c); }
+        if (q.k < 3 || q.k === 6) { const a = named(frag('Amp'), n), c = frag('Cabinet'); man(a, 'AmpType', q.k === 0 ? 6 : 2); man(a, 'Gain', clamp(1 + q.g * 8, 0, 10)); man(a, 'Volume', 7); man(a, 'DualMono', kind === 'bass' ? 'false' : 'true'); man(c, 'CabinetType', q.k === 0 ? 4 : q.k === 2 ? 0 : 2); if (q.k === 0) { man(a, 'Middle', 10); man(c, 'On', 'false'); } man(c, 'MicrophonePosition', q.mic > 0.6 ? 0 : q.mic > 0.25 ? 1 : 2); man(c, 'DualMono', kind === 'bass' ? 'false' : 'true'); out.push(q.mix >= 0.995 ? a : par(n, q.mix, [a, c])); if (q.mix >= 0.995) out.push(c); }
         else { const s = named(frag('Saturator'), n); man(s, 'Type', 1); man(s, 'PreDrive', 24 * q.g); man(s, 'PostDrive', -10 * q.g); out.push(eq(n, q.k === 4 ? [[1, 400], [1, 400], [3, 1600, 5, 1], [6, 3200], [6, 3200]] : q.k === 5 ? [[1, 250], [3, 1200, 5, 0.8], [6, 4500], [6, 4500]] : [[1, 300], [3, 2000, 4, 0.8], [6, 6000]]), s); }
       }
       else if (e.t === 'dbl') { const v = 20 * Math.log10(Math.max(0.001, q.mix * 1.4)); out.push(fxRack(n, [{ name: 'Directo', devs: [], vol: 20 * Math.log10(1 - q.mix * 0.4) }, { name: 'Izquierda', devs: [shf('+' + q.c + ' cents', 0, q.c), dly(q.tl + ' ms', q.tl, q.fb)], vol: v, pan: -1 }, { name: 'Derecha', devs: [shf('−' + q.c + ' cents', 0, -q.c), dly(q.tr + ' ms', q.tr, q.fb)], vol: v, pan: 1 }], [])); }
@@ -161,7 +161,7 @@
     const w = sub(c, 'WarpMarkers'), b = s.frames / s.sr * s.bpm / 60; kids(w).forEach(x => x.remove()); w.append(el('WarpMarker', { Id: 0, SecTime: 0, BeatTime: 0 }), el('WarpMarker', { Id: 1, SecTime: fmt(s.frames / s.sr), BeatTime: fmt(b) }), el('WarpMarker', { Id: 2, SecTime: fmt(s.frames / s.sr + 0.03125 * 60 / s.bpm), BeatTime: fmt(b + 0.03125) })); return c;
   }
   // corrección de nivel (dB) para que cada pista suene en Live como en DarkHead: medida en Live 12.3.2 con «Disco-punk» (23-12-2026)
-  L.CAL = { bd: -5, rack: -2, bass: -3, synth: -5, keys: -5 };
+  L.CAL = { bd: -5, rack: -2, bass: -3, synth: -5, keys: -5, gtr: -5 };
   const SYNC = { 0.25: 0, 0.5: 1, 0.75: 2, 1: 3, 1.5: 5, 2: 6 };
   function returns(ls, sd, bpm) {
     const [rv, dl] = kids(sub(ls, 'Tracks'), 'ReturnTrack'), R = DH.REVERBS[sd.rev] || DH.REVERBS.sala, r = sub(rv, 'DeviceChain/DeviceChain/Devices/Reverb'), len = R.len * (sd.size || 1);
@@ -191,10 +191,10 @@
       tr.insertBefore(t, firstR);
     }
     returns(ls, sp.sends, sp.bpm);
-    const sc = sub(ls, 'Scenes'); for (let i = 0; i < nsc; i++) { const s = frag('scene'), x = sp.scenes[i]; s.setAttribute('Id', i); set(s, 'Name', x ? x.name : ''); set(s, 'Tempo', sp.bpm); sc.appendChild(s); }
+    const sc = sub(ls, 'Scenes'); for (let i = 0; i < nsc; i++) { const s = frag('scene'), x = sp.scenes[i]; s.setAttribute('Id', i); set(s, 'Name', x ? x.name : ''); set(s, 'Tempo', x && x.bpm || sp.bpm); if (sp.tempo && sp.tempo.length > 1 && x) set(s, 'IsTempoEnabled', 'true'); sc.appendChild(s); }
     const lo = sub(ls, 'Locators/Locators'); sp.scenes.forEach((x, i) => { const l = frag('locator'); l.setAttribute('Id', i); set(l, 'Time', x.start); set(l, 'Name', x.name); lo.appendChild(l); });
     const main = sub(ls, 'MainTrack'), mix = 'DeviceChain/Mixer/'; man(main, mix + 'Tempo', sp.bpm); const tp = sub(main, mix + 'Tempo/AutomationTarget').getAttribute('Id');
-    kids(sub(main, 'AutomationEnvelopes/Envelopes')).forEach(e => { if (sub(e, 'EnvelopeTarget/PointeeId').getAttribute('Value') === tp) kids(sub(e, 'Automation/Events')).forEach(v => v.setAttribute('Value', fmt(sp.bpm))); });
+    kids(sub(main, 'AutomationEnvelopes/Envelopes')).forEach(e => { if (sub(e, 'EnvelopeTarget/PointeeId').getAttribute('Value') === tp) { const E = sub(e, 'Automation/Events'); kids(E).forEach(v => v.setAttribute('Value', fmt(sp.bpm))); if (sp.tempo) { let id = 1000, v0 = sp.bpm; for (const g of sp.tempo.slice(1)) { E.append(el('FloatEvent', { Id: id++, Time: fmt(g.b), Value: fmt(v0) }), el('FloatEvent', { Id: id++, Time: fmt(g.b), Value: fmt(g.bpm) })); v0 = g.bpm; } } } });
     const lim = frag('Limiter'); lim.setAttribute('Id', 0); man(lim, 'Ceiling', clamp(sp.ceil == null ? -1 : sp.ceil, -24, 0)); sub(main, 'DeviceChain/DeviceChain/Devices').appendChild(lim);
     // punteros únicos en todo el set; los que ya estaban en la base conservan el suyo (los envolventes del máster los citan)
     const seen = new Set(); let next = 1; const all = doc.getElementsByTagName('*'), ptr = e => e.hasAttribute('Id') && (/Target$|^Pointee$/.test(e.tagName) || e.tagName.startsWith('ControllerTargets.')), P = [];

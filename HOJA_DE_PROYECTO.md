@@ -92,9 +92,27 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
-- **Siguiente versión (sin publicar): exportación a Live corregida con dos canciones reales** («Plaza de los punkis» y «Puntualidad», grabadas en Live 12.3.2 y medidas)
+- **26.12.90: todo lo pendiente** (petición del usuario: «añade todo lo pendiente a DarkHead», más la guía de GEN-1 de Bruno)
+  - **Pistas**: guitarra (`gtr`: muestras `sonidos/inst/`, 8 papeles en `DH.GTR_ROLES`) y **pads** en la pista 1 (`DH.PadKit`, 16 pads con audio propio). `dh-inst.js`: catálogo de
+    muestras y `DH.Sampler`. `dh-sinte.js`: sintes nuevos (303, FM, cuadrada, sub…). Cinco cajas por síntesis (`DH.MACHINES`: 808, 909, 606, CR-78, DR-55; sin muestras). Niveles igualados en `LIBGAIN`.
+  - **Trocear en pads** (Loops): por golpes o en partes iguales → 16 pads y su patrón.
+  - **Tempo por escena** (`sc.bpm`; `T.tm` y `tempoMap`): directo, WAV, MIDI y Live (automatización y tempo de escena). El Move solo admite uno: se avisa.
+  - **Voz**: tomas por escena o canción (`S.voces`, `sc.v=[compás, vueltas, id]`), canal con 14 presets y rack. Sale en WAV, pistas y Live; en el Move no. La voz de los proyectos viejos entra silenciada.
+  - **FuzzHead completo** como efecto de rack (`fzh` en `rack-dsp.js`): YIN, octavas, ondas, distorsión, bits, anillo y puerta. En Live no tiene equivalente (se avisa en el LÉEME).
+  - **Koala, MPC Sample y SP-404MK2**: abrir y exportar. `src-maquinas/` reúne los lectores de SP Live Head y MPC-Head; `node src-maquinas/build.js` → `maquinas.js` (se carga solo al usarlo).
+  - **Sincronía** (`dh-sync.js`): reloj MIDI de entrada y salida, y **Ableton Link** con código propio del protocolo (sin la biblioteca de Ableton, GPL). Necesita `SHSync` (Android,
+    `Sync.java`) o `shDesktop.udp` (escritorio); en el navegador, solo MIDI. Contra la biblioteca oficial: 0,02 ms; dentro de la app, 0,05 ms. Reloj MIDI con 1,5 ms de temblor: menos de 1,5 ms.
+  - **Escribir con IA** (`dh-ia.js`): Gemini o Claude con la clave del usuario (la de PocketHead si ya la puso) decide estilo, plan y patrones; todo se valida. Sin clave, reglas propias. Probado solo con respuestas simuladas.
+  - **Clips preparados** (`FZ`): pista calculada antes de sonar; automático en móviles justos. Al cambiar algo vuelve a tocarse en vivo.
+  - **Ritmo (ideas de la guía de Bruno; ni una línea de GEN-1, que es GPL)**: azar por semilla y posición (`DH.azar`), charles con dinámica y curva por compás, densidad que añade sin quitar, «Variar en cada compás»,
+    «Hueco para la melodía», «Polimetría», tiempo propio de bajo y teclas, Dilla y Soulquarians con la caja adelantada; estilos halfdrop, steppers, new wave y Planet Rock (al final de la lista). **Redoble**
+    en Pads (`rollN`) y notas con condición (`n.c=[vuelta, de cada]`). `flat(c)` escribe las vueltas seguidas al exportar a Live y Move (hasta 16 compases).
+  - `tests/huella.js`: huella de lo que genera cada estilo; si cambia sin querer, avisa (`--ok` para aceptar). Las canciones nuevas no salen iguales que en la 26.12.89 con la misma semilla; las guardadas, sí:
+    «Plaza de los punkis» y «Puntualidad» suenan idénticas (correlación 1,0000, 0,00 dB).
+  - Sin probar: un Move real, máquinas MIDI y Link reales, Gemini de verdad, los archivos en una Koala, MPC o SP reales, y de oído.
+- **26.12.90: exportación a Live corregida con dos canciones reales** («Plaza de los punkis» y «Puntualidad», grabadas en Live 12.3.2 y medidas)
   - «Dos amplis»: el altavoz de bajo (Cabinet) sale apagado, medios del ampli al máximo y los dos fuzz con salida a 0 dB. Antes el camino del bajo perdía 7–15 dB por
-    encima de 500 Hz; ahora queda a pocos dB de DarkHead. El efecto suelto «Ampli y altavoz» con tipo bajo usa el mismo Cabinet: sin revisar.
+    encima de 500 Hz; ahora queda a pocos dB de DarkHead. Lo mismo en el efecto suelto «Ampli y altavoz» con tipo bajo (sin medir en Live).
   - La carpeta lleva «Ableton Project Info»: sin ella, Live se negaba a guardar («ubicado fuera de una carpeta del Proyecto») y pedía otra ruta. Comprobado: ya guarda.
   - El set lleva la tonalidad y la escala de la canción (antes, siempre Do mayor).
   - Comprobado: marcadores de warp por compás de la voz, a tiempo con batería y bajo (diferencias de unos 20 ms o menos, el margen de la medida).

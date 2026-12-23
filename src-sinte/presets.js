@@ -1,0 +1,43 @@
+// Presets del sinte nuevo. b = bajo (uno a uno, con ligado), s = sinte, k = teclas. Los 18 bajos salen de «bajos sintéticos v1» (17-12-2026).
+const B = (id, n, d, p, o) => Object.assign({ id, n, d, u: 'b', p: Object.assign({ mono: 1, glide: 0.04 }, p) }, o), S = (id, n, d, p) => ({ id, n, d, u: 's', p }), K = (id, n, d, p) => ({ id, n, d, u: 'k', p });
+module.exports = [
+  B('sierra20', 'Sierra 20 EBM', 'tipo MS-20 con secuenciador', { o1wave: 0, ftype: 1, cut: 260, res: .55, fenv: 3.2, fd: .18, fs: .15, fr: .15, pre: .5, sat: 2, hpf: 40, aa: .001, ad: .4, as: .7, ar: .12, post: .3 }),
+  B('rasposo20', 'Rasposo 20', 'tipo MS-20 saturado', { o2wave: 1, o2lvl: .6, o2pw: .35, o2cents: -6, ftype: 1, cut: 420, res: .85, fenv: 2.5, fd: .22, fs: .25, pre: 1, sat: 3, hpf: 80, post: .6, ad: .5, as: .75 }),
+  B('pulso20', 'Pulso 20 con sub', 'pulso estrecho con sub', { o1wave: 1, o1pw: .3, sub: .6, ftype: 1, cut: 190, res: .3, fenv: 1.6, fd: .3, fs: .3, pre: .45, hpf: 30 }),
+  B('cuadrada101', 'Cuadrada 101', 'tipo SH-101 con suboscilador', { o1wave: 1, sub: .7, cut: 230, res: .35, fenv: 3, fd: .2, fs: .2, ad: .5, as: .7 }),
+  B('pluck101', 'Punteado 101', 'tipo SH-101 corto', { sub: .5, cut: 150, res: .5, fenv: 4, fd: .12, ad: .45, as: 0, ar: .2 }),
+  B('odisea', 'Odisea sierra', 'tipo Odyssey, dos sierras', { o2wave: 0, o2lvl: .9, o2cents: 7, ftype: 2, cut: 320, res: .45, fenv: 2.5, fd: .25, fs: .2, post: .2 }),
+  B('junobajo', 'Juno bajo con chorus', 'PWM, sub y chorus I', { o1wave: 1, pwmrate: .6, pwmdepth: .5, sub: .6, cut: 350, fenv: 1.5, fd: .35, fs: .3, chorus: 1 }),
+  B('pluckdark', 'Punteado darkwave', 'desafinado con chorus II', { o2wave: 1, o2lvl: .6, o2cents: 9, noise: .03, cut: 200, res: .3, fenv: 3.5, fd: .15, fs: .1, ad: .6, as: .15, ar: .25, chorus: 2 }),
+  B('redondo3', 'Redondo 3 osc', 'tipo Minimoog', { o2wave: 0, o2lvl: .8, o2cents: -5, sub2: .3, cut: 160, res: .15, fd: .3, fs: .25, post: .2 }),
+  B('profrio', 'Pro frío', 'tipo Pro-One', { o2wave: 1, o2lvl: .5, o2pw: .4, cut: 400, res: .25, fenv: 1.5, fd: .28, fs: .3 }),
+  B('acido303', 'Ácido 303', 'tipo TB-303: las notas que se pisan se ligan', { cut: 180, res: .85, fenv: 3.5, fd: .2, fvel: 1.5, post: .4, avel: .3, ad: .6, as: .6, glide: .07 }),
+  B('acido303c', 'Ácido 303 cuadrada', 'la otra onda de la 303', { o1wave: 1, cut: 200, res: .9, fenv: 3.2, fd: .16, fvel: 1.8, post: .8, avel: .3, ad: .5, as: .55, glide: .07 }),
+  B('fmdigital', 'FM digital', 'tipo DX, dos operadores', { fm: 1, o1lvl: 0, fmidx: 4, fmidxs: .6, fmdec: .12, fmfb: .2, ftype: 2, cut: 9000, res: 0, fenv: 0, ktrack: 0, fvel: 0, ad: .8, as: .6 }),
+  B('fmanalogico', 'FM con sierra', 'capa FM y analógica (EBM)', { fm: 1, fmmix: .6, fmidx: 3, fmidxs: .4, fmdec: .1, o1lvl: .6, cut: 600, fd: .2, fs: .3 }),
+  B('fmmetal', 'FM metálico', 'relación rara, para industrial', { fm: 1, o1lvl: 0, fmratio: 1.41, fmidx: 6, fmidxs: 1.2, fmdec: .2, fmfb: .6, ftype: 2, cut: 3500, res: .1, fenv: 1, fd: .3, ktrack: .3, post: 1, ad: .5, as: .5 }),
+  B('pedal', 'Pedal profundo', 'tipo Taurus, notas largas', { o2wave: 0, o2lvl: .8, o2cents: 8, cut: 140, fenv: 1.2, fd: .5, fs: .4, aa: .01, ad: .8, as: .9, ar: .4 }),
+  B('subseno', 'Sub seno', 'para doblar un bajo agudo', { o1wave: 3, ftype: 2, cut: 2000, res: 0, fenv: 0, ktrack: 0, fvel: 0, post: .3, aa: .004, ad: .8, as: .9, ar: .2 }),
+  B('olafria', 'Ola fría', 'el filtro se abre despacio', { ftype: 2, cut: 110, res: .1, fenv: 1, fa: .25, fd: .6, fs: .6, aa: .03, ad: .8, as: .9, ar: .3 }),
+  B('fuzzindus', 'Fuzz industrial', 'MS-20 con distorsión', { o2wave: 1, o2lvl: .7, o2semi: -12, ftype: 1, cut: 500, res: .7, fenv: 1.5, fd: .3, fs: .4, pre: 1.5, sat: 4, post: 1.5, hpf: 60 }),
+  B('profeta', 'Bajo profeta', 'tipo Prophet-5', { o2wave: 1, o2lvl: .6, o2pw: .45, o2cents: 6, cut: 300, res: .3, fenv: 2.2, fd: .35, fs: .2, post: .1 }),
+
+  K('solina', 'Cuerdas Solina', 'conjunto de tres líneas, tipo ARP/Solina', { o2wave: 0, o2lvl: .7, o2semi: 12, ftype: 2, cut: 3200, res: 0, fenv: 0, fvel: 0, ktrack: .2, hpf: 120, aa: .06, ad: 1, as: .95, ar: .5, avel: .2, chorus: 3, drift: 1 }),
+  K('solinabaja', 'Solina chelo', 'la octava grave, más oscura', { o2wave: 0, o2lvl: .5, o2semi: 0, o2cents: 6, ftype: 2, cut: 1500, res: 0, fenv: 0, fvel: 0, ktrack: .3, hpf: 70, aa: .09, ad: 1, as: .95, ar: .7, avel: .2, chorus: 3, drift: 1 }),
+  K('omnifria', 'Cuerdas heladas', 'cuerdas con filtro que respira', { o2wave: 0, o2lvl: .8, o2cents: 11, cut: 500, res: .2, fenv: 1.6, fa: .8, fd: 1.5, fs: .7, aa: .25, ad: 1, as: .9, ar: 1, avel: .2, chorus: 3, hpf: 90 }),
+  K('coro', 'Coro sintético', 'pulso con vibrato y chorus', { o1wave: 1, o1pw: .35, pwmrate: .4, pwmdepth: .4, ftype: 2, cut: 1100, res: .45, fenv: .3, aa: .18, ad: 1, as: .9, ar: .8, avel: .2, chorus: 3, vib: 9, vibr: 5.2, hpf: 150 }),
+  K('juno', 'Juno con chorus', 'PWM ancho de cold wave', { o1wave: 1, pwmrate: .5, pwmdepth: .6, sub: .35, cut: 900, res: .15, fenv: 1.2, fd: .8, fs: .4, aa: .01, ad: .8, as: .7, ar: .4, chorus: 1 }),
+  K('epianofm', 'Piano eléctrico FM', 'tipo DX, relación 14:1 suave', { fm: 1, o1lvl: 0, fmratio: 14, fmidx: 1.1, fmidxs: .05, fmdec: .25, ftype: 2, cut: 7000, res: 0, fenv: 0, fvel: 1, ktrack: 0, aa: .002, ad: 2.2, as: .05, ar: .3, chorus: 1 }),
+  K('campanafm', 'Campana FM', 'inarmónica, larga', { fm: 1, o1lvl: 0, fmratio: 3.5, fmidx: 3.2, fmidxs: .4, fmdec: .9, ftype: 2, cut: 9000, res: 0, fenv: 0, ktrack: 0, aa: .001, ad: 3.5, as: 0, ar: 1.4 }),
+  K('organofm', 'Órgano FM', 'fijo, con clic', { fm: 1, fmratio: 2, fmidx: 1.4, fmidxs: 1.4, o1wave: 3, o1lvl: .5, sub2: 0, ftype: 2, cut: 5000, res: 0, fenv: 0, ktrack: 0, aa: .003, ad: 1, as: 1, ar: .06, click: .15, chorus: 1 }),
+  K('metalfm', 'Metal FM', 'golpe industrial', { fm: 1, o1lvl: 0, noise: .06, fmratio: 2.76, fmidx: 9, fmidxs: 2, fmdec: .12, fmfb: .8, ftype: 2, cut: 6000, res: .2, fenv: .5, fd: .1, ktrack: .2, aa: .001, ad: .5, as: 0, ar: .3, hpf: 120 }),
+
+  S('acidolead', 'Lead ácido', 'la 303 una octava arriba', { mono: 1, glide: .06, cut: 420, res: .88, fenv: 3, fd: .22, fvel: 1.6, post: .9, avel: .3, ad: .6, as: .6 }),
+  S('secms20', 'Secuencia 20', 'corta y rasposa, EBM', { o2wave: 1, o2lvl: .5, o2cents: 7, ftype: 1, cut: 700, res: .6, fenv: 2.6, fd: .1, pre: .7, sat: 2.5, hpf: 150, ad: .22, as: .1, ar: .08, post: .4 }),
+  S('secfm', 'Secuencia FM', 'tipo Front 242', { fm: 1, o1lvl: 0, fmratio: 2, fmidx: 3.5, fmidxs: .3, fmdec: .07, fmfb: .3, ftype: 2, cut: 7000, res: 0, fenv: 0, ktrack: 0, ad: .3, as: .15, ar: .1 }),
+  S('leadfrio', 'Lead frío', 'pulso con vibrato y ligado', { mono: 1, glide: .05, o1wave: 1, o1pw: .3, o2wave: 0, o2lvl: .5, o2cents: 8, cut: 1400, res: .25, fenv: 1, fd: .5, fs: .5, aa: .01, ad: .8, as: .85, ar: .2, vib: 14, vibr: 5.5, chorus: 2 }),
+  S('sincro', 'Lead rasgado', 'dos sierras a la quinta', { mono: 1, glide: .03, o2wave: 0, o2lvl: .8, o2semi: 7, cut: 1800, res: .35, fenv: 1.5, fd: .3, fs: .4, post: 1.2, ad: .7, as: .8, ar: .15, vib: 8, vibr: 6 }),
+  S('voxfm', 'Voz FM', 'nasal, con vibrato', { fm: 1, o1lvl: 0, fmratio: 3, fmidx: 1.8, fmidxs: 1.5, fmfb: .4, ftype: 2, cut: 1600, res: .5, fenv: .4, aa: .05, ad: 1, as: .9, ar: .25, vib: 16, vibr: 5, chorus: 2, hpf: 200 }),
+  S('brass', 'Metales fríos', 'dos sierras con ataque de filtro', { o2wave: 0, o2lvl: .9, o2cents: 9, cut: 350, res: .1, fenv: 3, fa: .05, fd: .5, fs: .55, aa: .02, ad: .8, as: .85, ar: .2, chorus: 1 }),
+  S('barrido', 'Barrido oscuro', 'el filtro sube solo', { o2wave: 1, o2lvl: .7, o2cents: -9, noise: .05, cut: 160, res: .5, fenv: 4, fa: 1.6, fd: 2, fs: .6, aa: .1, ad: 1, as: .9, ar: .8, chorus: 3 })
+];

@@ -130,14 +130,15 @@
       return { ppq, tempo, ts, notes: notes.map(n => ({ t: n.t / ppq, d: (n.d || ppq / 4) / ppq, p: n.p, v: n.v / 127, ch: n.ch })).sort((a, b) => a.t - b.t) };
     },
     // tracks: [{name, ch, notes:[{t,d,p,v}] en negras}] → Uint8Array (tipo 1, 480 PPQ)
-    write(tracks, bpm, ts) {
+    write(tracks, bpm, ts, tempos) {   // tempos: [{b, bpm}] si el tempo cambia
       const PPQ = 480, out = [];
       const u32 = v => [v >>> 24 & 255, v >>> 16 & 255, v >>> 8 & 255, v & 255], u16 = v => [v >> 8 & 255, v & 255];
       const vlq = v => { const b = [v & 127]; while ((v >>= 7)) b.unshift(128 | (v & 127)); return b; };
       const chunk = (id, data) => { out.push(...[...id].map(c => c.charCodeAt(0)), ...u32(data.length), ...data); };
       chunk('MThd', [...u16(1), ...u16(tracks.length + 1), ...u16(PPQ)]);
       const us = Math.round(60e6 / bpm), ts0 = ts || [4, 4];
-      chunk('MTrk', [0, 0xff, 0x51, 3, us >> 16 & 255, us >> 8 & 255, us & 255, 0, 0xff, 0x58, 4, ts0[0], Math.log2(ts0[1]), 24, 8, 0, 0xff, 0x2f, 0]);
+      const tv = []; let tl = 0; for (const g of (tempos || []).slice(1)) { const k = Math.round(g.b * PPQ), u = Math.round(60e6 / g.bpm); tv.push(...vlq(k - tl), 0xff, 0x51, 3, u >> 16 & 255, u >> 8 & 255, u & 255); tl = k; }
+      chunk('MTrk', [0, 0xff, 0x51, 3, us >> 16 & 255, us >> 8 & 255, us & 255, 0, 0xff, 0x58, 4, ts0[0], Math.log2(ts0[1]), 24, 8, ...tv, 0, 0xff, 0x2f, 0]);
       for (const tr of tracks) {
         const ev = []; const name = new TextEncoder().encode(tr.name || '');
         for (const n of tr.notes) {
@@ -207,6 +208,10 @@
     'Máquina Digi': { kick: '1:Digi Kick', snare: '1:Game Snare', hatc: '1:Simple Hat', hato: '1:Coma Open Hat', rim: '1:Senses Perc', tom: '1:Classic Weird Tom', floor: '1:Whale Tom' },
     'Máquina Trippy': { kick: '1:Trippy Kick', snare: '1:Trippy Snare', hatc: '1:Trippy Closed Hat', hato: '1:Okay Bro Open Hat', rim: '1:Trippy Clap', tom: '1:Trippy Tom 1', floor: '1:Trippy Tom 2', tamb: '1:Trippy Shaker' }
   };
+  // cajas de ritmos por síntesis (medidas de 808 y 909: guía de GEN-1, de Bruno; las otras tres, propias)
+  const all = id => { const o = {}; for (const p of DH.PIECES) o[p.id] = '2:' + id; return o; };
+  Object.assign(DH.KITSETS, { 'Sinte 808': all('808'), 'Sinte 909': all('909'), 'Sinte 606': all('606'), 'Sinte CR-78': all('78'), 'Sinte DR-55': all('55') });
+  DH.MACHINES = { 808: 'Sinte 808', 909: 'Sinte 909', 606: 'Sinte 606', 78: 'Sinte CR-78', 55: 'Sinte DR-55' };
   DH.ONESHOT_OF = { kick: / Kick/, snare: / Snare/, tom: / Tom/, floor: / Tom/, hatc: /Hat/, hato: /Open Hat/, rim: /Perc|Clap|Cowbell|Rim/, crashl: /Cymbal/, crashr: /Cymbal/, ride: /Ride|Cymbal/, tamb: /Tamb|Shaker/, stick: null };
   DH.BD_MAPNAME = { kick: 'Kick', snare: 'Snare', rim: 'Rim', tom: 'Tom', floor: 'Floor', hatc: 'Hat Closed', hato: 'Hat', crashl: 'Crash L', crashr: 'Crash R', ride: 'Ride', tamb: 'Tambourine', stick: 'Drumstick' };
 
@@ -247,6 +252,38 @@
     return x;
   }
 
+  /* ---- cajas de ritmos por síntesis: k = bombo [Hz, veces más agudo al empezar, caída s, saturación, clic], s = caja [cuerpo, mezcla de ruido, ruido s, cuerpo s, corte Hz], h = charles [cerrado s, abierto s, banda Hz, ruido], t = [tom Hz, goliat Hz, s], c = platos s, clap = [ráfagas, separación s, cola s], bell = cencerro s ---- */
+  const MACH = {
+    808: { k: [48, 2.6, 0.62, 0.25, 0.10], s: [185, 330, 0.55, 0.115, 0.075, 1800], h: [0.045, 0.40, 8000, 0.25], t: [118, 78, 0.42], c: 1.5, clap: [4, 0.0105, 0.16], bell: 0.24, body: 'clap' },
+    909: { k: [52, 4.8, 0.30, 0.55, 0.45], s: [185, 330, 0.62, 0.15, 0.085, 1500], h: [0.05, 0.34, 9200, 0.55], t: [128, 84, 0.30], c: 1.7, clap: [4, 0.010, 0.13], bell: 0.2 },
+    606: { k: [58, 2.6, 0.17, 0.15, 0.28], s: [200, 350, 0.62, 0.085, 0.05, 2400], h: [0.035, 0.24, 9800, 0.2], t: [150, 104, 0.17], c: 1.0, clap: [3, 0.011, 0.1], bell: 0.12 },
+    78: { k: [62, 1.7, 0.16, 0.05, 0.12], s: [240, 420, 0.72, 0.09, 0.03, 3200], h: [0.028, 0.16, 10500, 0.75], t: [205, 138, 0.13], c: 0.8, clap: [2, 0.012, 0.07], bell: 0.3 },
+    55: { k: [66, 2.1, 0.11, 0.1, 0.2], s: [220, 0, 0.85, 0.07, 0.025, 2800], h: [0.022, 0.12, 9000, 0.85], t: [190, 126, 0.11], c: 0.6, clap: [3, 0.011, 0.08], bell: 0.1 }
+  };
+  function machHit(sr, id, note, soft) {
+    const M = MACH[id] || MACH[808], n = DH.ALIAS[note] || note, R = DH.rng(note * 7919 + 13 + (soft ? 5 : 0)), noise = () => R() * 2 - 1, pi = DH.PIECES.findIndex(p => p.notes.includes(n)); if (pi < 0) return null; const pid = DH.PIECES[pi].id, W = 2 * Math.PI;
+    const len = s => new Float32Array(Math.ceil(s * sr)), sine = (x, f, up, tau, dec, amp, sat) => { let ph = 0; for (let i = 0; i < x.length; i++) { const t = i / sr; ph += W * f * (1 + (up - 1) * Math.exp(-t / tau)) / sr; let v = Math.sin(ph); if (sat) v = Math.tanh(v * (1 + 3 * sat)) / Math.tanh(1 + 3 * sat); x[i] += v * amp * Math.exp(-t / dec) * Math.min(1, i / (0.0006 * sr)); } };
+    const hpf = (x, f) => { const a = Math.exp(-W * f / sr); let y = 0, q = 0; for (let i = 0; i < x.length; i++) { const v = x[i]; y = a * (y + v - q); q = v; x[i] = y; } return x; }, lpf = (x, f) => { const a = 1 - Math.exp(-W * Math.min(f, sr * 0.45) / sr); let y = 0; for (let i = 0; i < x.length; i++) x[i] = y += a * (x[i] - y); return x; };
+    const bpf = (x, f, q) => { const w = W * Math.min(f, sr * 0.45) / sr, al = Math.sin(w) / 2 / q, c = Math.cos(w), a0 = 1 + al; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < x.length; i++) { const v = x[i], y = (al * v - al * x2 + 2 * c * y1 - (1 - al) * y2) / a0; x2 = x1; x1 = v; y2 = y1; y1 = y; x[i] = y; } return x; };
+    const add = (x, y, g) => { for (let i = 0; i < Math.min(x.length, y.length); i++) x[i] += y[i] * g; }, white = L => { const y = len(L); for (let i = 0; i < y.length; i++) y[i] = noise(); return y; };
+    const env = (y, dec, hold) => { const h = (hold || 0) * sr; for (let i = 0; i < y.length; i++) y[i] *= i < h ? 1 : Math.exp(-(i - h) / sr / dec); return y; };   // se mantiene un poco antes de caer: así el charles no suena a madera
+    const metal = (dec, band, nz, hold) => { const y = len(Math.min(3, dec * 6 + 0.05)), F = [205.3, 304.4, 369.6, 522.7, 540, 800].map(f => f * (id === '909' || id === 909 ? 1.42 : 1.13)), ph = F.map(() => R()); for (let i = 0; i < y.length; i++) { let v = 0; for (let k = 0; k < 6; k++) { ph[k] += F[k] / sr; v += ph[k] % 1 < 0.5 ? 1 : -1; } y[i] = v / 6 * (1 - nz) + noise() * nz; } hpf(hpf(bpf(y, band, 0.7), 6000), 6000); return env(y, dec, hold); };
+    const S = soft ? 0.75 : 1; let x;
+    if (pid === 'kick') { const [f, up, d, sat, cl] = M.k; x = len(d * 5); sine(x, f, up, id == 909 ? 0.018 : 0.012, d, 1, sat * S); add(x, env(hpf(white(0.03), 2500), 0.007), cl * S); }
+    else if (pid === 'snare') { const [f1, f2, mix, nd, bd, hp] = M.s; const buzz = n === 35 ? 2.2 : 1; x = len(nd * buzz * 6); sine(x, f1, 1.4, 0.012, bd, 0.75, 0.1); if (f2) sine(x, f2, 1.4, 0.012, bd * 0.7, 0.42, 0); const z = hpf(white(nd * buzz * 6), hp); lpf(z, soft ? 7000 : 12500); add(x, env(z, nd * buzz), mix * 1.5 * S); }
+    else if (pid === 'tom' || pid === 'floor') { const f = M.t[pid === 'tom' ? 0 : 1]; x = len(M.t[2] * 5); sine(x, f, 1.35, 0.025, M.t[2], 1, 0.08); add(x, env(lpf(white(0.2), 4000), 0.03), 0.22); }
+    else if (pid === 'rim') {   // aro: en la 808, dos senos saturados
+      x = len(0.12); sine(x, 1667, 1, 1, 0.006, 0.8, 0.8); sine(x, 455, 1, 1, 0.010, 0.8, 0.8); add(x, env(hpf(white(0.05), 3000), 0.005), 0.25); }
+    else if (pid === 'stick') { x = len(0.06); sine(x, 2500, 1, 1, 0.009, 1, 0.3); }
+    else if (pid === 'hatc' || pid === 'hato') { const [c, o, b, z] = M.h, half = [59, 60, 65, 66].includes(n), d = pid === 'hatc' ? (n === 55 ? c * 0.7 : half ? c * 2.6 : c) : half ? o * 0.55 : o; x = metal(d * (soft ? 0.8 : 1), soft ? b * 0.88 : b, z, Math.max(0.003, Math.min(0.01, d * 0.2))); }
+    else if (pid === 'crashl' || pid === 'crashr') { const ck = n === 75 || n === 80, d = ck ? 0.05 : M.c * 0.33; x = metal(d, pid === 'crashl' ? 6200 : 7100, 0.55, 0.012); }
+    else if (pid === 'ride') { if (n === 86 || n === 87) { x = len(M.bell * 5); const y = len(M.bell * 5); let a = 0, b = 0; for (let i = 0; i < y.length; i++) { a += 540 / sr; b += 800 / sr; y[i] = (a % 1 < 0.5 ? 1 : -1) * 0.5 + (b % 1 < 0.5 ? 1 : -1) * 0.5; } bpf(y, 1700, 0.8); for (let i = 0; i < y.length; i++) y[i] *= 0.6 * Math.exp(-i / sr / 0.02) + 0.4 * Math.exp(-i / sr / M.bell); add(x, y, 1); } else x = metal(M.c * 0.24, 7600, 0.12, 0.01); }
+    else { const [k, gap, tail] = M.clap; x = len(tail * 6); const z = bpf(white(tail * 6), 1150, 0.9), z2 = hpf(z, 600); for (let i = 0; i < x.length; i++) { const t = i / sr; let e = 0; for (let j = 0; j < k - 1; j++) if (t >= j * gap) e = Math.max(e, Math.exp(-(t - j * gap) / 0.0035)); const t2 = t - (k - 1) * gap; if (t2 >= 0) e = Math.max(e, 0.95 * Math.exp(-t2 / tail)); x[i] = z2[i] * e; } }   // pandereta: aquí son palmas
+    let pk = 0; for (const v of x) pk = Math.max(pk, Math.abs(v)); let e = x.length - 1; while (e > 400 && Math.abs(x[e]) < pk * 4e-4) e--; x = x.slice(0, e + 1); const g = pk > 0 ? 0.8 / pk : 1; for (let i = 0; i < x.length; i++) x[i] *= g; const f = Math.min(x.length, Math.round(0.004 * sr)); for (let i = 0; i < f; i++) x[x.length - 1 - i] *= i / f; return x;
+  }
+  DH.machHit = machHit;
+
+  const rj = (t, k) => { const x = Math.sin(Math.round(t * 1000) * 0.127 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
   class Drums {
     constructor(ctx, out, sends) {   // sends: {rev, dly} — entradas de los envíos por pieza (Strip)
       this.ctx = ctx; this.out = out; this.synth = {}; this.src = 'synth'; this.sends = sends || null;
@@ -265,7 +302,7 @@
       c.g.gain.value = s.mute ? 0 : Math.pow(10, s.vol / 20); if (c.p) c.p.pan.value = s.pan; }); }
     hasPack() { return !!(this.bd && Object.keys(this.bd.maps).length); }
     // ---- Bedroom Drummer: elegir las muestras de una pieza
-    mapsFor(pid) { const k = this.kit[pid]; if (k && k.startsWith('1:')) return { close: '#' + k.slice(2), room: null }; const base = k + ' ' + DH.BD_MAPNAME[pid]; return { close: base + ' Close', room: base + ' RVRB' }; }
+    mapsFor(pid) { const k = this.kit[pid]; if (k && k.startsWith('2:')) return { close: '@' + k.slice(2), room: null }; if (k && k.startsWith('1:')) return { close: '#' + k.slice(2), room: null }; const base = k + ' ' + DH.BD_MAPNAME[pid]; return { close: base + ' Close', room: base + ' RVRB' }; }
     layersFor(rows) {   // reduce capas de velocidad según la calidad
       const byVel = new Map(); for (const r of rows) { const k = r.vlo + '-' + r.vhi; if (!byVel.has(k)) byVel.set(k, []); byVel.get(k).push(r); }
       const L = [...byVel.values()].sort((a, b) => a[0].vlo - b[0].vlo);
@@ -273,7 +310,10 @@
       const pick = []; for (let i = 0; i < Math.min(nL, L.length); i++) pick.push(L[Math.round(i * (L.length - 1) / Math.max(1, Math.min(nL, L.length) - 1))]);
       return [...new Set(pick)].map(g => ({ vlo: g[0].vlo, vhi: g[0].vhi, rrs: g.sort((a, b) => a.rr - b.rr).slice(0, nRR) }));
     }
+    // caja de ritmos por síntesis: cada golpe se crea la primera vez que hace falta (fuerte o flojo)
+    mach(id, note, vel) { const soft = vel < 0.55, k = '@' + id + '/' + note + (soft ? 's' : ''); let b = this.cache.get(k); if (!b) { const x = machHit(this.ctx.sampleRate, id, note, soft); if (!x) return null; b = this.ctx.createBuffer(1, x.length, this.ctx.sampleRate); b.copyToChannel(x, 0); this.cache.set(k, b); } return b; }
     sel(mapName, note) {
+      if (mapName && mapName[0] === '@') return null;
       if (!this.bd || !mapName) return null; const rows = mapName[0] === '#' ? (this.bd.oneshots || []).filter(r => r.name === mapName.slice(1)).slice(0, 1) : (this.bd.maps[mapName] || []).filter(r => r.lo <= note && note <= r.hi); if (!rows.length) return null;
       const key = mapName + '|' + note + '|' + this.quality; if (!this.bd.selc) this.bd.selc = {};
       return this.bd.selc[key] || (this.bd.selc[key] = this.layersFor(rows));
@@ -296,7 +336,7 @@
     }
     // descodifica lo que hace falta para las notas dadas (o todas las del kit)
     async prepare(notes, onProg) {
-      if (this.src !== 'bd' || !this.hasPack()) return 0;
+      if (this.src !== 'bd') return 0; for (const n of notes || []) { const pi = DH.pieceOfNote(n); if (pi < 0) continue; const m = this.mapsFor(DH.PIECES[pi].id).close; if (m[0] === '@') { this.mach(m.slice(1), DH.ALIAS[n] || n, 1); this.mach(m.slice(1), DH.ALIAS[n] || n, 0.3); } } if (!this.hasPack()) return 0;
       const want = []; const ns = notes ? [...new Set(notes.map(n => DH.ALIAS[n] || n))] : DH.PIECES.flatMap(p => p.notes);
       for (const n of ns) {
         const pi = DH.pieceOfNote(n); if (pi < 0) continue; const m = this.mapsFor(DH.PIECES[pi].id);
@@ -307,6 +347,7 @@
       await Promise.all(workers); return done;
     }
     bufFor(mapName, note, vel) {
+      if (mapName && mapName[0] === '@') return this.mach(mapName.slice(1), note, vel);
       const s = this.sel(mapName, note); if (!s || !s.length) return null;
       const v = vel * 127; let L = s.find(l => v >= l.vlo && v <= l.vhi);
       if (!L) L = s.reduce((a, b) => Math.abs((b.vlo + b.vhi) / 2 - v) < Math.abs((a.vlo + a.vhi) / 2 - v) ? b : a);
@@ -322,15 +363,16 @@
       if (pi === 8 || pi === 9) { for (const c of this.choke) try { c.g.gain.setTargetAtTime(0, t, 0.012); c.s.stop(t + 0.1); c.end = t + 0.1; } catch (e) {} this.choke = []; }
       if ((n === 75 || n === 80 || n === 87) && this.lastCym) { try { this.lastCym.g.gain.setTargetAtTime(0, t, 0.02); this.lastCym.s.stop(t + 0.2); this.lastCym.end = t + 0.2; } catch (e) {} }
       const rate = Math.pow(2, ps.pitch / 12), list = [];
-      if (this.src === 'bd' && this.hasPack()) {
-        const m = this.mapsFor(DH.PIECES[pi].id), bc = this.bufFor(m.close, n, vel);
-        if (bc) list.push([bc, m.room ? 1 : 0.63 * (0.15 + 0.85 * vel)]);   // los sonidos sueltos no traen capas de fuerza
+      const mk = this.src === 'bd' ? this.mapsFor(DH.PIECES[pi].id) : null; let jit = 0;
+      if (mk && (this.hasPack() || mk.close[0] === '@')) {
+        if (mk.close[0] === '@') jit = 1; const m = mk, bc = this.bufFor(m.close, n, vel);
+        if (bc) list.push([bc, m.room ? 1 : 0.63 * (0.15 + 0.85 * vel) * (jit ? 1 + 0.12 * (rj(t, n) - 0.5) : 1)]);   // los sonidos sueltos no traen capas de fuerza
         if (this.room > 0.01 && m.room) { const br = this.bufFor(m.room, n, vel); if (br) list.push([br, this.room * 1.4]); }
         if (!list.length && this.synth[n]) list.push([this.synth[n], vel]);   // aún descodificando: suena la sintética
       } else if (this.synth[n]) list.push([this.synth[n], 0.2 + 0.8 * vel]);
       if (ps.lay > 0 && this.synth[n] && list.length) list.push([this.synth[n], ps.lay * (0.3 + 0.9 * vel), (ps.layT || 0) / 1000]);   // capa de sinte por debajo, con su retraso
       for (const [b, gv, dl] of list) {
-        const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = rate;
+        const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = jit ? rate * Math.pow(2, (rj(t, n + 1) - 0.5) * (pi >= 6 && pi <= 10 ? 0.44 : 0.16) / 12) : rate;   // cada golpe, un poco distinto
         const g = ctx.createGain(); g.gain.value = gv; s.connect(g); g.connect(ctxOut ? ctxOut[pi] : chan.g);
         const at = Math.max(t + (dl || 0), ctx.currentTime); s.start(at); const o = { s, g, at, end: at + b.duration / rate };
         if (pi === 8 || pi === 9) this.choke.push(o);
