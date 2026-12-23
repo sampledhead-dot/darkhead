@@ -161,7 +161,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 <main>
   <!-- ESCENAS -->
   <section class="view on" id="v-escenas">
-    <div class="bgrp c4"><button id="songPlay" style="background:var(--ac);color:#fff">▶ Canción</button><button id="sceneAdd">+ Escena</button><button id="toGen">🎲 Generar</button><button id="tonoBtn">♯ Tono</button></div>
+    <div class="bgrp" style="grid-template-columns:minmax(0,1.25fr) 40px minmax(0,1fr) minmax(0,1.15fr) minmax(0,.85fr)"><button id="songPlay" style="background:var(--ac);color:#fff">▶ Canción</button><button id="songLoop" title="Repetir la canción" aria-label="Repetir la canción" aria-pressed="false" style="font-size:17px">↻</button><button id="sceneAdd">+ Escena</button><button id="toGen">🎲 Generar</button><button id="tonoBtn">♯ Tono</button></div>
     <div class="grid" id="grid"></div>
     <div class="note" id="selInfo"></div>
     <div class="bsec" id="vzBox" style="--acc:#f2c14e"><div class="bt">Voz <small id="vzInfo"></small></div>

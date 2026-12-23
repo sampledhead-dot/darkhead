@@ -243,7 +243,7 @@
   }
 
   /* ============ transporte (reloj en un Worker: no se frena cuando la página está ocupada) ============ */
-  const T = { playing: false, tm: [{ b: 0, t: 0, bpm: 120 }], sched: 0, play: TRS.map(() => null), q: TRS.map(() => null), song: null, loopSrc: TRS.map(() => []), lost: 0, sw: null };
+  const T = { playing: false, tm: [{ b: 0, t: 0, bpm: 120 }], sched: 0, play: TRS.map(() => null), q: TRS.map(() => null), song: null, loopSrc: TRS.map(() => []), lost: 0, sw: null, base: 0, wrap: null };
   const LOOK = LIGHT ? 0.3 : 0.16;
   const spb = () => 60 / S.bpm;
   // tempo por escena (sc.bpm; sin él, el de la canción): T.tm es la lista de tramos [{b: negra, t: segundo, bpm}] de lo que suena
@@ -317,7 +317,7 @@
   }
   function stopTrack(t) { if (!T.playing) return; T.q[t] = { s: -1, at: nextBar(beatOf(actx.currentTime)) }; renderGrid(); }
   function stopAll() {
-    if (!actx) return; if (VR) vozRecEnd(); if (T.playing) syncStop(); clock.off(); clearTimeout(T.ct); T.playing = false; T.song = null; T.sw = null; vozOff();
+    if (!actx) return; if (VR) vozRecEnd(); if (T.playing) syncStop(); clock.off(); clearTimeout(T.ct); T.playing = false; T.song = null; T.sw = null; T.wrap = null; T.base = 0; vozOff();
     const now = actx.currentTime; mixer.strips.forEach(t => t.duckOff(now));
     mixer.strips.forEach(t => { t.gate.gain.cancelScheduledValues(now); t.gate.gain.setValueAtTime(t.gate.gain.value, now); t.gate.gain.linearRampToValueAtTime(0, now + 0.05); t.gate.gain.setValueAtTime(0, now + 0.3); t.gate.gain.linearRampToValueAtTime(1, now + 0.35); });
     TRS.forEach(t => fzStop(t)); T.loopSrc.forEach(a => { a.forEach(s => { try { s.stop(now + 0.05); } catch (e) {} }); a.length = 0; });
@@ -333,7 +333,7 @@
     if (T.song && T.song.next < to + 0.001 && !T.song.queued) {
       const ni = nextSongScene(T.song.i);
       if (ni < 0) { for (const t of TRS) T.q[t] = { s: -1, at: T.song.next }; if (VZ.play) VZ.q = { s: -1, at: T.song.next }; T.song.end = T.song.next; }
-      else { for (const t of TRS) T.q[t] = { s: clipOf(ni, t) ? ni : -1, at: T.song.next }; if (VZ.play) VZ.q = { s: ni, at: T.song.next }; T.song = { i: ni, next: T.song.next + sceneBeats(ni) * (S.scenes[ni].reps || 1) }; songTempo(); }
+      else { for (const t of TRS) T.q[t] = { s: clipOf(ni, t) ? ni : -1, at: T.song.next }; if (VZ.play) VZ.q = { s: ni, at: T.song.next }; if (ni <= T.song.i) T.wrap = T.song.next; T.song = { i: ni, next: T.song.next + sceneBeats(ni) * (S.scenes[ni].reps || 1) }; songTempo(); }
       if (T.song.end != null) T.song.queued = true;
     }
     // golpe al revés antes de cambiar de escena (canción, o al lanzar otra escena)
@@ -351,7 +351,15 @@
     T.sched = to;
     if (T.song && T.song.end != null && beatOf(now) > T.song.end + 0.5) stopAll();
   }
-  function nextSongScene(i) { for (let k = i + 1; k < S.scenes.length; k++) if (TRS.some(t => clipOf(k, t))) return k; return -1; }
+  // la escena que sigue en la canción. Con «↻» (S.loopSong), tras la última vuelve la primera; al grabar la voz encima, no
+  function nextSongScene(i) { const has = k => TRS.some(t => clipOf(k, t)); for (let k = i + 1; k < S.scenes.length; k++) if (has(k)) return k; if (S.loopSong && !VR) for (let k = 0; k <= i && k < S.scenes.length; k++) if (has(k)) return k; return -1; }
+  function setLoopSong(v) {
+    S.loopSong = !!v; showLoopSong(); save(); toast(v ? 'La canción se repite hasta que la pares' : 'La canción suena una vez');
+    if (!T.playing || !T.song || VR) return;
+    if (v && T.song.end != null) { T.song = { i: T.song.i, next: T.song.end }; TRS.forEach(t => { T.q[t] = null; }); VZ.q = null; }   // se activa cuando ya iba a acabar
+    if (nextSongScene(T.song.i) < 0) tempoAt(T.song.next, -1); else songTempo();
+  }
+  const showLoopSong = () => { const b = $('songLoop'); b.classList.toggle('on', !!S.loopSong); b.setAttribute('aria-pressed', S.loopSong ? 'true' : 'false'); };
   function schedTrack(t, pl, a, b, al) {
     if (!pl || a >= b) return; const c = clipOf(pl.s, t); if (!c) return; const L = clipBeats(c); let fz = -1;
     if (fzOn() && fzCan(t, c) && !T.ext) { const s0 = Math.min(a, al), k0 = Math.max(0, Math.floor((s0 - pl.start) / L)), k1 = Math.floor((b - pl.start) / L); for (let k = k0; k <= k1; k++) { const base = pl.start + k * L; if (base >= s0 && base < b) { const B = fzGet(pl.s, t); pl.fz = B ? k : -1; if (B) { pl.fzKey = fzKey(pl.s, t); fzPlay(t, B, base); } } } fz = pl.fz == null ? -1 : pl.fz; }
@@ -399,7 +407,7 @@
   function uiLoop(ts) {
     requestAnimationFrame(uiLoop); if (ts - lastUi < (LIGHT ? 90 : 45)) return; lastUi = ts;
     if (T.playing && actx) {
-      const b = Math.max(0, beatOf(actx.currentTime)); $('pos').textContent = (Math.floor(b / 4) + 1) + '.' + (Math.floor(b % 4) + 1);
+      const b0 = beatOf(actx.currentTime); if (T.wrap != null && b0 >= T.wrap) { T.base = T.wrap; T.wrap = null; } const b = Math.max(0, b0 - (T.base || 0)); $('pos').textContent = (Math.floor(b / 4) + 1) + '.' + (Math.floor(b % 4) + 1);
       if (curView === 'escenas' && !gridDown) { const sg = playSig(); if (sg !== gridSig) renderGrid(); }   // al pasar de escena, la marca «▶» sigue a la que suena
       if (curView === 'escenas') document.querySelectorAll('.clip').forEach(el => { const s = +el.dataset.s, t = +el.dataset.t, pl = T.play[t]; const bar = el.querySelector('.bar'); if (pl && pl.s === s) { const L = clipBeats(clipOf(s, t)); bar.style.width = (((b - pl.start) % L + L) % L / L * 100) + '%'; } else if (bar.style.width !== '0px') bar.style.width = '0'; });
       if (curView === 'editar') drawEd();
@@ -567,6 +575,7 @@
   }
   function afterTono(msg) { closeDlg(); renderGrid(); renderPads(); fillGen(); if (curView === 'editar') edLayout(); if (curView === 'loops') renderLoops(); save(); toast(msg); }
   $('tonoBtn').onclick = () => tonoDialog('song');
+  $('songLoop').onclick = () => setLoopSong(!S.loopSong);
   $('songPlay').onclick = async () => { const first = S.scenes.findIndex((_, s) => TRS.some(t => clipOf(s, t))); if (first < 0) { toast('No hay clips: genera una canción en «Generar»'); return; } if (T.playing) stopAll(); try { await launchScene(first, true); } catch (e) { reportError('canción', e); } };
 
   /* ============ PADS ============ */
@@ -2015,7 +2024,7 @@
     if (mixer) { for (const t of TRS) { mixer.strips[t].setKind(kindOf(t)); await buildEngine(t); } }
     applyAll();
   }
-  function applyAll() { vozOff(); VZ.err = ''; if (hasVoz()) { vozSt(); if (actx) vozPrep().catch(() => {}); } renderVoz(); $('bpm').value = S.bpm; applyMix(); if (drums) syncDrums(drums); TRS.forEach(applySnd); fillGen(); fillSounds(); fillMixPresets(); renderMixer(); renderGrid(); renderPadTop(); renderPads(); if (curView === 'loops') renderLoops(); }
+  function applyAll() { vozOff(); VZ.err = ''; if (hasVoz()) { vozSt(); if (actx) vozPrep().catch(() => {}); } renderVoz(); showLoopSong(); $('bpm').value = S.bpm; applyMix(); if (drums) syncDrums(drums); TRS.forEach(applySnd); fillGen(); fillSounds(); fillMixPresets(); renderMixer(); renderGrid(); renderPadTop(); renderPads(); if (curView === 'loops') renderLoops(); }
   $('mNew').onclick = async () => { if (!confirm('¿Proyecto nuevo? Lo que no hayas guardado en «Mis proyectos» se pierde.')) return; stopAll(); await loadState({ S: newState(), AUDIO: {} }); save(); };
   $('mSave').onclick = async () => { const n = prompt('Nombre del proyecto:', S.name || 'Sin título'); if (!n) return; S.name = n; try { await dbPut('projects', 'p:' + n, { S, AUDIO: usedAudio(), ts: Date.now() }); toast('Guardado en «Mis proyectos»'); save(); } catch (e) { reportError('guardar', e); } };
   $('mOpen').onclick = async () => {
@@ -2057,7 +2066,7 @@
   function guide() {
     const L = x => '<li>' + x + '</li>', B = (t, a) => '<details><summary>' + t + '</summary><ul>' + a.map(L).join('') + '</ul></details>';
     dialog('<h2>DarkHead · guía rápida</h2><div class="gdl">' +
-      B('Pistas y escenas', ['<b>4 pistas</b>, como el Move. La 1 es batería o pads; en las otras eliges bajo, sinte, teclas, guitarra o loop, y se pueden repetir. Se cambia tocando el nombre de la pista o en «Sonidos».', 'Toca una escena para lanzarla: entra al compás siguiente. Un clip: toque = elegir, otro toque = sonar, dos toques = editar.', 'Mantén pulsado un clip para copiarlo, moverlo, cambiarle la velocidad o elegir en qué vueltas suena.', 'Mantén pulsada una escena para sus vueltas, su orden, <b>su tempo</b> y el golpe al revés del final.']) +
+      B('Pistas y escenas', ['<b>4 pistas</b>, como el Move. La 1 es batería o pads; en las otras eliges bajo, sinte, teclas, guitarra o loop, y se pueden repetir. Se cambia tocando el nombre de la pista o en «Sonidos».', 'Toca una escena para lanzarla: entra al compás siguiente. Un clip: toque = elegir, otro toque = sonar, dos toques = editar.', 'Mantén pulsado un clip para copiarlo, moverlo, cambiarle la velocidad o elegir en qué vueltas suena.', 'Mantén pulsada una escena para sus vueltas, su orden, <b>su tempo</b> y el golpe al revés del final.', '«▶ Canción» toca las escenas en orden. Con <b>↻</b> encendido, al acabar vuelve a empezar sin corte hasta que la pares; se guarda con el proyecto. Los archivos exportados llevan la canción una vez.']) +
       B('Generar', ['Elige estilo, tono y escala, y pulsa «Canción entera». «Sonidos y mezcla» pone también los sonidos, la mezcla y el máster del estilo.', '<b>Variar en cada compás</b>: los adornos cambian de una vuelta a otra. <b>Polimetría</b>: charles, tom y aro dan vueltas de otra longitud. <b>Hueco para la melodía</b>: las teclas callan cuando toca el sinte.', '<b>Una sola pista</b>: en «Sonidos», cada instrumento tiene «Lo que toca» (acordes, arpegio, línea…), que se aplica al momento, y 🎲 para sacar otra versión en toda la canción o solo en la escena elegida. También está al mantener pulsado un clip y al tocar el nombre de la pista. ↶ deshace.', 'Las opciones de «Generar» (tono, acordes, densidad, rellenos…) se aplican al tocarlas. Lo que hayas editado a mano no se toca.', '<b>Cambiar de estilo</b> conserva la estructura y las notas que elijas. <b>Desde un audio</b> convierte una demo en una canción del estilo que quieras, mejor con las pistas separadas.', '<b>Escribir con IA</b>: escribe lo que buscas y prepara la canción o un clip. Usa tu clave gratuita de Gemini; sin clave trabaja con las reglas de la app.']) +
       B('Pads y edición', ['Los pads tocan la pista elegida; con «● Notas» y la música sonando, se graba en el clip. Con <b>Redoble</b>, mantén un pad para que repita, cada vez más fuerte.', 'En «Editar», «Al tocar una nota» sirve para que una nota suene solo en una de cada dos, tres o cuatro vueltas.']) +
       B('Loops y muestras', ['Graba (Pocket Master o micro) o importa audio o vídeo: región, compases, ajuste al tempo, «Suena en», afinador y acordes para los generadores.', '<b>Trocear en pads</b> reparte un loop por los 16 pads de la pista 1.']) +
