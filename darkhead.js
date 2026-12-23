@@ -4,7 +4,7 @@
  * Versión común de Sampled Head: la cambia scripts/version.py. */
 (function () {
   'use strict';
-  const VERSION = '26.12.87';
+  const VERSION = '26.12.88';
   const $ = id => document.getElementById(id);
   // 4 pistas como el Move: la 1 siempre es la batería; las otras 3, el instrumento que se elija (se pueden repetir)
   const NT = 4, TRS = [0, 1, 2, 3];
@@ -30,7 +30,7 @@
   else { window.addEventListener('error', e => console.error(e.message)); }
 
   /* ============ estado ============ */
-  const fx0 = o => Object.assign({}, DH.FX0, o || {});
+  const fx0 = o => { const f = Object.assign({}, DH.FX0, o || {}); if (f.rk) { f.rack = DH.rackFrom(f.rk); f.rackName = f.rk; f.rackPos = 'post'; } delete f.rk; f.rack = f.rack ? f.rack.filter(e => e && DH.RK.DEFS[e.t]).map(e => ({ id: e.id || DH.rackItem(e.t).id, t: e.t, on: e.on === 0 ? 0 : 1, p: Object.assign(DH.RK.def(e.t), e.p) })) : null; return f; };
   const ck = t => 't' + t;                                   // clave del clip de la pista t en una escena
   const kindOf = t => (S.tracks[t] || {}).inst || 'synth';
   const isLoopT = t => kindOf(t) === 'loop';
@@ -66,7 +66,7 @@
       tracks: ['drums', 'bass', 'synth', 'keys'].map(k => newTrack(k, st)),
       sends: { div: 0.75, fb: 0.35, tone: 3000, rev: 'sala', size: 1 },
       master: { preset: 'Post-punk · Clásico años 80', vol: 0, push: 0, ceil: -1 }, mix: '',
-      drums: { src: 'bd', kit: {}, room: 0.35, quality: 'normal', piece: DH.PIECES.map(() => ({ vol: 0, pitch: 0, pan: 0, mute: false, rev: 0, dly: 0, lag: 0 })) }, feel: 'maquina',
+      drums: { src: 'bd', kit: {}, room: 0.35, quality: 'normal', piece: DH.PIECES.map(() => ({ vol: 0, pitch: 0, pan: 0, mute: false, rev: 0, dly: 0, lag: 0, lay: 0, layT: 0 })) }, feel: 'maquina',
       loopIn: { dev: '', bars: 2, lat: 0, count: true }, loops: []
     };
     applyMixPreset(s, DH.STYLE_MIX[st.id]); return s;
@@ -76,6 +76,10 @@
   const loopById = id => S.loops.find(l => l.id === id) || null;
   const clipOf = (s, t) => (S.scenes[s] && S.scenes[s].clips[ck(t)]) || null;
   const clipBeats = c => { if (c && c.loop) { const l = loopById(c.loop); return (l ? l.bars : 2) * 4; } return c && c.steps ? c.steps / 4 : (c && c.bars ? c.bars : 4) * 4; };   // steps: clip de 3, 5, 7… semicorcheas
+  // vueltas de la escena en las que suena un clip: «quitar una pista por compases» sin duplicar la escena
+  const LAPS = { '': 'Todas', p2: 'Desde la 2.ª', mit: 'Segunda mitad', par: 'Pares', imp: 'Impares', ult: 'Solo la última', nou: 'Todas menos la última', pri: 'Solo la 1.ª' };
+  const lapOn = (c, s, rel) => { const m = c && c.laps; if (!m) return true; const n = S.scenes[s].reps || 1, k = Math.floor(rel / sceneBeats(s) + 1e-6) % n; return m === 'p2' ? k > 0 || n === 1 : m === 'mit' ? k >= n / 2 : m === 'par' ? k % 2 === 1 : m === 'imp' ? k % 2 === 0 : m === 'ult' ? k === n - 1 : m === 'nou' ? k < n - 1 || n === 1 : m === 'pri' ? k === 0 : true; };
+  const lapSpans = (c, p) => { if (!c || !c.laps) return undefined; const B = sceneBeats(p.s), o = []; for (let b = 0; b < p.len - 0.01; b += B) { if (!lapOn(c, p.s, b)) continue; const l = o[o.length - 1]; if (l && Math.abs(l[0] + l[1] - b) < 0.01) l[1] += B; else o.push([b, B]); } return o; };
   const offOf = (t, n, abs) => S.feel && S.feel !== 'maquina' && !isLoopT(t) ? DH.feelOff(S.feel, t === 0, n, abs) : 0;
   const sceneBeats = s => { let m = 0; for (const t of TRS) { const c = clipOf(s, t); if (c) m = Math.max(m, clipBeats(c)); } return m ? Math.max(4, Math.ceil(m / 4 - 1e-6) * 4) : 16; };
 
@@ -159,7 +163,7 @@
   let vidx = 0;
   function fire(t, n, time, dur, eng) {
     const e = (eng || ENG)[t]; if (!e) return;
-    if (e.drums) e.drums.hit(n.p, n.v, time);
+    if (e.drums) { e.drums.hit(n.p, n.v, time); if (!eng && mixer) { const pi = DH.pieceOfNote(n.p); if (pi >= 0 && !S.drums.piece[pi].mute && !S.tracks[0].mute) mixer.duck(S, n.p, time); } }
     else if (e.bass) { const id = 100 + (vidx++ % 400); e.bass.on(time, 0, n.p, n.v, id); e.bass.off(time + dur * 0.97, n.p, id); }
     else if (e.fb) e.fb.noteOn(n.p, n.v, time, dur);
     else if (e.synth) e.synth.noteOn(n.p, n.v, time, dur);
@@ -176,7 +180,7 @@
   }
 
   /* ============ transporte (reloj en un Worker: no se frena cuando la página está ocupada) ============ */
-  const T = { playing: false, t0: 0, sched: 0, play: TRS.map(() => null), q: TRS.map(() => null), song: null, loopSrc: TRS.map(() => []), lost: 0 };
+  const T = { playing: false, t0: 0, sched: 0, play: TRS.map(() => null), q: TRS.map(() => null), song: null, loopSrc: TRS.map(() => []), lost: 0, sw: null };
   const LOOK = LIGHT ? 0.3 : 0.16;
   const spb = () => 60 / S.bpm;
   const beatOf = t => (t - T.t0) / spb(), timeOf = b => T.t0 + b * spb();
@@ -188,7 +192,7 @@
   const bassEngines = () => ENG.filter(e => e && e.bass).map(e => e.bass);
   function setBpm(v) {
     v = Math.max(40, Math.min(240, Math.round((+v || 120) * 10) / 10)); if (actx && T.playing) { const b = beatOf(actx.currentTime); S.bpm = v; T.t0 = actx.currentTime - b * spb(); } else S.bpm = v;
-    $('bpm').value = v; applyMix(); bassEngines().forEach(b => b.tempo(S.bpm, null, T.playing)); save(); if (curView === 'loops') renderLoopInfo();
+    $('bpm').value = v; if (mixer) mixer.clock(S.bpm, T.t0); applyMix(); bassEngines().forEach(b => b.tempo(S.bpm, null, T.playing)); save(); if (curView === 'loops') renderLoopInfo();
   }
   async function prepareAll(scenes) {
     await ensureAudio();
@@ -201,7 +205,8 @@
     }
     for (const s of list) for (const t of loopTracks()) { const c = clipOf(s, t); const lp = c && c.loop && loopById(c.loop); if (lp) loopBuffer(actx, lp, S.bpm); }
   }
-  function startClock() { T.lost = 0; clock.on(); tick(); $('play').classList.add('on'); if (drums) drums.noDecode = true; }
+  const SWL = 2;   // negras que dura el golpe al revés del final de una escena
+  function startClock() { mixer.clock(S.bpm, T.t0); T.lost = 0; clock.on(); tick(); $('play').classList.add('on'); if (drums) drums.noDecode = true; }
   async function launchScene(s, song) {
     await ensureAudio();
     if (!T.playing) {
@@ -226,8 +231,8 @@
   }
   function stopTrack(t) { if (!T.playing) return; T.q[t] = { s: -1, at: nextBar(beatOf(actx.currentTime)) }; renderGrid(); }
   function stopAll() {
-    if (!actx) return; clock.off(); T.playing = false; T.song = null;
-    const now = actx.currentTime;
+    if (!actx) return; clock.off(); T.playing = false; T.song = null; T.sw = null;
+    const now = actx.currentTime; mixer.strips.forEach(t => t.duckOff(now));
     mixer.strips.forEach(t => { t.gate.gain.cancelScheduledValues(now); t.gate.gain.setValueAtTime(t.gate.gain.value, now); t.gate.gain.linearRampToValueAtTime(0, now + 0.05); t.gate.gain.setValueAtTime(0, now + 0.3); t.gate.gain.linearRampToValueAtTime(1, now + 0.35); });
     T.loopSrc.forEach(a => { a.forEach(s => { try { s.stop(now + 0.05); } catch (e) {} }); a.length = 0; });
     for (const e of ENG) { if (!e) continue; if (e.bass) { e.bass.stop(now); e.bass.tempo(S.bpm, null, false); } if (e.synth) e.synth.allOff(now); if (e.fb) e.fb.allOff(now); if (e.drums) { e.drums.stopAll(now + 0.05); e.drums.noDecode = false; } }
@@ -245,6 +250,8 @@
       else { for (const t of TRS) T.q[t] = { s: clipOf(ni, t) ? ni : -1, at: T.song.next }; T.song = { i: ni, next: T.song.next + sceneBeats(ni) * (S.scenes[ni].reps || 1) }; }
       if (T.song.end != null) T.song.queued = true;
     }
+    // golpe al revés antes de cambiar de escena (canción, o al lanzar otra escena)
+    if (drums) { const q = T.q[0], cur = T.play.find(x => x) || null, at = T.song ? (T.song.queued ? T.song.end : T.song.next) : q ? q.at : null; if (cur && at != null && at - SWL < to && T.sw !== at && S.scenes[cur.s] && S.scenes[cur.s].sw) { T.sw = at; if (at - SWL >= from - 0.5) drums.swell(timeOf(at), SWL * spb(), 0.7); } }
     for (const t of TRS) {
       let a = from, al = a0; const q = T.q[t];
       if (q && q.at < to) {
@@ -262,13 +269,13 @@
     if (!pl || a >= b) return; const c = clipOf(pl.s, t); if (!c) return; const L = clipBeats(c);
     if (c.loop) {
       const s0 = Math.min(a, al); const k0 = Math.floor((s0 - pl.start) / L), k1 = Math.floor((b - pl.start) / L);
-      for (let k = Math.max(0, k0); k <= k1; k++) { const base = pl.start + k * L; if (base >= s0 && base < b) playLoopAt(c, base, L, t); }
+      for (let k = Math.max(0, k0); k <= k1; k++) { const base = pl.start + k * L; if (base >= s0 && base < b && lapOn(c, pl.s, base - pl.start)) playLoopAt(c, base, L, t); }
       return;
     }
     const k0 = Math.floor((a - pl.start) / L), k1 = Math.floor((b - pl.start) / L);
     for (let k = Math.max(0, k0); k <= k1; k++) {
-      const base = pl.start + k * L;
-      for (const n of c.notes || []) { const tb = base + n.t; if (tb >= a && tb < b && n.t < L) fire(t, n, timeOf(tb + offOf(t, n, base - pl.start + n.t)), n.d * spb()); }
+      const base = pl.start + k * L; if (c.laps && L >= sceneBeats(pl.s) && !lapOn(c, pl.s, k * L)) continue;
+      for (const n of c.notes || []) { const tb = base + n.t; if (tb >= a && tb < b && n.t < L && (!c.laps || lapOn(c, pl.s, tb - pl.start))) fire(t, n, timeOf(tb + offOf(t, n, base - pl.start + n.t)), n.d * spb()); }
     }
   }
   function playLoopAt(c, beat, Lb, t) {
@@ -294,7 +301,7 @@
   function clipLabel(c) {
     if (!c) return '';
     if (c.loop) { const l = loopById(c.loop); return l ? l.bars + 'c' + (l.pitch ? ' · ' + (l.pitch > 0 ? '+' : '') + l.pitch : '') : '?'; }
-    return (c.src ? '♫' : '♪') + (c.notes || []).length + ' · ' + (c.steps ? c.steps + ' pasos' : c.bars + 'c');
+    return (c.laps ? '◐ ' : '') + (c.src ? '♫' : '♪') + (c.notes || []).length + ' · ' + (c.steps ? c.steps + ' pasos' : c.bars + 'c');
   }
   let gridSig = '', gridDown = false;
   const playSig = () => TRS.map(t => { const p = T.play[t], q = T.q[t]; return (T.playing && p ? p.s : '-') + (q ? 'q' + q.s : ''); }).join('|');
@@ -316,19 +323,51 @@
         const nm = c ? (c.loop ? ((loopById(c.loop) || {}).name || 'Loop') : (c.name || sc.name)) : '';
         e.innerHTML = c ? '<span>' + (pl && pl.s === s ? '▶ ' : '') + esc(nm) + '</span><em>' + clipLabel(c) + '</em><i class="bar"></i>' : '<i class="bar"></i><em>' + (isLoopT(t) ? '〰' : '+') + '</em>';
         e.onclick = () => { const was = sel.s === s && sel.t === t; sel = { s, t }; if (c && was) launchClip(s, t).catch(e2 => reportError('lanzar clip', e2)); renderGrid(); };
+        let hp = 0; e.addEventListener('pointerdown', () => { hp = setTimeout(() => { hp = -1; clipMenu(s, t); }, 550); }); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) e.addEventListener(n, () => { if (hp > 0) clearTimeout(hp); }); e.oncontextmenu = ev => { ev.preventDefault(); if (hp > 0) clearTimeout(hp); clipMenu(s, t); };
+        const oc = e.onclick; e.onclick = () => { if (hp === -1) { hp = 0; return; } oc(); };
         e.ondblclick = () => { sel = { s, t }; if (isLoopT(t)) { if (c) curLoop = c.loop; show('loops'); } else show('editar'); };
         g.appendChild(e);
       });
     });
     const sp = document.createElement('div'); g.appendChild(sp);
     TRS.forEach(t => { const b = document.createElement('button'); b.className = 'stopb'; b.textContent = '■'; b.title = 'Parar ' + TRK(t).name; b.onclick = () => stopTrack(t); g.appendChild(b); });
-    const c = clipOf(sel.s, sel.t); $('selInfo').textContent = S.scenes[sel.s].name + ' · ' + TRK(sel.t).name + (c ? ' — otro toque: suena · dos toques: editar · mantén la escena: opciones' : ' — vacío') + ' · toca el nombre de una pista para cambiar su instrumento';
+    const c = clipOf(sel.s, sel.t); $('selInfo').textContent = S.scenes[sel.s].name + ' · ' + TRK(sel.t).name + (c ? ' — otro toque: suena · dos toques: editar · mantén un clip o una escena: opciones' : ' — vacío') + ' · toca el nombre de una pista para cambiar su instrumento';
+  }
+  /* ---- opciones de un clip: copiar, mover, vueltas en las que suena, a la mitad o al doble ---- */
+  const cloneClip = c => JSON.parse(JSON.stringify(c));
+  function timeClip(c, f) {   // f = 2: a la mitad de velocidad (dura el doble) · f = 0.5: al doble
+    if (!c || c.loop || !c.notes) return false; const L = clipBeats(c), nl = L * f;
+    if (f > 1) { if (nl > 32 || (c.steps && c.steps * f > 64)) return false; c.notes = c.notes.map(n => Object.assign({}, n, { t: n.t * 2, d: n.d * 2 })); if (c.steps) c.steps *= 2; else c.bars = nl / 4; }
+    else { const h = c.notes.map(n => Object.assign({}, n, { t: n.t / 2, d: Math.max(0.1, n.d / 2) })); c.notes = c.steps ? h : h.concat(h.map(n => Object.assign({}, n, { t: n.t + L / 2 }))); if (c.steps) { if (c.steps % 2) return false; c.steps /= 2; } }
+    return true;
+  }
+  let clipBuf = null;
+  function clipMenu(s, t) {
+    const c = clipOf(s, t), sc = S.scenes[s], k = ck(t), okPaste = clipBuf && (clipBuf.kind === 'loop') === isLoopT(t) && (clipBuf.kind === 'drums') === (t === 0); sel = { s, t };
+    dialog('<h2>' + TRK(t).name + ' · «' + esc(sc.name) + '»</h2><div class="bgrp c3"><button id="cmCopy">Copiar</button><button id="cmCut">Mover</button><button id="cmPaste">Pegar aquí</button><button id="cmNext">Repetir en la siguiente</button><button id="cmAll">Copiar a todas</button><button id="cmDel">Vaciar</button></div>' +
+      (c ? '<label class="f">Suena en estas vueltas de la escena (×' + (sc.reps || 1) + ')<select id="cmLap">' + Object.entries(LAPS).map(([v, n]) => '<option value="' + v + '"' + (v === (c.laps || '') ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' + (c.loop ? '' : '<div class="bgrp c2"><button id="cmHalf">A la mitad de velocidad</button><button id="cmDbl">Al doble de velocidad</button></div>') : '') + '<button id="cmOk" class="on">Hecho</button>');
+    const done = m => { closeDlg(); renderGrid(); save(); if (m) toast(m); }, on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
+    for (const id of ['cmCopy', 'cmCut', 'cmNext', 'cmAll', 'cmDel']) $(id).disabled = !c; $('cmPaste').disabled = !okPaste;
+    on('cmCopy', () => { clipBuf = { kind: kindOf(t), c: cloneClip(c) }; done('Copiado: mantén otra casilla y «Pegar aquí»'); });
+    on('cmCut', () => { clipBuf = { kind: kindOf(t), c: cloneClip(c), from: { sc, k } }; done('Mantén la casilla de destino y «Pegar aquí»'); });
+    on('cmPaste', () => { sc.clips[k] = cloneClip(clipBuf.c); if (clipBuf.from) { const f = clipBuf.from; if (!(f.sc === sc && f.k === k)) delete f.sc.clips[f.k]; clipBuf.from = null; } done('Pegado'); });
+    on('cmNext', () => { if (!S.scenes[s + 1]) S.scenes.push({ name: 'Escena ' + (S.scenes.length + 1), reps: 1, clips: {} }); S.scenes[s + 1].clips[k] = cloneClip(c); done('Puesto en «' + S.scenes[s + 1].name + '»'); });
+    on('cmAll', () => { if (!confirm('¿Poner este clip en todas las escenas que tienen música?')) return; S.scenes.forEach((x, i) => { if (TRS.some(q => clipOf(i, q))) x.clips[k] = cloneClip(c); }); done('Copiado a todas'); });
+    on('cmDel', () => { delete sc.clips[k]; done(); });
+    if (c) $('cmLap').onchange = () => { if ($('cmLap').value) c.laps = $('cmLap').value; else delete c.laps; if ($('cmLap').value && (sc.reps || 1) < 2) toast('Esta escena solo da una vuelta: sube «Vueltas» en su menú para notarlo'); renderGrid(); save(); };
+    on('cmHalf', () => { const n = cloneClip(c); if (!timeClip(n, 2)) return toast('El clip ya es demasiado largo'); sc.clips[k] = n; done('A la mitad de velocidad'); });
+    on('cmDbl', () => { const n = cloneClip(c); if (!timeClip(n, 0.5)) return toast('No se puede partir este clip'); sc.clips[k] = n; done('Al doble de velocidad'); });
+    on('cmOk', () => done());
   }
   function sceneMenu(s) {
     const sc = S.scenes[s];
-    dialog('<h2>Escena «' + esc(sc.name) + '»</h2><div class="row"><label class="f">Nombre<input type="text" id="snN" value="' + esc(sc.name) + '"></label><label class="f sm">Vueltas<select id="snR">' + [1, 2, 3, 4, 8].map(v => '<option' + (v === (sc.reps || 1) ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></label></div>' +
+    dialog('<h2>Escena «' + esc(sc.name) + '»</h2><div class="row"><label class="f">Nombre<input type="text" id="snN" value="' + esc(sc.name) + '"></label><label class="f sm">Vueltas<select id="snR">' + [...new Set([1, 2, 3, 4, 6, 8, sc.reps || 1])].sort((a, b) => a - b).map(v => '<option' + (v === (sc.reps || 1) ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></label></div>' +
+      '<div class="bgrp c3"><button id="snSw"' + (sc.sw ? ' class="on"' : '') + '>Golpe al revés al acabar</button><button id="snHalf">A la mitad</button><button id="snDbl">Al doble</button></div>' +
       '<div class="bgrp c3"><button id="snOk" class="on">Hecho</button><button id="snDup">Duplicar</button><button id="snDel">Borrar</button><button id="snUp">↑ Subir</button><button id="snDn">↓ Bajar</button></div>');
     $('snOk').onclick = () => { sc.name = $('snN').value || sc.name; sc.reps = +$('snR').value; closeDlg(); renderGrid(); save(); };
+    $('snSw').onclick = () => { if (sc.sw) delete sc.sw; else sc.sw = 1; $('snSw').classList.toggle('on', !!sc.sw); save(); };
+    const half = f => { const n = {}; let k = 0; for (const t of TRS) { const c = clipOf(s, t); if (!c || c.loop) continue; const x = cloneClip(c); if (!timeClip(x, f)) return toast(f > 1 ? 'Algún clip ya es demasiado largo' : 'Algún clip no se puede partir'); n[ck(t)] = x; k++; } if (!k) return toast('La escena no tiene notas'); Object.assign(sc.clips, n); closeDlg(); renderGrid(); save(); toast(f > 1 ? 'Escena a la mitad de velocidad' : 'Escena al doble de velocidad'); };
+    $('snHalf').onclick = () => half(2); $('snDbl').onclick = () => half(0.5);
     $('snDup').onclick = () => { S.scenes.splice(s + 1, 0, JSON.parse(JSON.stringify(sc))); S.scenes[s + 1].name += ' (copia)'; closeDlg(); renderGrid(); save(); };
     $('snDel').onclick = () => { if (S.scenes.length < 2 || !confirm('¿Borrar la escena «' + sc.name + '»?')) return; S.scenes.splice(s, 1); sel.s = Math.min(sel.s, S.scenes.length - 1); closeDlg(); renderGrid(); save(); };
     $('snUp').onclick = () => { if (s < 1) return; S.scenes.splice(s - 1, 0, S.scenes.splice(s, 1)[0]); closeDlg(); renderGrid(); save(); };
@@ -827,12 +866,14 @@
     $('gScale').replaceChildren(...DH.SCALES.map((s, i) => new Option(s.name, i))); $('gScale').value = S.scale;
     $('gProg').replaceChildren(new Option('Los del estilo', ''), ...DH.PROGS.map((p, i) => new Option(p.name, i))); $('gProg').value = S.prog == null ? '' : S.prog;
     $('gFeel').replaceChildren(...Object.entries(DH.FEELS).map(([k, f]) => new Option(f.name, k))); $('gFeel').value = S.feel || 'maquina';
+    $('gArr').replaceChildren(...Object.entries(DH.ARRS).map(([k, a]) => new Option(a.name, k))); $('gArr').value = S.arr || '';
     $('gDens').value = S.dens; $('gSeed').value = S.seed; updGen();
   }
+  const GTG = [['gLock', 'lock'], ['gH16', 'hats16'], ['gFlat', 'flat']];
   function updGen() {
     const st = DH.STYLES.find(s => s.id === $('gStyle').value) || DH.STYLES[0], n = DH.grooves.list.filter(g => g.kind === 'groove').length;
     $('gRef').textContent = st.ref + ' · ' + st.bpm + ' BPM';
-    $('gGroove').classList.toggle('on', S.useGrooves && n > 0 && !st.own); $('gGroove').disabled = !n || !!st.own; $('gSounds').classList.toggle('on', S.sounds);
+    $('gGroove').classList.toggle('on', S.useGrooves && n > 0 && !st.own); $('gGroove').disabled = !n || !!st.own; $('gSounds').classList.toggle('on', S.sounds); for (const [id, k] of GTG) $(id).classList.toggle('on', !!S[k]);
     $('gLoopCh').disabled = !S.loopKey; $('gLoopCh').classList.toggle('on', !!(S.useLoopChords && S.loopKey));
     const lk = S.loopKey && S.useLoopChords ? 'Acordes de «' + S.loopKey.name + '»: ' + S.loopKey.chords.map(LP.chordName).join(' · ') : '';
     $('gNote').textContent = ['Pistas: ' + TRS.map(t => TRK(t).name).join(' · '), st.own ? 'batería con el patrón propio del estilo' : n ? n + ' grooves de Bedroom Drummer' : 'Cargando grooves…', lk, S.sounds ? 'mezcla: ' + (DH.STYLE_MIX[st.id] || '–') : ''].filter(Boolean).join(' · ');
@@ -844,9 +885,10 @@
   $('gFeel').onchange = () => { S.feel = $('gFeel').value; save(); };
   $('gDice').onclick = () => { $('gSeed').value = Math.floor(Math.random() * 99999) + 1; readGen(); save(); };
   $('gGroove').onclick = () => { S.useGrooves = !S.useGrooves; updGen(); save(); };
+  GTG.forEach(([id, k]) => { $(id).onclick = () => { S[k] = !S[k]; updGen(); save(); }; }); $('gArr').onchange = () => { S.arr = $('gArr').value; save(); };
   $('gSounds').onclick = () => { S.sounds = !S.sounds; updGen(); save(); };
   $('gLoopCh').onclick = () => { if (!S.loopKey) return; S.useLoopChords = !S.useLoopChords; if (S.useLoopChords) { S.root = S.loopKey.root; S.scale = S.loopKey.scale; fillGen(); } updGen(); save(); };
-  function genOpts(sec) { const lc = S.useLoopChords && S.loopKey; return { style: S.style, root: lc ? S.loopKey.root : S.root, scale: lc ? S.loopKey.scale : S.scale, prog: S.prog, seed: S.seed, dens: S.dens, useGrooves: S.useGrooves && DH.grooves.list.length > 0, bpm: S.bpm, sec, chords: lc ? S.loopKey.chords : null, tracks: TRS.map(kindOf) }; }
+  function genOpts(sec) { const lc = S.useLoopChords && S.loopKey; return { style: S.style, root: lc ? S.loopKey.root : S.root, scale: lc ? S.loopKey.scale : S.scale, prog: S.prog, seed: S.seed, dens: S.dens, useGrooves: S.useGrooves && DH.grooves.list.length > 0, bpm: S.bpm, sec, arr: S.arr || '', lock: !!S.lock, hats16: !!S.hats16, flat: !!S.flat, chords: lc ? S.loopKey.chords : null, tracks: TRS.map(kindOf) }; }
   function setKit(name) { const k = DH.KITSETS[name]; if (!k) return; DH.PIECES.forEach(p => { S.drums.kit[p.id] = k[p.id] || DH.BD_KITS[p.id][0]; }); S.drums.kitName = name; if (drums) syncDrums(drums); }
   function applyStyleSounds() {
     const st = styleOf(); setBpm(st.bpm);
@@ -864,13 +906,14 @@
     const o = genOpts(); if (keepBpm) o.bpm = S.bpm;
     const scenes = DH.gen.song(o);
     if (scenes.grooveSong && !keepBpm) { setBpm(scenes.grooveSong.bpm); toast('Grooves de «' + scenes.grooveSong.song + '» (' + scenes.grooveSong.bpm + ' BPM)'); }
-    scenes.forEach((g, i) => { if (!S.scenes[i]) S.scenes[i] = { name: g.name, reps: 1, clips: {} }; const sc = S.scenes[i]; sc.name = g.name; sc.reps = g.name === 'Intro' || g.name === 'Final' ? 1 : 2; for (const t of TRS) { if (isLoopT(t)) continue; const c = g.clips[ck(t)]; if (c) sc.clips[ck(t)] = c; else delete sc.clips[ck(t)]; } });
+    scenes.forEach((g, i) => { if (!S.scenes[i]) S.scenes[i] = { name: g.name, reps: 1, clips: {} }; const sc = S.scenes[i]; sc.name = g.name; sc.reps = g.reps || (g.name === 'Intro' || g.name === 'Final' || g.name === 'Subida' ? 1 : 2); delete sc.sw; if (g.name === 'Subida') sc.sw = 1; for (const t of TRS) { if (isLoopT(t)) continue; const c = g.clips[ck(t)]; if (c) sc.clips[ck(t)] = c; else delete sc.clips[ck(t)]; } });
+    S.scenes.slice(scenes.length).forEach(sc => TRS.forEach(t => { if (!isLoopT(t)) delete sc.clips[ck(t)]; }));   // las escenas que sobran no se quedan con la canción anterior
     sel = { s: 1, t: 0 }; renderGrid(); save(); if (!scenes.grooveSong || keepBpm) toast('Canción generada · ' + styleOf().name); show('escenas');
     prepareAll().catch(() => {});
   };
   function genClip(s, t) {
     if (isLoopT(t)) { toast('Esa pista es de loop: ve a «Loops»'); return false; } const sc = S.scenes[s], sec = DH.SECTIONS.includes(sc.name) ? sc.name : 'Verso', cur = clipOf(s, t);
-    const o = genOpts(sec); const keep = cur && cur.steps; o.bars = cur ? cur.bars : (sec === 'Intro' || sec === 'Final' ? 2 : 4); o.seed = S.seed + s * 13 + t;
+    const o = genOpts(sec); const keep = cur && cur.steps; o.bars = cur ? cur.bars : (sec === 'Intro' || sec === 'Final' ? 2 : 4); o.seed = S.seed + s * 13 + t; if (o.lock && kindOf(t) === 'bass') { const d = clipOf(s, 0); o.kicks = d && d.notes ? d.notes.filter(n => n.p === 36).map(n => n.t) : null; }
     const g = DH.gen.clip(kindOf(t), o); if (g.notes.length) sc.clips[ck(t)] = Object.assign({ notes: keep && !g.steps ? g.notes.filter(n => n.t < keep / 4) : g.notes, bars: o.bars, src: g.src }, g.steps || keep ? { steps: g.steps || keep } : {}); else delete sc.clips[ck(t)]; return true;
   }
   $('gScene').onclick = () => { readGen(); for (const t of TRS) if (!isLoopT(t)) genClip(sel.s, t); renderGrid(); save(); prepareAll([sel.s]).catch(() => {}); toast('Escena «' + S.scenes[sel.s].name + '» generada'); };
@@ -904,7 +947,9 @@
     const sp = document.createElement('div'); sp.className = 'ms'; sp.style.visibility = 'hidden'; sp.innerHTML = '<button>·</button>'; mch.appendChild(sp); mxEls.push(mch);
     $('mixName').textContent = S.mix || ''; $('mxInfo').textContent = 'doble toque: 0 dB';
     renderFx(); renderSends(); renderMaster();
+    $('hear').querySelectorAll('button').forEach(b => { b.classList.toggle('on', (HEAR || '') === b.dataset.h); b.onclick = async () => { HEAR = b.dataset.h; await ensureAudio(); mixer.listen(HEAR); $('hear').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }; });
   }
+  let HEAR = '';
   function meters() {
     mixer.strips.forEach((st, i) => { const el = mxEls[i]; if (!el) return; const l = st.level(), d = l > 1e-5 ? 20 * Math.log10(l) : -90; el.meter.style.height = Math.max(0, Math.min(100, (d + 54) / 54 * 100)) + '%'; el.meter.classList.toggle('hot', l > 0.89); });
     const m = mixer.mt, el = mxEls[NT]; if (el && m) { const p = Math.max(m.pk[0], m.pk[1]), d = p > 1e-5 ? 20 * Math.log10(p) : -90; el.meter.style.height = Math.max(0, Math.min(100, (d + 54) / 54 * 100)) + '%'; }
@@ -929,7 +974,7 @@
     const host = $('fxs'); host.replaceChildren();
     TRS.forEach(i => {
       const R = TRK(i), s = S.tracks[i], fx = s.fx = fx0(s.fx), sec = document.createElement('div'); sec.className = 'bsec fold' + (foldOpen['fx' + i] ? '' : ' shut'); sec.style.setProperty('--acc', R.col);
-      sec.innerHTML = '<div class="bt">' + R.name + ' · efectos <small></small></div>'; const small = sec.querySelector('small'); small.textContent = fx.preset || '';
+      sec.innerHTML = '<div class="bt">' + R.name + ' · efectos <small></small></div>'; const small = sec.querySelector('small'); small.textContent = (fx.preset || '') + (DH.rackOn(fx) ? ' + rack' : '');
       sec.querySelector('.bt').onclick = () => { sec.classList.toggle('shut'); foldOpen['fx' + i] = !sec.classList.contains('shut'); };
       const ps = document.createElement('select'); const P = DH.FXPRESETS[R.kind] || {}; ps.appendChild(new Option('Personalizado', '')); for (const n of Object.keys(P)) ps.appendChild(new Option(n, n)); ps.value = P[fx.preset] ? fx.preset : '';
       const kn = document.createElement('div'); kn.className = 'kn';
@@ -944,8 +989,34 @@
         { k: 'dly', n: 'Envío a delay', min: 0, max: 1, st: 0.05, f: fPct, z: 0 }, { k: 'rev', n: 'Envío a reverb', min: 0, max: 1, st: 0.05, f: fPct, z: 0 }
       ], new Proxy(fx, { get: (o, k) => k === 'pan' ? s.pan : o[k], set: (o, k, v) => { if (k === 'pan') s.pan = v; else o[k] = v; return true; } }), k => { if (k !== 'pan') { fx.preset = 'Personalizado'; ps.value = ''; small.textContent = 'Personalizado'; } applyMix(); save(); });
       ps.onchange = () => { if (!ps.value) return; const FT = DH.FXTRIM[R.kind === 'keys' ? 'synth' : R.kind] || {}; if (FT[fx.preset] != null && FT[ps.value] != null) s.vol = Math.max(-36, Math.min(6, s.vol + FT[ps.value] - FT[fx.preset])); s.fx = fx0(Object.assign({}, P[ps.value], { preset: ps.value })); if (R.kind === 'drums') { pieceSends(S, s.fx); if (drums) syncDrums(drums); fillSounds(); } renderFx(); applyMix(); save(); };
-      sec.append(ps, kn); host.appendChild(sec);
+      const rk = document.createElement('div'); rk.className = 'rack'; sec.append(ps, kn);
+      if (i) { const dk = document.createElement('div'); dk.className = 'kn'; knobs(dk, [{ k: 'duck', n: 'Bajar con la batería', min: 0, max: 1, st: 0.05, f: v => v ? '−' + Math.min(30, -20 * Math.log10(1 - Math.min(0.97, v))).toFixed(1).replace('.', ',') + ' dB' : 'no', z: 0 }, { k: 'duckBy', n: 'Con', opts: [['kick', 'El bombo'], ['snare', 'La caja']] }, { k: 'duckT', n: 'Vuelve en', min: 0.04, max: 0.6, st: 0.01, f: v => Math.round(v * 1000) + ' ms', z: 0.18, w2: true }], fx, () => { applyMix(); save(); }); sec.appendChild(dk); }
+      renderRack(rk, i); sec.appendChild(rk); host.appendChild(sec);
     });
+  }
+  /* ---- rack de efectos de una pista: añadir, ordenar, apagar y mandos ---- */
+  const rackFmt = (u, st) => v => u === '%' ? Math.round(v * 100) + ' %' : (st >= 1 ? Math.round(v) : (+v).toFixed(st < 0.1 ? 2 : 1).replace('.', ',')) + (u ? (u[0] === ':' ? u : ' ' + u) : '');
+  function rackDefs(t) { return DH.RK.DEFS[t].p.map(q => Array.isArray(q[6]) ? { k: q[0], n: q[1], num: true, opts: q[6].map((n, i) => [i, n]) } : { k: q[0], n: q[1], min: q[2], max: q[3], st: q[4], z: q[5], f: rackFmt(q[6], q[4]) }); }
+  function renderRack(host, i) {
+    const s = S.tracks[i], fx = s.fx, R = TRK(i), L = fx.rack || (fx.rack = []); host.replaceChildren();
+    const ch = () => { fx.rackName = ''; applyMix(); save(); }, re = () => { ch(); renderRack(host, i); };
+    const hd = document.createElement('div'); hd.className = 'rkh'; hd.innerHTML = '<b>Rack</b><small>' + (L.length ? L.filter(e => e.on).length + ' de ' + L.length + ' encendidos' : 'vacío') + '</small>'; host.appendChild(hd);
+    const row = document.createElement('div'); row.className = 'bgrp c2'; const ps = document.createElement('select'), ad = document.createElement('select');
+    ps.setAttribute('aria-label', 'Cadena preparada'); ad.setAttribute('aria-label', 'Añadir efecto');
+    ps.appendChild(new Option('Cadena preparada…', '')); const g1 = document.createElement('optgroup'), g2 = document.createElement('optgroup'); g1.label = 'Para ' + R.name.toLowerCase(); g2.label = 'Otras';
+    DH.RACKPRESETS.forEach(([n, ks]) => (ks.includes(R.kind) ? g1 : g2).appendChild(new Option(n, n))); ps.append(g1, g2); if (L.length) ps.appendChild(new Option('Quitar todo el rack', '-')); ps.value = fx.rackName || ''; if (ps.selectedIndex < 0) ps.value = '';
+    ps.onchange = () => { if (!ps.value) return; const n = ps.value; fx.rack = n === '-' ? [] : DH.rackFrom(n); re(); fx.rackName = n === '-' ? '' : n; renderRack(host, i); save(); };
+    ad.appendChild(new Option('+ Añadir efecto…', '')); DH.RK.order.forEach(k => ad.appendChild(new Option(DH.RK.DEFS[k].n, k))); ad.onchange = () => { if (!ad.value) return; if (L.length >= 6) { ad.value = ''; return toast('Hasta 6 efectos por pista'); } const e = DH.rackItem(ad.value); L.push(e); foldOpen['rk' + e.id] = true; re(); };
+    row.append(ps, ad); host.appendChild(row);
+    L.forEach((e, k) => {
+      const D = DH.RK.DEFS[e.t], id = 'rk' + e.id, open = foldOpen[id] === true, b = document.createElement('div'); b.className = 'rki' + (e.on ? '' : ' off') + (open ? '' : ' shut');
+      b.innerHTML = '<div class="rkt"><button class="pw" title="Encender o apagar">' + (e.on ? '●' : '○') + '</button><button class="nm">' + D.n + ' <i>' + (open ? '▾' : '▸') + '</i></button><button class="up" title="Antes"' + (k ? '' : ' disabled') + '>▲</button><button class="dn" title="Después"' + (k < L.length - 1 ? '' : ' disabled') + '>▼</button><button class="rm" title="Quitar">✕</button></div>';
+      b.querySelector('.pw').onclick = () => { e.on = e.on ? 0 : 1; re(); }; b.querySelector('.nm').onclick = () => { foldOpen[id] = !open; renderRack(host, i); };
+      b.querySelector('.up').onclick = () => { L.splice(k - 1, 0, L.splice(k, 1)[0]); re(); }; b.querySelector('.dn').onclick = () => { L.splice(k + 1, 0, L.splice(k, 1)[0]); re(); }; b.querySelector('.rm').onclick = () => { L.splice(k, 1); re(); };
+      if (open) { const n = document.createElement('div'); n.className = 'note'; n.textContent = D.d; const kn = document.createElement('div'); kn.className = 'kn'; knobs(kn, rackDefs(e.t), e.p, ch); b.append(n, kn); }
+      host.appendChild(b);
+    });
+    if (L.length) { const o = document.createElement('div'); o.className = 'kn'; knobs(o, [{ k: 'rackPos', n: 'Sitio del rack', w2: true, opts: [['post', 'Después del ecualizador, la compresión y la modulación'], ['pre', 'Lo primero: antes de todo lo demás']] }], fx, ch); host.appendChild(o); }
   }
   const DIVS = [[0.25, '1/16'], [0.5, '1/8'], [0.75, '1/8 con puntillo'], [1, '1/4'], [1.5, '3/8'], [2, '1/2'], [0.0625, 'Slap']];
   function renderSends() {
@@ -963,9 +1034,9 @@
     renderMasterK();
   }
   function renderMasterK() {
-    const m = S.master; if (m.push == null) m.push = 0; if (m.ceil == null) m.ceil = -1;
+    const m = S.master; if (m.push == null) m.push = 0; if (m.ceil == null) m.ceil = -1; if (m.target == null) m.target = 0;
     $('mstInfo').textContent = m.preset + (mixer ? ' · en directo: ' + ({ full: 'completo', lite: 'ligero', off: 'apagado' }[mixer.liveMode] || '') : '');
-    knobs($('mstK'), [{ k: 'push', n: 'Empuje', min: -6, max: 6, st: 0.5, f: fDb, z: 0 }, { k: 'ceil', n: 'Techo', min: -3, max: -0.1, st: 0.1, f: fDb, z: -1 }, { k: 'vol', n: 'Volumen de salida', min: -24, max: 6, st: 0.5, f: fDb, z: 0, w2: true }], m, k => { applyMix(); save(); if (k === 'vol' && mxEls[NT]) mxEls[NT].place(); });
+    knobs($('mstK'), [{ k: 'push', n: 'Empuje', min: -6, max: 6, st: 0.5, f: fDb, z: 0 }, { k: 'ceil', n: 'Techo', min: -3, max: -0.1, st: 0.1, f: fDb, z: -1 }, { k: 'vol', n: 'Volumen de salida', min: -24, max: 6, st: 0.5, f: fDb, z: 0 }, { k: 'target', n: 'Volumen al exportar', num: true, opts: [[0, 'Como suena'], [-14, 'De época (−14 LUFS)'], [-10, 'Actual (−10 LUFS)']] }], m, k => { applyMix(); save(); if (k === 'vol' && mxEls[NT]) mxEls[NT].place(); });
   }
   function fillMixPresets() { const s = $('mixPre'); s.replaceChildren(...Object.keys(DH.MIXPRESETS).map(n => new Option(n, n))); s.value = S.mix && DH.MIXPRESETS[S.mix] ? S.mix : (DH.STYLE_MIX[S.style] || Object.keys(DH.MIXPRESETS)[0]); }
   $('mixApply').onclick = () => { if (applyMixPreset(S, $('mixPre').value)) { applyMix(); if (drums) syncDrums(drums); fillSounds(); renderMixer(); save(); toast('Mezcla «' + S.mix + '» aplicada'); } };
@@ -988,12 +1059,12 @@
     $('kitSet').replaceChildren(new Option('Personalizado', ''), ...Object.keys(DH.KITSETS).map(n => new Option(n, n))); $('kitSet').value = S.drums.kitName || '';
     $('kitSet').onchange = () => { if (!$('kitSet').value) return; setKit($('kitSet').value); S.drums.auto = false; fillSounds(); save(); if (drums && !T.playing) drums.prepare(null).catch(() => {}); };
     const sg = (v, d) => (v > 0 ? '+' : '') + v.toFixed(d).replace('.', ',');
-    const pcVal = (k, v) => k === 'vol' ? sg(v, 1) + ' dB' : k === 'pitch' ? sg(v, 1) + ' st' : k === 'pan' ? (Math.abs(v) < 0.01 ? 'centro' : (v < 0 ? 'I ' : 'D ') + Math.round(Math.abs(v) * 100)) : k === 'lag' ? Math.round(v) + ' ms' : Math.round(v * 100) + ' %';
+    const pcVal = (k, v) => k === 'vol' ? sg(v, 1) + ' dB' : k === 'pitch' ? sg(v, 1) + ' st' : k === 'pan' ? (Math.abs(v) < 0.01 ? 'centro' : (v < 0 ? 'I ' : 'D ') + Math.round(Math.abs(v) * 100)) : k === 'lag' || k === 'layT' ? Math.round(v) + ' ms' : Math.round(v * 100) + ' %';
     const pc = $('pieces'); pc.replaceChildren();
     DH.PIECES.forEach((p, i) => {
       const s = S.drums.piece[i], row = document.createElement('div'); row.className = 'pcrow';
       row.innerHTML = '<span>' + p.name + '</span>';
-      [['vol', -24, 12, 0.5, 'Volumen'], ['pitch', -12, 12, 0.5, 'Tono'], ['pan', -1, 1, 0.05, 'Pan'], ['rev', 0, 1, 0.05, 'A reverb'], ['dly', 0, 1, 0.05, 'A delay'], ['lag', 0, 40, 1, 'Retraso']].forEach(([kk, a, b, st, n]) => { const L = document.createElement('label'); L.innerHTML = '<small>' + n + ' <b></b></small>'; const r = document.createElement('input'), out = L.querySelector('b'), txt = () => { out.textContent = pcVal(kk, +r.value); }; r.type = 'range'; r.min = a; r.max = b; r.step = st; r.value = s[kk] || 0; r.title = n; txt(); r.oninput = () => { s[kk] = +r.value; txt(); if (drums) syncDrums(drums); save(); }; r.ondblclick = () => { s[kk] = 0; r.value = 0; txt(); if (drums) syncDrums(drums); save(); }; L.appendChild(r); row.appendChild(L); });
+      [['vol', -24, 12, 0.5, 'Volumen'], ['pitch', -12, 12, 0.5, 'Tono'], ['pan', -1, 1, 0.05, 'Pan'], ['rev', 0, 1, 0.05, 'A reverb'], ['dly', 0, 1, 0.05, 'A delay'], ['lag', 0, 40, 1, 'Retraso'], ['lay', 0, 1, 0.05, 'Capa sinte'], ['layT', 0, 40, 1, 'Capa: retraso']].forEach(([kk, a, b, st, n]) => { const L = document.createElement('label'); L.innerHTML = '<small>' + n + ' <b></b></small>'; const r = document.createElement('input'), out = L.querySelector('b'), txt = () => { out.textContent = pcVal(kk, +r.value); }; r.type = 'range'; r.min = a; r.max = b; r.step = st; r.value = s[kk] || 0; r.title = n; txt(); r.oninput = () => { s[kk] = +r.value; txt(); if (drums) syncDrums(drums); save(); }; r.ondblclick = () => { s[kk] = 0; r.value = 0; txt(); if (drums) syncDrums(drums); save(); }; L.appendChild(r); row.appendChild(L); });
       const m = document.createElement('button'); m.textContent = 'M'; m.classList.toggle('on', s.mute); m.onclick = () => { s.mute = !s.mute; m.classList.toggle('on', s.mute); if (drums) syncDrums(drums); save(); }; row.appendChild(m);
       pc.appendChild(row);
     });
@@ -1083,7 +1154,7 @@
   }
   function notesOver(t, A) {
     const out = [];
-    for (const p of A.parts) { const c = clipOf(p.s, t); if (!c || c.loop) continue; const L = clipBeats(c); for (let k = 0; k * L < p.len; k++) for (const n of c.notes || []) { const tb = k * L + n.t; if (tb < p.len && n.t < L) out.push({ t: Math.max(0, p.start + tb + offOf(t, n, tb)), d: Math.min(n.d, p.len - tb), p: n.p, v: n.v }); } }
+    for (const p of A.parts) { const c = clipOf(p.s, t); if (!c || c.loop) continue; const L = clipBeats(c); for (let k = 0; k * L < p.len; k++) for (const n of c.notes || []) { const tb = k * L + n.t; if (tb < p.len && n.t < L && (p.all || lapOn(c, p.s, tb))) out.push({ t: Math.max(0, p.start + tb + offOf(t, n, tb)), d: Math.min(n.d, p.len - tb), p: n.p, v: n.v }); } }
     return out;
   }
   function midiBlob(A) {
@@ -1103,10 +1174,13 @@
       eng[t] = e; });
     const st = JSON.parse(JSON.stringify(S)); if (only != null) st.tracks.forEach((x, i) => { x.mute = i !== only; x.solo = false; }); if (opts.noVol && only != null) st.tracks[only].vol = 0;
     if (opts.noSends && only != null) { st.tracks[only].fx.dly = 0; st.tracks[only].fx.rev = 0; st.tracks[only].pan = 0; }
+    if (opts.notes && only != null && st.tracks[only].fx.rack) st.tracks[only].fx.rack = st.tracks[only].fx.rack.filter(e => e.t !== 'gate' && !(e.t === 'trem' && e.p.s > 0));   // notas sueltas: sin lo que va a tempo
     if (opts.raw && only != null) st.tracks[only].fx = fx0();   // sin efectos: muestras crudas para Live
     const notesOf = t => opts.notes && t === only ? opts.notes : notesOver(t, A);
     mx.apply(st, S.bpm); mx.setMaster(st.master, true);
     const t0 = 0, tm = b => t0 + b * spb();
+    if (!opts.raw && !opts.notes && S.tracks.some((x, i) => i && x.fx && x.fx.duck > 0)) for (const n of notesOver(0, A)) { const pi = DH.pieceOfNote(n.p); if (pi >= 0 && !S.drums.piece[pi].mute && !S.tracks[0].mute) mx.duck(st, n.p, tm(n.t)); }
+    if (eng[0] && !opts.raw) for (const p of A.parts) if (!p.all && S.scenes[p.s] && S.scenes[p.s].sw) eng[0].drums.swell(tm(p.start + p.len), SWL * spb(), 0.7);
     for (const t of TRS) {
       if (only != null && only !== t) continue; const k = kindOf(t);
       if (k === 'synth' || k === 'keys' || k === 'drums') for (const n of notesOf(t)) fire(t, n, tm(n.t), n.d * spb(), eng);
@@ -1116,7 +1190,7 @@
           const x = BH.render({ sr, frames: Math.ceil(secs * sr), bpm: S.bpm, banks: { 0: bassVals(t) }, events: ev }); const b = oc.createBuffer(1, x.length, sr); b.copyToChannel(x, 0); const s = oc.createBufferSource(); s.buffer = b; s.connect(mx.strips[t].in); s.start(0); }
         else { const fb = new DH.Synth(oc, mx.strips[t].in); fb.setPreset(synthIdx('Lead Odyssey')); bn.forEach(n => fb.noteOn(n.p, n.v, tm(n.t), n.d * spb())); }
       } else if (k === 'loop') {
-        for (const p of A.parts) { const c = clipOf(p.s, t), lp = c && loopById(c.loop); if (!lp) continue; const L = clipBeats(c), b = loopBuffer(oc, lp, S.bpm); if (!b) continue; for (let r = 0; r * L < p.len; r++) { const s = oc.createBufferSource(); s.buffer = b; s.connect(mx.strips[t].in); s.start(tm(p.start + r * L), 0, Math.min(L, p.len - r * L) * spb()); } }
+        for (const p of A.parts) { const c = clipOf(p.s, t), lp = c && loopById(c.loop); if (!lp) continue; const L = clipBeats(c), b = loopBuffer(oc, lp, S.bpm); if (!b) continue; for (let r = 0; r * L < p.len; r++) { if (!p.all && !lapOn(c, p.s, r * L)) continue; const s = oc.createBufferSource(); s.buffer = b; s.connect(mx.strips[t].in); s.start(tm(p.start + r * L), 0, Math.min(L, p.len - r * L) * spb()); } }
       }
     }
     const pt = opts.prog ? setInterval(() => opts.prog(Math.min(1, oc.currentTime / secs)), 150) : 0; let out; try { out = await oc.startRendering(); } finally { clearInterval(pt); }
@@ -1124,6 +1198,20 @@
     let pk = 0; for (let i = 0; i < L.length; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R2[i]));
     if (pk > 0.891 && !opts.noNorm) { const k = 0.891 / pk; for (let i = 0; i < L.length; i++) { L[i] *= k; R2[i] *= k; } step('exportar: bajado ' + (20 * Math.log10(k)).toFixed(1) + ' dB para no recortar'); }
     return [L, R2];
+  }
+  // volumen integrado (BS.1770, con puertas) de un estéreo
+  function lufs(ch, sr) {
+    const bq = (x, c) => { let a = 0, b = 0, p = 0, q = 0; const y = new Float32Array(x.length); for (let i = 0; i < x.length; i++) { const v = x[i], o = c[0] * v + c[1] * a + c[2] * b - c[3] * p - c[4] * q; b = a; a = v; q = p; p = o; y[i] = o; } return y; };
+    const sh = (f, G, Q) => { const K = Math.tan(Math.PI * f / sr), Vh = Math.pow(10, G / 20), Vb = Math.pow(Vh, 0.4996667741545416), a = 1 + K / Q + K * K; return [(Vh + Vb * K / Q + K * K) / a, 2 * (K * K - Vh) / a, (Vh - Vb * K / Q + K * K) / a, 2 * (K * K - 1) / a, (1 - K / Q + K * K) / a]; }, hp = (f, Q) => { const K = Math.tan(Math.PI * f / sr), a = 1 + K / Q + K * K; return [1, -2, 1, 2 * (K * K - 1) / a, (1 - K / Q + K * K) / a]; };
+    const W = Math.round(sr * 0.4), H = Math.round(sr * 0.1), n = Math.floor((ch[0].length - W) / H) + 1, z = new Float64Array(Math.max(0, n));
+    for (const x of ch) { const y = bq(bq(x, sh(1681.974450955533, 3.999843853973347, 0.7071752369554196)), hp(38.13547087602444, 0.5003270373238773)); const cs = new Float64Array(y.length + 1); for (let i = 0; i < y.length; i++) cs[i + 1] = cs[i] + y[i] * y[i]; for (let k = 0; k < n; k++) z[k] += (cs[k * H + W] - cs[k * H]) / W; }
+    const L = e => -0.691 + 10 * Math.log10(e + 1e-15), m = a => a.reduce((p, q) => p + q, 0) / (a.length || 1), g1 = [...z].filter(e => L(e) > -70); if (!g1.length) return -70; const r = L(m(g1)) - 10, g2 = g1.filter(e => L(e) > r); return L(m(g2.length ? g2 : g1));
+  }
+  // la mezcla con el volumen pedido: se mide y se repite moviendo el «empuje» del máster (el techo no se toca)
+  async function renderMix(A, prog) {
+    const tg = +S.master.target || 0, p0 = S.master.push || 0; if (!tg) return render(A, null, { prog });
+    try { let x = await render(A, null, { prog: f => prog(f / 3, 'midiendo') }), l = lufs(x, 44100); for (let k = 0; k < 2 && Math.abs(l - tg) > 0.4; k++) { S.master.push = Math.max(-18, Math.min(18, (S.master.push || 0) + (tg - l))); x = await render(A, null, { prog: f => prog((k + 1 + f) / 3, 'ajustando') }); l = lufs(x, 44100); } step('exportar: ' + l.toFixed(1) + ' LUFS'); toast('Queda en ' + l.toFixed(1).replace('.', ',') + ' LUFS'); return x; }
+    finally { S.master.push = p0; }
   }
   function dl(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
   const fname = () => (S.name || 'DarkHead').replace(/[^\wáéíóúñÁÉÍÓÚÑ .-]+/g, '').trim().replace(/\s+/g, '_') || 'DarkHead';
@@ -1137,8 +1225,8 @@
   }
   $('eMidiSong').onclick = () => { const A = arrangement(); if (!A.parts.length) return toast('No hay nada que exportar'); dl(midiBlob(A), fname() + '.mid'); };
   $('eMidiScene').onclick = () => dl(midiBlob(arrangement(sel.s)), fname() + '_' + S.scenes[sel.s].name.replace(/\s+/g, '_') + '.mid');
-  $('eWavSong').onclick = () => busy('Creando el WAV de la canción…', async prog => { const A = arrangement(); if (!A.parts.length) return toast('No hay nada que exportar'); dl(DH.wav(await render(A, null, { prog }), 44100), fname() + '.wav'); toast('WAV listo'); });
-  $('eWavScene').onclick = () => busy('Creando el WAV de la escena…', async prog => { dl(DH.wav(await render(arrangement(sel.s), null, { prog }), 44100), fname() + '_' + S.scenes[sel.s].name.replace(/\s+/g, '_') + '.wav'); toast('WAV listo'); });
+  $('eWavSong').onclick = () => busy('Creando el WAV de la canción…', async prog => { const A = arrangement(); if (!A.parts.length) return toast('No hay nada que exportar'); dl(DH.wav(await renderMix(A, prog), 44100), fname() + '.wav'); if (!+S.master.target) toast('WAV listo'); });
+  $('eWavScene').onclick = () => busy('Creando el WAV de la escena…', async prog => { dl(DH.wav(await renderMix(arrangement(sel.s), prog), 44100), fname() + '_' + S.scenes[sel.s].name.replace(/\s+/g, '_') + '.wav'); toast('WAV listo'); });
   $('eStems').onclick = () => busy('Creando las pistas sueltas…', async prog => {
     const A = arrangement(); if (!A.parts.length) return toast('No hay nada que exportar'); const files = [];
     const use = TRS.filter(t => A.parts.some(p => clipOf(p.s, t)));
@@ -1219,7 +1307,7 @@
         } else {   // loop: el audio de cada escena en una celda; el clip la dispara al empezar
           for (let k = 0; k < use.length; k++) {
             const s = use[k]; if (!clipOf(s, t)) continue; const beats = sceneBeats(s);
-            const [L, R2] = await render({ parts: [{ s, start: 0, len: beats }], beats }, { only: t, noVol: true, exact: true, noNorm: true, sr: 48000 });
+            const [L, R2] = await render({ parts: [{ s, start: 0, len: beats, all: 1 }], beats }, { only: t, noVol: true, exact: true, noNorm: true, sr: 48000 });
             const uri = await addWav(tag + '_p' + (t + 1) + '_' + String(k + 1).padStart(2, '0') + '_' + S.scenes[s].name.replace(/[^A-Za-z0-9]+/g, '') + '.wav', mono(L, R2), 48000);
             cellAt(k, uri, {}, null); const vc = rack.chains[k].devices[0].parameters; if (vc.Volume && typeof vc.Volume === 'object') vc.Volume.value = 0; else vc.Volume = 0;
             clipAt(k, beats, [{ noteNumber: 36 + k, startTime: 0, duration: Math.max(0.25, beats - 0.01), velocity: 100, offVelocity: 0 }]);
@@ -1240,6 +1328,11 @@
   //  · batería: pista MIDI con el plugin Bedroom Drummer (kit de cada pieza puesto) y otra igual con Drum Rack y las muestras; suena una de las dos
   //  · bajo, sinte y teclas: Sampler con una muestra cruda por nota y los efectos con dispositivos de Live; las notas se pueden editar
   //  · loops: audio · voz: pista vacía preparada · además, el audio de DarkHead de cada pista (silenciado) para comparar
+  function liveMiss() {   // lo que Live no tiene igual: para que no falte sin avisar
+    const m = []; TRS.forEach(t => { const fx = S.tracks[t].fx; if (DH.rackOn(fx)) for (const e of fx.rack) if (e.on) { const n = DH.RK.DEFS[e.t].n, q = e.p; if (e.t === 'desk' || e.t === 'dees' || (e.t === 'nolin' && q.m === 1) || (e.t === 'ring' && q.m === 1) || (e.t === 'gate' && ![0, 1, 2, 6].includes(q.pat)) || (e.t === 'spi' && q.rnd) || (e.t === 'tape' && (q.wow || q.his)) || (e.t === 'oct' && q.fz) || (e.t === 'flan' && q.m === 2)) m.push(TRK(t).name + ': ' + n); } });
+    if (S.drums.piece.some(p => p.lay > 0)) m.push('Batería: la capa de sinte bajo el bombo o la caja'); if (S.scenes.some(s => s.sw)) m.push('Batería: el golpe al revés del final de escena');
+    return m.length ? '8. Sin equivalente exacto en Live (escúchalo en la pista «Audio DarkHead» y úsala si lo necesitas):\n   - ' + m.join('\n   - ') + '\n' : '';
+  }
   async function exportLive(opts) {
     opts = opts || {}; const A = arrangement(); if (!A.parts.length) return toast('No hay nada que exportar');
     const name = (opts.name || prompt('Nombre del proyecto de Ableton Live:', S.name && S.name !== 'Sin título' ? S.name : 'DarkHead') || '').trim().replace(/[\\/:*?"<>|]+/g, '-'); if (!name) return;
@@ -1250,7 +1343,7 @@
       let done = 0; const step1 = (f, t) => prog((done + f) / tot, t);
       const add = (file, ch, sr) => { const d = LV.wav16(ch, sr); files.push({ name: file, data: d }); return { file, bytes: d.length, frames: ch[0].length, sr, bpm: S.bpm }; };
       const scenes = A.parts.map(p => ({ name: S.scenes[p.s].name, beats: sceneBeats(p.s), start: p.start, len: p.len })), tracks = [];
-      const clipsOf = t => { const o = {}; A.parts.forEach((p, i) => { const c = clipOf(p.s, t); if (c && !c.loop && c.notes.length) { const L = clipBeats(c); o[i] = { name: S.scenes[p.s].name, loop: L, notes: c.notes.filter(n => n.t < L).map(n => ({ t: Math.max(0, Math.min(L - 0.01, n.t + offOf(t, n) + (t === 0 ? ((S.drums.piece[DH.pieceOfNote(n.p)] || {}).lag || 0) / 1000 / spb() : 0))), d: Math.min(n.d, L - n.t), p: t === 0 ? DH.ALIAS[n.p] || n.p : n.p, v: n.v })) }; } }); return o; };
+      const clipsOf = t => { const o = {}; A.parts.forEach((p, i) => { const c = clipOf(p.s, t); if (c && !c.loop && c.notes.length) { const L = clipBeats(c); o[i] = { name: S.scenes[p.s].name, loop: L, spans: lapSpans(c, p), notes: c.notes.filter(n => n.t < L).map(n => ({ t: Math.max(0, Math.min(L - 0.01, n.t + offOf(t, n) + (t === 0 ? ((S.drums.piece[DH.pieceOfNote(n.p)] || {}).lag || 0) / 1000 / spb() : 0))), d: Math.min(n.d, L - n.t), p: t === 0 ? DH.ALIAS[n.p] || n.p : n.p, v: n.v })) }; } }); return o; };
       const raw1 = [];
       for (const t of use) {
         const tr = S.tracks[t], R = TRK(t), base = { color: COL[t], kind: kindOf(t), fx: tr.fx, vol: tr.vol, pan: tr.pan };
@@ -1272,8 +1365,8 @@
             if (zones.length) pads.push({ note: p, name: DH.NOTE_NAMES[p] || String(p), zones, vel, vol: pc.mute ? -60 : pc.vol, pan: pc.pan, pitch: pc.pitch, choke: [8, 9].includes(pi) ? 1 : 0 });
           }
           const own = S.drums.src === 'synth' || Object.keys(DH.BD_KITS).some(k => /^1:/.test(S.drums.kit[k] || '') && used.some(p => DH.PIECES[DH.pieceOfNote(p)].id === k));
-          tracks.push(Object.assign({}, base, { type: 'midi', name: 'Batería · Bedroom Drummer', device: { type: 'bd', kit: S.drums.kit }, clips, mute: own || tr.mute, note: 'Plugin Bedroom Drummer de IOF Sounds. Si no lo tienes instalado, activa la pista «Batería · muestras».' }));
-          if (pads.length) tracks.push(Object.assign({}, base, { type: 'midi', name: 'Batería · muestras', device: { type: 'rack', pads }, clips, mute: !own || tr.mute, note: 'Las mismas muestras que suenan en DarkHead, con sus capas de fuerza.' }));
+          tracks.push(Object.assign({}, base, { type: 'midi', name: 'Batería · Bedroom Drummer', drum: 1, off: own, device: { type: 'bd', kit: S.drums.kit }, clips, mute: own || tr.mute, note: 'Plugin Bedroom Drummer de IOF Sounds. Si no lo tienes instalado, activa la pista «Batería · muestras».' }));
+          if (pads.length) tracks.push(Object.assign({}, base, { type: 'midi', name: 'Batería · muestras', drum: 1, off: !own, device: { type: 'rack', pads }, clips, mute: !own || tr.mute, note: 'Las mismas muestras que suenan en DarkHead, con sus capas de fuerza.' }));
           LV.own = own;
         } else if (kindOf(t) !== 'loop') {
           const clips = clipsOf(t), durs = new Map(); Object.values(clips).forEach(c => c.notes.forEach(n => durs.set(n.p, Math.max(durs.get(n.p) || 0, n.d * spb())))); const cells = [...durs.keys()].sort((a, b) => a - b); if (!cells.length) continue;
@@ -1284,7 +1377,7 @@
             return { sample: add(tag + '_p' + (t + 1) + '_' + String(p).padStart(3, '0') + '_' + DH.noteName(p).replace(/#/g, 's').replace(/[^A-Za-z0-9]+/g, '') + '.wav', ch, 44100), root: p, lo: i ? Math.floor((cells[i - 1] + p) / 2) + 1 : 0, hi: i < cells.length - 1 ? Math.floor((p + cells[i + 1]) / 2) : 127 }; });
           tracks.push(Object.assign({}, base, { type: 'midi', name: R.name + ' · ' + (bass && HAS_BH ? BH.PRESETS[tr.snd.preset || 0].name : SP.name || ''), device: { type: 'sampler', zones, vel: 0.65, rel: rel * 1000, mono: bass || !!SP.mono }, clips, mute: tr.mute }));
         } else {
-          const clips = {}; for (const [i, p] of A.parts.entries()) { const c = clipOf(p.s, t); if (!c) continue; const beats = sceneBeats(p.s), [L, R2] = await render({ parts: [{ s: p.s, start: 0, len: beats }], beats }, { only: t, noVol: true, noSends: true, exact: true, noNorm: true, raw: true }); clips[i] = { name: S.scenes[p.s].name, beats, sample: add(tag + '_loop' + (t + 1) + '_' + String(i + 1).padStart(2, '0') + '.wav', [L, R2], 44100) }; step1(i / A.parts.length, R.name); }
+          const clips = {}; for (const [i, p] of A.parts.entries()) { const c = clipOf(p.s, t); if (!c) continue; const beats = sceneBeats(p.s), [L, R2] = await render({ parts: [{ s: p.s, start: 0, len: beats, all: 1 }], beats }, { only: t, noVol: true, noSends: true, exact: true, noNorm: true, raw: true }); clips[i] = { name: S.scenes[p.s].name, beats, spans: lapSpans(c, p), sample: add(tag + '_loop' + (t + 1) + '_' + String(i + 1).padStart(2, '0') + '.wav', [L, R2], 44100) }; step1(i / A.parts.length, R.name); }
           tracks.push(Object.assign({}, base, { type: 'audio', name: R.name, clips, mute: tr.mute, mode: 0 }));
         }
         done++;
@@ -1295,7 +1388,7 @@
         raw1.push({ type: 'audio', name: 'Audio DarkHead · ' + R.name, color: 27, kind: kindOf(t), vol: -20 * Math.log10(g), pan: 0, mute: true, mode: t ? 2 : 0, whole: { sample: add(tag + '_audio_' + (t + 1) + '.wav', [L, R2], 44100), beats: L.length / 44100 / spb() } }); done++;
       }
       tracks.push(...raw1);
-      const readme = 'DarkHead ' + VERSION + ' · ' + S.bpm + ' BPM · ' + DH.NOTA[S.root] + ' ' + DH.SCALES[S.scale].name + '\n\n1. Descomprime la carpeta entera y abre «' + name + '.als» con Ableton Live 12.3 o posterior.\n2. La canción está en Arrangement y cada escena, en Session.\n3. Batería: suena la pista «' + (LV.own ? 'Batería · muestras' : 'Batería · Bedroom Drummer') + '». La otra pista de batería lleva las mismas notas y está silenciada.\n   El kit de bombo, caja, tom, goliat y charles va puesto en el plugin; platos, volúmenes por pieza y envíos por pieza, no.\n4. Bajo, sinte y teclas: Sampler con el sonido crudo y los efectos con dispositivos de Live, aproximados.\n5. «Audio DarkHead»: cada pista tal como suena en la app, silenciada, para comparar o para usarla en su lugar.\n6. «Voz»: pista vacía con efectos, lista para grabar.\n7. El máster de DarkHead (' + S.master.preset + ') no se copia: en Main solo hay un Limiter.\n';
+      const readme = 'DarkHead ' + VERSION + ' · ' + S.bpm + ' BPM · ' + DH.NOTA[S.root] + ' ' + DH.SCALES[S.scale].name + '\n\n1. Descomprime la carpeta entera y abre «' + name + '.als» con Ableton Live 12.3 o posterior.\n2. La canción está en Arrangement y cada escena, en Session.\n3. Batería: suena la pista «' + (LV.own ? 'Batería · muestras' : 'Batería · Bedroom Drummer') + '». La otra pista de batería lleva las mismas notas y está silenciada.\n   El kit de bombo, caja, tom, goliat y charles va puesto en el plugin; platos, volúmenes por pieza y envíos por pieza, no.\n4. Bajo, sinte y teclas: Sampler con el sonido crudo y los efectos con dispositivos de Live, aproximados.\n5. «Audio DarkHead»: cada pista tal como suena en la app, silenciada, para comparar o para usarla en su lugar.\n6. «Voz»: pista vacía con efectos, lista para grabar.\n7. El máster de DarkHead (' + S.master.preset + ') no se copia: en Main solo hay un Limiter.\n' + liveMiss();
       res = await LV.build({ name, bpm: S.bpm, scenes, sends: S.sends, ceil: S.master.ceil, tracks, files, readme });
       dl(res.blob, name + '_Live.zip'); toast('Proyecto de Live listo: descomprime «' + name + '_Live.zip» y abre el .als'); step('Live: ' + tracks.length + ' pistas, ' + files.length + ' muestras, ' + Math.round(res.blob.size / 1e6) + ' MB');
     });
@@ -1330,7 +1423,7 @@
     }
     const N = Object.assign(newState(), s);
     N.drums = Object.assign(d.drums, s.drums); N.loopIn = Object.assign(d.loopIn, s.loopIn); N.master = Object.assign(d.master, s.master); N.sends = Object.assign(d.sends, s.sends);
-    N.drums.piece = DH.PIECES.map((_, i) => Object.assign({ vol: 0, pitch: 0, pan: 0, mute: false, rev: 0, dly: 0, lag: 0 }, (N.drums.piece || [])[i] || {})); N.drums.kit = N.drums.kit || {};
+    N.drums.piece = DH.PIECES.map((_, i) => Object.assign({ vol: 0, pitch: 0, pan: 0, mute: false, rev: 0, dly: 0, lag: 0, lay: 0, layT: 0 }, (N.drums.piece || [])[i] || {})); N.drums.kit = N.drums.kit || {};
     N.tracks = TRS.map(i => { const t = (s.tracks || [])[i] || newTrack(i ? ['bass', 'synth', 'keys'][i - 1] : 'drums'); const inst = i === 0 ? 'drums' : (INST.includes(t.inst) ? t.inst : 'synth'); return Object.assign({ vol: -6, pan: 0, mute: false, solo: false }, t, { inst, fx: fx0(t.fx), snd: Object.assign(sndDefault(inst), t.snd || {}) }); });
     N.loops = s.loops || [];
     return N;
@@ -1378,11 +1471,11 @@
   function guide() {
     dialog('<h2>DarkHead · guía rápida</h2><ol style="padding-left:18px;line-height:1.5;margin:0">' +
       '<li><b>4 pistas</b>, como el Move: la 1 es la batería; en las otras eliges bajo, sinte, teclas o loop (se pueden repetir). Toca el nombre de la pista en «Escenas» o ve a «Sonidos».</li>' +
-      '<li><b>Generar</b>: estilo, tono y escala, y «Canción entera». «Sonidos y mezcla» pone también los sonidos, la mezcla y el máster del estilo.</li>' +
-      '<li><b>Escenas</b>: toca una escena para lanzarla (entra al compás siguiente). Un clip: toque = elegir, otro toque = sonar, dos toques = editar. Mantén pulsada una escena para sus opciones.</li>' +
+      '<li><b>Generar</b>: estilo, tono y escala, y «Canción entera». «Sonidos y mezcla» pone también los sonidos, la mezcla y el máster del estilo. «Forma de la canción» cambia el plan: con subidas, con paradas, vamp, dub por bloques o por capas.</li>' +
+      '<li><b>Escenas</b>: toca una escena para lanzarla (entra al compás siguiente). Un clip: toque = elegir, otro toque = sonar, dos toques = editar. Mantén pulsado un clip para copiarlo, moverlo, ponerlo a la mitad o al doble, o elegir en qué vueltas suena. Mantén una escena para sus vueltas, su orden y el golpe al revés del final.</li>' +
       '<li><b>Pads</b>: toca la pista elegida; con «● Notas» y la música sonando, se graba en el clip.</li>' +
       '<li><b>Loops</b>: graba (Pocket Master o micro) o importa audio o vídeo; región, compases, warp, «Suena en», afinador y acordes para los generadores.</li>' +
-      '<li><b>Mezcla</b>: faders, efectos por pista con presets, delay y reverb, y máster.</li>' +
+      '<li><b>Mezcla</b>: faders, efectos por pista con presets, delay y reverb, y máster. Cada pista tiene un <b>rack</b> de hasta 6 efectos en el orden que quieras (dos amplis, octavador, fuzz, doblador, espiral, reverb invertida, casete…), y las pistas 2 a 4 pueden bajar con el bombo o la caja. «Escucha» te deja oírlo en mono o como en un altavoz pequeño.</li>' +
       '<li><b>Exportar</b> (☰): <b>proyecto de Ableton Live</b> (.als con batería en Bedroom Drummer, instrumentos, efectos y pista de voz), MIDI, WAV, pistas sueltas y <b>set de Ableton Move</b> (.ablbundle: súbelo con Move Manager).</li></ol>' +
       '<p class="note">Versión ' + VERSION + '</p><button id="gdOk" class="on">Entendido</button>');
     $('gdOk').onclick = closeDlg;

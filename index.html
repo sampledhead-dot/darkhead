@@ -110,6 +110,11 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 .mxch.mut .mxtr{opacity:.45}
 .mxch.master .mxtr u{background:#e8edf4}
 .gr{height:8px;border-radius:4px;background:var(--chip);overflow:hidden}.gr i{display:block;height:100%;width:0;background:#ffb020;margin-left:auto}
+/* rack */
+.rack{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--chip);padding-top:8px}
+.rkh{display:flex;align-items:baseline;gap:8px}.rkh b{font:700 14px 'Barlow Condensed',sans-serif;letter-spacing:.06em}.rkh small{color:var(--mute);font-size:12px}
+.rki{background:var(--panel);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:6px}.rki.off .nm{color:var(--mute);text-decoration:line-through}
+.rkt{display:grid;grid-template-columns:44px minmax(0,1fr) 40px 40px 40px;gap:4px}.rkt button{padding:0;min-height:44px}.rkt .nm{background:transparent;text-align:left;padding:0 6px;font-size:13px;line-height:1.15}.rkt .nm i{font-style:normal;color:var(--mute)}.rkt .pw{color:var(--acc)}.rki.off .pw{color:var(--mute)}
 /* loops */
 #lwrap{position:relative;border-radius:10px;background:#0a0c0f;height:170px;touch-action:none;overflow:hidden}
 #lcv{display:block;width:100%;height:100%}
@@ -130,6 +135,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:9998;padding:12px}
 .dlg.on{display:flex}
 .dlg>div{background:var(--panel);border-radius:14px;padding:14px;max-width:560px;width:100%;max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.dlg>div>.f{flex:none}
 .dlg h2{margin:0;font:700 18px 'Barlow Condensed',sans-serif;letter-spacing:.04em}
 .plist{display:flex;flex-direction:column;gap:5px}.plist button{display:flex;justify-content:space-between}
 @media (max-width:420px){.brand b{display:none}header{gap:4px;padding-left:8px;padding-right:8px}.tb{min-width:42px;padding:0 8px}.bpm input{width:40px}.bpm small{display:none}#pos{min-width:30px}
@@ -229,6 +235,8 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
         <label class="f sm" style="flex:0 1 74px">Semilla<input type="number" id="gSeed" value="1"></label>
         <button id="gDice" style="flex:none;width:48px;align-self:flex-end">🎲</button>
       </div>
+      <div class="row"><label class="f">Forma de la canción<select id="gArr"></select></label></div>
+      <div class="bgrp c3"><button id="gLock">Bajo con el bombo</button><button id="gH16">Hats en semicorcheas</button><button id="gFlat">Sin acentos</button></div>
       <div class="bgrp c3"><button id="gGroove">Grooves reales</button><button id="gSounds">Sonidos y mezcla</button><button id="gLoopCh">Acordes del loop</button></div>
     </div>
     <div class="bgrp c3"><button id="gSong" style="background:var(--c5);color:#101216">Canción entera</button><button id="gScene">Escena</button><button id="gClip">Clip</button></div>
@@ -240,6 +248,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
     <div class="bsec fold" id="sMixP"><div class="bt">Mezcla completa <small id="mixName"></small></div>
       <div class="row"><select id="mixPre" style="flex:1"></select><button id="mixApply" style="flex:none">Aplicar</button></div>
     </div>
+    <div class="bsec"><div class="bt">Escucha <small>solo cómo lo oyes, no cambia lo que exportas</small></div><div class="bgrp c3" id="hear"><button data-h="">Normal</button><button data-h="mono">Mono</button><button data-h="small">Altavoz pequeño</button></div></div>
     <div id="fxs" style="display:flex;flex-direction:column;gap:10px"></div>
     <div class="bsec fold shut" id="sSends"><div class="bt">Delay y reverb <small id="sendInfo"></small></div><div class="kn" id="sendK"></div></div>
     <div class="bsec fold" id="sMaster" style="--acc:var(--c6)"><div class="bt">Máster <small id="mstInfo"></small></div>
@@ -297,6 +306,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 <script src="basshead/basshead.js"></script>
 <script src="sh-core.js"></script>
 <script src="dh-core.js"></script>
+<script src="rack-dsp.js"></script>
 <script src="dh-gen.js"></script>
 <script src="dh-mix.js"></script>
 <script src="dh-master-presets.js"></script>

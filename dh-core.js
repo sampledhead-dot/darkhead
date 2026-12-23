@@ -328,16 +328,23 @@
         if (this.room > 0.01 && m.room) { const br = this.bufFor(m.room, n, vel); if (br) list.push([br, this.room * 1.4]); }
         if (!list.length && this.synth[n]) list.push([this.synth[n], vel]);   // aún descodificando: suena la sintética
       } else if (this.synth[n]) list.push([this.synth[n], 0.2 + 0.8 * vel]);
-      for (const [b, gv] of list) {
+      if (ps.lay > 0 && this.synth[n] && list.length) list.push([this.synth[n], ps.lay * (0.3 + 0.9 * vel), (ps.layT || 0) / 1000]);   // capa de sinte por debajo, con su retraso
+      for (const [b, gv, dl] of list) {
         const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = rate;
         const g = ctx.createGain(); g.gain.value = gv; s.connect(g); g.connect(ctxOut ? ctxOut[pi] : chan.g);
-        const at = Math.max(t, ctx.currentTime); s.start(at); const o = { s, g, at, end: at + b.duration / rate };
+        const at = Math.max(t + (dl || 0), ctx.currentTime); s.start(at); const o = { s, g, at, end: at + b.duration / rate };
         if (pi === 8 || pi === 9) this.choke.push(o);
         if (pi === 6 || pi === 7 || pi === 10) this.lastCym = o;
         // límite de voces (en el móvil, demasiadas muestras a la vez saturan el hilo de audio): se apaga la más antigua
         const A = this.active || (this.active = []); for (let i = A.length - 1; i >= 0; i--) if (A[i].end < at) A.splice(i, 1);
         A.push(o); while (A.length > (this.maxVoices || 40)) { const v = A.shift(); try { v.g.gain.setTargetAtTime(0, at, 0.015); v.s.stop(at + 0.08); } catch (e) {} }
       }
+    }
+    // golpe al revés que termina justo en tEnd: caja y cola de ruido invertidas (transición entre escenas)
+    swell(tEnd, len, vel) {
+      const ctx = this.ctx, sr = ctx.sampleRate, n = Math.round(sr * Math.min(3, Math.max(0.3, len))), key = n;
+      if (!this.sw || this.sw.key !== key) { const b = ctx.createBuffer(2, n, sr), sn = (this.synth[38] || this.synth[36]).getChannelData(0); for (let c = 0; c < 2; c++) { const x = b.getChannelData(c), r = DH.rng(31 + c); let lp = 0; for (let i = 0; i < n; i++) { const u = i / sr, k = n - 1 - i, e = Math.exp(-u / (n / sr) * 4.2); lp += ((r() * 2 - 1) - lp) * (0.12 + 0.5 * e); x[k] = lp * e * 0.55 * Math.min(1, i / 60) + (i < sn.length ? sn[i] * 0.5 : 0); } } this.sw = { key, b }; }
+      const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = this.sw.b; g.gain.value = vel == null ? 0.7 : vel; s.connect(g); g.connect(this.out); const st = tEnd - n / sr, now = ctx.currentTime; if (tEnd <= now) return; s.start(Math.max(st, now), Math.max(0, now - st)); const o = { s, g, at: st, end: tEnd }; (this.active || (this.active = [])).push(o);
     }
     stopAll(t) { t = t || this.ctx.currentTime; for (const v of this.active || []) { try { v.g.gain.setTargetAtTime(0, t, 0.02); v.s.stop(t + 0.12); } catch (e) {} } this.active = []; this.choke = []; }
     async index(zipBlobs, onProg) { const bd = await DH.indexPack(zipBlobs, onProg); this.bd = bd; this.cache.clear(); return bd; }
@@ -405,11 +412,10 @@
       };
       o.set(0); return o;
     },
-    drive(ctx) {
-      const inp = ctx.createGain(), sh = ctx.createWaveShaper(), out = ctx.createGain(), dry = ctx.createGain(), wet = ctx.createGain();
-      inp.connect(dry); dry.connect(out); inp.connect(sh); sh.connect(wet); wet.connect(out);
-      const o = { input: inp, output: out };
-      o.set = amt => { const k = 1 + amt * 20, c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; c[i] = Math.tanh(k * x) / Math.tanh(k); } sh.curve = c; wet.gain.value = amt > 0 ? Math.min(1, amt * 1.6) * 0.7 : 0; dry.gain.value = 1 - Math.min(0.6, amt); };
+    drive(ctx) {   // seco y saturado van en la misma curva, con sobremuestreo ×4: los agudos ya no se ensucian (26.12.88)
+      const inp = ctx.createGain(), sh = ctx.createWaveShaper(), H = 4; inp.gain.value = 1 / H; inp.connect(sh); sh.oversample = '4x'; let last = -1;
+      const o = { input: inp, output: sh };
+      o.set = amt => { if (amt === last) return; last = amt; const k = 1 + amt * 20, w = amt > 0 ? Math.min(1, amt * 1.6) * 0.7 : 0, d = 1 - Math.min(0.6, amt), n = 8192, c = new Float32Array(n + 1); for (let i = 0; i <= n; i++) { const x = (i / n * 2 - 1) * H; c[i] = d * x + w * Math.tanh(k * x) / Math.tanh(k); } sh.curve = c; };
       o.set(0); return o;
     },
     delay(ctx) {   // ping-pong con filtro en la realimentación
@@ -464,7 +470,13 @@
     { name: 'Piano Casete', role: 'piano', o: [['triangle', 0, 0, 0.7], ['sawtooth', 0, 3, 0.15], ['sine', 12, 0, 0.2]], f: ['lowpass', 2600, 0.7, 1.2, 0.5], fe: [0.001, 0.8, 0, 0.5], ae: [0.002, 1.8, 0, 0.6], ch: [0.35, 0.8, 0.25, 0.012], oct: 0 },
     { name: 'Coro Vocal', role: 'pad', vox: true, o: [['sawtooth', 0, -5, 0.5], ['sawtooth', 0, 5, 0.5]], f: ['bandpass', 800, 3, 0.2, 0], fe: [0.5, 1, 0.8, 1], ae: [0.6, 0.6, 0.85, 1.4], ch: [0.8, 0.4, 0.8, 0.007], oct: 0 },
     { name: 'Arpegio Frío', role: 'arpegio', o: [['sawtooth', 0, 0, 0.5], ['square', 0, 5, 0.3]], f: ['lowpass', 1200, 5, 2, 0.5], fe: [0.001, 0.25, 0.2, 0.15], ae: [0.002, 0.3, 0.35, 0.2], ch: [0.6, 0.5, 0.7, 0.006], oct: 0 },
-    { name: 'Ruido Industrial', role: 'ruido', noise: 1, o: [['square', 0, 0, 0.2]], f: ['bandpass', 1400, 6, 2, 0], fe: [0.01, 0.4, 0.2, 0.5], ae: [0.01, 0.5, 0.3, 0.5], ch: [0.2, 0.3, 0.4, 0.004], oct: 0 }
+    { name: 'Ruido Industrial', role: 'ruido', noise: 1, o: [['square', 0, 0, 0.2]], f: ['bandpass', 1400, 6, 2, 0], fe: [0.01, 0.4, 0.2, 0.5], ae: [0.01, 0.5, 0.3, 0.5], ch: [0.2, 0.3, 0.4, 0.004], oct: 0 },
+    // 26.12.88
+    { name: 'Bajo VI', role: 'lead', o: [['triangle', 0, 0, 0.7], ['sawtooth', 0, 4, 0.22], ['sine', 12, 0, 0.12]], f: ['lowpass', 1700, 1.2, 0.9, 0.4], fe: [0.001, 0.5, 0.25, 0.3], ae: [0.003, 1.6, 0.25, 0.25], ch: [0.45, 0.6, 0.5, 0.007], oct: -1, mono: true, glide: 0.015 },
+    { name: 'Marimba', role: 'marimba', fm: { ratio: 4, index: 1.6, dec: 0.12 }, o: [['sine', 0, 0, 0.9]], f: ['lowpass', 6000, 0.5, 0, 0], fe: [0, 1, 1, 1], ae: [0.001, 0.35, 0, 0.3], ch: [0.1, 0.4, 0.3, 0.006], oct: 0 },
+    { name: 'Metal industrial', role: 'golpes', fm: { ratio: 1.414, index: 9, dec: 0.25 }, o: [['square', 0, 0, 0.7], ['sine', 7, 31, 1]], f: ['lowpass', 5200, 1.2, 0.6, 0.2], fe: [0.001, 0.25, 0.2, 0.2], ae: [0.001, 0.4, 0, 0.35], ch: [0, 0, 0, 0], oct: 0 },
+    { name: 'Zumbido fijo', role: 'pad', o: [['sawtooth', 0, -3, 0.4], ['sawtooth', 0, 3, 0.4], ['square', -12, 0, 0.3]], f: ['lowpass', 700, 3, 0.3, 0.1], fe: [2, 2, 0.8, 2], ae: [1.2, 1, 0.95, 2.5], ch: [0.5, 0.2, 0.8, 0.009], oct: 0 },
+    { name: 'Tecla electrónica húmeda', role: 'pad', fm: { ratio: 1, index: 1.2, dec: 1.4 }, o: [['sine', 0, -4, 0.6], ['sine', 12, 5, 0.25]], f: ['lowpass', 3200, 0.7, 0.2, 0.2], fe: [0.05, 1, 0.7, 1], ae: [0.02, 1.5, 0.45, 1.6], ch: [0.8, 0.45, 0.8, 0.008], oct: 0 }
   ];
   let NOISE = null;
   function noiseBuf(ctx) { if (NOISE && NOISE.sampleRate === ctx.sampleRate && NOISE._ctx === ctx) return NOISE; const n = ctx.sampleRate * 2, b = ctx.createBuffer(1, n, ctx.sampleRate), x = b.getChannelData(0), R = DH.rng(7); for (let i = 0; i < n; i++) x[i] = R() * 2 - 1; b._ctx = ctx; NOISE = b; return b; }

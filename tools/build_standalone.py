@@ -10,8 +10,8 @@ def inline(src):
     return '<script>\n' + js.replace('</script', '<\\/script') + '\n</script>'
 html = html.replace('<script src="basshead/basshead.js"></script>', inline('basshead/basshead-bajos.js') + '\n' + inline('basshead/basshead.js'))
 # el código del máster va como texto: la página lo convierte en módulo del AudioWorklet
-html = html.replace('<script src="darkhead.js">', '<script type="text/plain" id="masterdsp">\n' + open('master-dsp.js', encoding='utf-8').read().replace('</script', '<\\/script') + '\n</script>\n<script src="darkhead.js">', 1)
-for s in ['sh-core.js', 'dh-core.js', 'dh-gen.js', 'dh-mix.js', 'dh-master-presets.js', 'dh-loop.js', 'dh-move.js', 'dh-live-tpl.js', 'dh-live.js', 'darkhead.js']:
+html = html.replace('<script src="darkhead.js">', '<script type="text/plain" id="masterdsp">\n' + open('master-dsp.js', encoding='utf-8').read().replace('</script', '<\\/script') + '\n</script>\n<script type="text/plain" id="rackdsp">\n' + open('rack-dsp.js', encoding='utf-8').read().replace('</script', '<\\/script') + '\n</script>\n<script src="darkhead.js">', 1)
+for s in ['sh-core.js', 'dh-core.js', 'rack-dsp.js', 'dh-gen.js', 'dh-mix.js', 'dh-master-presets.js', 'dh-loop.js', 'dh-move.js', 'dh-live-tpl.js', 'dh-live.js', 'darkhead.js']:
     html = html.replace('<script src="%s"></script>' % s, inline(s))
 html = html.replace('<link rel="icon" href="icon-192.png">', '<link rel="icon" href="%s">' % uri('icon-192.png'))
 html = re.sub(r'\s*<link rel="manifest"[^>]*>', '', html)

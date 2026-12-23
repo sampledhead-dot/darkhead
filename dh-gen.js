@@ -12,7 +12,8 @@
     { name: 'Menor armónica', st: [0, 2, 3, 5, 7, 8, 11] },
     { name: 'Pentatónica menor', st: [0, 3, 5, 7, 10], harm: 0 },
     { name: 'Mayor', st: [0, 2, 4, 5, 7, 9, 11] },
-    { name: 'Mixolidio', st: [0, 2, 4, 5, 7, 9, 10] }
+    { name: 'Mixolidio', st: [0, 2, 4, 5, 7, 9, 10] },
+    { name: 'Mixolidia con sexta menor', st: [0, 2, 4, 5, 7, 8, 10] }
   ];
   DH.PROGS = [
     { name: 'i – VI – VII', d: [0, 5, 6, 6] }, { name: 'i – iv', d: [0, 0, 3, 3] }, { name: 'i – bII (frigio)', d: [0, 0, 1, 1] },
@@ -46,10 +47,22 @@
     shoe: { 36: 'x-----x---x-----', 38: '----x-------x---', 83: 'x-o-x-o-x-o-x-o-' },
     revival: { 36: 'x---x---x-x-x---', 38: '----x-------x---', 57: 'x-o-x-o-x-o-x-o-' },
     revivalb: { 36: 'x---x---x-x-x---', 38: '----x-------x---', 68: 'x-x-x-x-x-x-x-x-' },
-    dream: { 36: 'x-----x-----x---', 38: '--------x-------', 57: 'x---o---x---o---' }
+    dream: { 36: 'x-----x-----x---', 38: '--------x-------', 57: 'x---o---x---o---' },
+    // 26.12.88
+    punk180: { 36: 'x---x---x---x---', 38: '--x---x---x---x-', 58: 'x-x-x-x-x-x-x-x-' },
+    punk180b: { 36: 'x--x--x-x--x--x-', 38: '----x-------x---', 85: 'x---x---x---x---' },
+    stoner: { 36: 'x--x------x-----x--x--x---x-x---', 38: '--------x---------------x-------', 68: 'x---x---x---x---x---x---x---x---' },
+    stonerb: { 36: 'x-----x---x-----x--x--x---x-----', 38: '--------x---------------x-----x-', 85: 'x---x---x---x---x---x---x---x---' },
+    rapm: { 36: 'x--x--x---x-----x-xx--x---x-----', 38: '----x--.-.--x-------x--.-.--x---', 57: 'x-o-x-o-x-o-x-o-x-o-x-o-x-o-x-o-' },
+    rapmb: { 36: 'x-x---x---x--x--x-x---x---x-x---', 38: '----x-------x-------x-------x---', 68: 'x---x---x---x---x---x---x---x---' },
+    bigb: { 36: 'x-xx--x-x-xx--x-', 38: '----x-------x---', 57: 'x.x.x.x.x.x.x.x.' },
+    bigbb: { 36: 'x-x-x-x-x-x-x-x-', 38: '----x-------x-xx', 42: '--x---x---x---x-' },
+    posthc: { 36: 'x-----x--x------x-----x-x-------', 38: '----x--.----x--.----x--.-x--x---', 57: 'x-o-x-o-x-o-x-o-x-o-x-o-x-o-x---', 68: '------------------------------x-' },
+    posthcb: { 36: 'x-x---x-x-x-----', 38: '----x-------x---', 83: 'x-x-x-x-x-x-x-x-' },
+    cruz: { 36: 'x-----x---x-----', 38: '----x-------x---', 57: 'o.o-o.o-o.o-o.o-', 45: '-------------.--' }
   };
   DH.STYLES = [
-    { id: 'mcr', name: 'Post-punk Manchester', ref: 'Joy Division, primeros New Order', bpm: 140, scale: 0, progs: [0, 5, 3], drum: 'jd', bass: 'hook', bassV: 'gallup', bassPreset: 'Post punk púa', synth: ['lead', 'Lead Transcendent'], keys: ['cuerdas', 'Cuerdas Omni'] },
+    { id: 'mcr', name: 'Post-punk Manchester', ref: 'Joy Division, primeros New Order', bpm: 148, scale: 0, progs: [0, 5, 3], drum: 'jd', bass: 'hook', bassV: 'gallup', bassPreset: 'Post punk púa', synth: ['lead', 'Lead Transcendent'], keys: ['cuerdas', 'Cuerdas Omni'] },
     { id: 'cure', name: 'The Cure oscuro', ref: 'The Cure (Seventeen Seconds, Faith, Pornography)', bpm: 128, scale: 0, progs: [5, 3, 9], drum: 'cure', bass: 'gallup', bassPreset: 'Post punk fuzz', synth: ['piano', 'Piano Casete'], keys: ['pad', 'Pad Disintegration'] },
     { id: 'goth', name: 'Gothic rock', ref: 'The Sisters of Mercy, Fields of the Nephilim', bpm: 132, scale: 3, progs: [0, 3, 9], drum: 'gothic', bass: 'adams', bassPreset: 'Post punk corcheas', synth: ['organo', 'Órgano Frío'], keys: ['cuerdas', 'Cuerdas Omni'] },
     { id: 'bauhaus', name: 'Dub gótico', ref: 'Bauhaus, Siouxsie and the Banshees', bpm: 108, scale: 1, progs: [2, 4], drum: 'bauhaus', bass: 'dub', bassPreset: 'Dub profundo', synth: ['ruido', 'Ruido Industrial'], keys: ['pad', 'Coro Vocal'] },
@@ -70,10 +83,20 @@
     { id: 'shoe', name: 'Shoegaze', ref: 'My Bloody Valentine, Slowdive', bpm: 106, scale: 5, progs: [9, 0, 8], drum: 'shoe', kit: 'Bedroom (real)', feel: 'atras', bass: 'largas', bassPreset: 'Post punk fuzz', synth: ['pad', 'Pad Disintegration'], keys: ['cuerdas', 'Solina Ensemble'] },
     { id: 'dream', name: 'Dream pop', ref: 'Cocteau Twins', bpm: 94, scale: 5, progs: [5, 9, 6], drum: 'dream', own: 1, kit: 'Máquina 80s', bass: 'redondo', bassPreset: 'Post punk púa', synth: ['arpegio', 'Arpegio Frío'], keys: ['pad', 'Juno Pad Frío'] },
     { id: 'pared', name: 'Pop ruidoso', ref: 'The Jesus and Mary Chain', bpm: 114, scale: 5, progs: [8, 7, 9], drum: 'pared', own: 1, kit: 'Garage (real)', bass: 'motorik', bassPreset: 'Post punk corcheas', synth: null, keys: null },
-    { id: 'revival', name: 'Revival 2000', ref: 'Interpol, Idles, Fontaines D.C.', bpm: 152, scale: 0, progs: [9, 6, 3], drum: 'revival', drumC: 'revivalb', kit: 'Seco y corto (real)', bass: 'adams', bassPreset: 'Post punk púa', synth: ['organo', 'Órgano Frío'], keys: null }
+    { id: 'revival', name: 'Revival 2000', ref: 'Interpol, Idles, Fontaines D.C.', bpm: 152, scale: 0, progs: [9, 6, 3], drum: 'revival', drumC: 'revivalb', kit: 'Seco y corto (real)', bass: 'adams', bassPreset: 'Post punk púa', synth: ['organo', 'Órgano Frío'], keys: null },
+    // 26.12.88
+    { id: 'punk180', name: 'Punk a 180', ref: 'Black Flag, Minor Threat, Bad Brains', bpm: 182, scale: 4, progs: [7, 1, 2], drum: 'punk180', drumC: 'punk180b', own: 1, kit: 'Garage (real)', feel: 'adelante', bass: 'punk', bassPreset: 'Post punk púa', synth: null, keys: null },
+    { id: 'stoner', name: 'Stoner a medio tiempo', ref: 'Kyuss, Sleep, Fu Manchu', bpm: 138, scale: 4, progs: [4, 1], drum: 'stoner', drumC: 'stonerb', own: 1, kit: 'Bedroom (real)', feel: 'atras', bass: 'riff', bassPreset: 'Post punk fuzz', synth: null, keys: null },
+    { id: 'rapm', name: 'Rap metal', ref: 'Rage Against the Machine, Beastie Boys', bpm: 90, scale: 4, progs: [4, 1], drum: 'rapm', drumC: 'rapmb', own: 1, kit: 'Seco y corto (real)', feel: 'mpc54', bass: 'riff2', bassPreset: 'Post punk púa', synth: null, keys: null },
+    { id: 'bigb', name: 'Noise con caja de ritmos', ref: 'Big Black, Godflesh', bpm: 146, scale: 1, progs: [4, 2], drum: 'bigb', drumC: 'bigbb', own: 1, kit: 'Máquina Sabotage', bass: 'punk', bassPreset: 'Post punk fuzz', synth: ['golpes', 'Metal industrial'], keys: null },
+    { id: 'posthc', name: 'Post-hardcore', ref: 'Fugazi, Drive Like Jehu', bpm: 126, scale: 2, progs: [4, 8, 1], drum: 'posthc', drumC: 'posthcb', own: 1, kit: 'Bedroom (real)', feel: 'suelto', bass: 'gancho', bassPreset: 'Post punk púa', synth: null, keys: null },
+    { id: 'cruz', name: 'Líneas cruzadas sin acordes', ref: 'Wire, Television, Young Marble Giants', bpm: 134, scale: 2, progs: [4, 1, 8], drum: 'cruz', own: 1, kit: 'Seco y corto (real)', bass: 'linea', bassPreset: 'Post punk púa', synth: ['linea', 'Bajo VI'], keys: ['linea2', 'Tecla electrónica húmeda'] }
   ];
+  // retraso de las semicorcheas pares en la MPC60, en 96 pulsos por negra (del 50 al 75 %)
+  DH.MPC60 = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12];
   // tiempo humano: caja antes o después (fracción de negra), azar y swing (retraso de las semicorcheas pares)
   DH.FEELS = { maquina: { name: 'Máquina' }, atras: { name: 'Caja atrás', sn: 0.01 }, adelante: { name: 'Caja adelante', sn: -0.0075 }, suelto: { name: 'Suelto', rnd: 0.02 }, swing: { name: 'Swing suave', sw: 0.035 }, swing2: { name: 'Swing marcado', sw: 0.07 } };
+  for (const v of [54, 58, 62, 66, 71]) DH.FEELS['mpc' + v] = { name: 'Swing MPC60 · ' + v + ' %', sw: DH.MPC60[v - 50] / 96 };
   DH.feelOff = function (feel, drum, n, abs) {   // desfase en negras; el azar sale de la posición, así suena igual al repetir y al exportar
     const f = DH.FEELS[feel]; if (!f) return 0; let o = 0; const st = Math.round(n.t * 4);
     if (f.sw && Math.abs(n.t * 4 - st) < 0.02 && st % 2) o += f.sw;
@@ -82,6 +105,16 @@
     return o;
   };
   DH.SECTIONS = ['Intro', 'Verso', 'Estribillo', 'Verso 2', 'Puente', 'Estribillo 2', 'Final'];
+
+  // formas de la canción · plan: [escena, pistas que suenan (d batería, b bajo, 1 y 2 el resto), vueltas, parte B]
+  DH.ARRS = {
+    '': { name: 'Canción' },
+    subida: { name: 'Verso sin hat y subida', up: 1, secs: ['Intro', 'Verso', 'Subida', 'Estribillo', 'Verso 2', 'Subida', 'Estribillo 2', 'Puente', 'Final'] },
+    paradas: { name: 'Con paradas', stop: 1 },
+    vamp: { name: 'Vamp (una sola vuelta)', plan: [['Batería', 'd', 2], ['Con bajo', 'db', 4], ['Entra el sinte', 'db1', 4], ['Todo', 'db12', 4], ['Sin bajo', 'd12', 2], ['Todo otra vez', 'db12', 4], ['Salida', 'db', 2]] },
+    dub: { name: 'Dub por bloques', plan: [['Todo', 'db12', 2], ['Batería y bajo', 'db', 2], ['Solo batería', 'd', 1], ['Bajo y teclas', 'b2', 2], ['Entra batería', 'db2', 2], ['Solo bajo', 'b', 1], ['Todo', 'db12', 2], ['Batería y ecos', 'd1', 2], ['Final', 'db', 1]] },
+    capas: { name: 'Por capas', two: 1, plan: [['Capa 1', '2', 2], ['Capa 2', 'b2', 2], ['Capa 3', 'db2', 2], ['Capa 4', 'db12', 4], ['Parte B', 'db12', 2, 1], ['Quita bajo', 'd12', 2], ['Vuelve', 'db12', 4], ['Final', '2', 2]] }
+  };
 
   const vel = c => c === 'x' ? 1 : c === 'o' ? 0.78 : c === '.' ? 0.38 : 0;
   // ---------------- armonía
@@ -97,7 +130,17 @@
   function scaleNotes(sc, root, lo, hi) { const st = DH.SCALES[sc].st, out = []; for (let n = lo; n <= hi; n++) if (st.includes(((n - root) % 12 + 12) % 12)) out.push(n); return out; }
 
   // ---------------- batería
-  function drumBar(style, sec, R, dens, fill, first, bar) {
+  function drumBar(style, sec, R, dens, fill, first, bar, o) {
+    const L = drumBar0(style, sec, R, dens, fill, first, bar); o = o || {}; let out = L;
+    if (o.hats16) {   // hats en semicorcheas con la fuerza cambiando
+      const h = L.filter(n => n.p === 57 || n.p === 58 || n.p === 59 || n.p === 91), lim = h.length ? Math.max(...h.map(n => n.t)) + 0.5 : 0; if (h.length > 2) { out = L.filter(n => !h.includes(n)); const A = [0.95, 0.4, 0.68, 0.46]; for (let i = 0; i < lim * 4 && i < 16; i++) if (!L.some(n => (n.p === 68 || n.p === 65) && n.t === i / 4)) out.push({ t: i / 4, d: 0.25, p: h[0].p, v: Math.max(0.15, Math.min(1, A[i % 4] + (R() - 0.5) * 0.14)) }); }
+    }
+    if (o.noHat) out = out.filter(n => DH.pieceOfNote(n.p) < 8 || DH.pieceOfNote(n.p) === 5);
+    if (o.kickOnly) out = [0, 1, 2, 3].map(t => ({ t, d: 0.25, p: 36, v: 0.8 + 0.2 * (((bar || 0) % 4) + t / 4) / 4 }));
+    if (o.flat) out = out.filter(n => n.v >= 0.45).map(n => Object.assign(n, { v: 0.88 }));   // «olvidar los acentos»: todos los golpes iguales
+    return out;
+  }
+  function drumBar0(style, sec, R, dens, fill, first, bar) {
     const pk = /Estribillo/.test(sec) && style.drumC ? style.drumC : sec === 'Puente' && style.drumB ? style.drumB : style.drum, neu = !!(style.own || style.drumC);
     const pat = DP[pk] || DP.jd, out = [], hum = () => (R() - 0.5) * 0.08;
     const soft = sec === 'Intro' || sec === 'Final', big = /Estribillo/.test(sec), bridge = sec === 'Puente';
@@ -163,6 +206,14 @@
         [0, 3, 6, 8, 10, 11, 14].forEach((s, i) => N(s, 1.4, r, i % 2 ? 0.8 : 0.98)); break;
       case 'largas': N(0, 14, r, 0.85); if (R() < 0.6) N(14, 2, nr === r ? f5 : nr + (nr > r ? -2 : 2), 0.72); break;
       case 'redondo': N(0, 6, r, 0.9); N(6, 2, r + 7, 0.72); N(8, 4, oc, 0.82); N(12, 4, R() < 0.5 ? f5 : r + 4, 0.74); break;
+      case 'riff': {   // pentatónica con la quinta bemol, dos compases
+        const a = [[0, 3, 0], [3, 3, 0], [6, 2, 3], [8, 4, 0], [12, 2, 5], [14, 2, 6]], b = [[0, 3, 0], [3, 3, 0], [6, 2, 3], [8, 3, 5], [11, 1, 3], [12, 4, bar % 4 === 3 ? -2 : 0]]; (bar % 2 ? b : a).forEach(([s, l, k], i) => N(s, l, r + k, i ? 0.85 : 0.98)); break; }
+      case 'riff2': {   // más corto y con silencios: el hueco lo llena la caja
+        const a = [[0, 2, 0], [3, 1, 0], [6, 1, 10], [7, 1, 12], [10, 2, 0]], b = [[0, 2, 0], [2, 1, 3], [3, 1, 0], [6, 2, 5], [10, 1, 3], [11, 1, 0], [14, 2, -2]]; (bar % 2 ? b : a).forEach(([s, l, k], i) => N(s, l, r + k, i ? 0.84 : 0.98)); break; }
+      case 'gancho': {   // sincopado, con aire antes del uno
+        const a = [[0, 3, 0], [3, 1, 7], [6, 2, 10], [9, 3, 7], [13, 1, 5]], b = [[0, 3, 0], [3, 1, 7], [6, 2, 12], [9, 2, 10], [12, 2, 7]]; (bar % 2 ? b : a).forEach(([s, l, k], i) => N(s, l, r + k, i ? 0.82 : 0.96)); break; }
+      case 'linea': {   // una línea que anda por la escala sin quedarse en la fundamental
+        const sn = scaleNotes(sc, root, r, r + 14), q = [[0, 2, 4, 3], [2, 1, 0, 1]][bar % 2]; q.forEach((k, i) => N(i * 4, 3, sn[Math.min(sn.length - 1, k)], i ? 0.8 : 0.93)); if (bar % 2) N(15, 1, sn[Math.min(sn.length - 1, 1)], 0.7); break; }
       default: for (let i = 0; i < 8; i++) N(i * 2, 2, r);
     }
     if (sec === 'Intro' || sec === 'Final') { const keep = out.filter(n => n.t % 1 === 0); return keep.length ? keep : out; }
@@ -188,6 +239,8 @@
       case 'piano': { const v = voice(ch.tri, 60, 3); N(0, 4, v[0], 0.7); if (R() < 0.7) N(6, 2, v[2], 0.6); N(8, 6, v[1], 0.65); break; }
       case 'golpes': { const v = voice(ch.tri, 57, 3); [2, 6, 11, 14].forEach(s => { if (R() < 0.8) v.forEach(p => N(s, 0.8, p, 0.75)); }); break; }
       case 'marimba': { const v = ch.tri.slice(0, 3).map(x => inRange(x, 62, 76)), q = [0, 2, 1, 0, 2, 1, 2, 1]; for (let i = 0; i < 8; i++) N(i * 2, 1.5, v[q[i]] + (i % 4 === 3 ? 12 : 0), i % 3 === 0 ? 0.88 : 0.66); break; }
+      case 'linea': { const sn = scaleNotes(sc, root, 55, 74), a = sn.findIndex(n => (n - root) % 12 === 0), q = [[2, 2, 4], [4, 2, 3], [7, 3, 2], [12, 2, 4]], w = [[1, 2, 5], [4, 3, 4], [9, 2, 2], [11, 3, 1]]; (bar % 2 ? w : q).forEach(([s, l, k]) => N(s, l, sn[Math.min(sn.length - 1, a + k)], 0.8)); break; }
+      case 'linea2': { const sn = scaleNotes(sc, root, 62, 82), a = sn.findIndex(n => (n - root) % 12 === 0); if (bar % 2) [[0, 6, 4], [6, 2, 5], [10, 6, 2]].forEach(([s, l, k]) => N(s, l, sn[Math.min(sn.length - 1, a + k)], 0.62)); break; }
       case 'ruido': if (bar % 2 === 0) N(0, 28, inRange(ch.root, 48, 59), 0.55); break;
     }
     return out;
@@ -233,12 +286,13 @@
       lastVoicing = null;
       if (track === 'drums') {
         if (o.useGrooves && DH.grooves.list.length && !st.own) {
-          const g = DH.grooves.pick(o.bpm || st.bpm, o.sec, R, 'groove', o.grooveSong); if (g) { const n = fromGroove(g, bars); n.src = g.name; return { notes: n, src: g.name }; }
+          const g = DH.grooves.pick(o.bpm || st.bpm, o.sec, R, 'groove', o.grooveSong); if (g) { let n = fromGroove(g, bars); if (o.noHat) n = n.filter(x => { const k = DH.pieceOfNote(DH.ALIAS[x.p] || x.p); return k < 8 || k === 5; }); if (o.flat) n = n.filter(x => x.v >= 0.35).map(x => Object.assign({}, x, { v: 0.88 })); if (o.kickOnly) n = [...Array(bars * 4)].map((_, t) => ({ t, d: 0.25, p: 36, v: 0.78 + 0.2 * t / (bars * 4) })); n.src = g.name; return { notes: n, src: g.name }; }
         }
-        for (let b = 0; b < bars; b++) drumBar(st, o.sec, R, o.dens == null ? 0.5 : o.dens, b === bars - 1 && bars > 1 && o.sec !== 'Final', b === 0, b).forEach(n => notes.push(Object.assign(n, { t: n.t + b * 4 })));
+        for (let b = 0; b < bars; b++) drumBar(st, o.sec, R, o.dens == null ? 0.5 : o.dens, b === bars - 1 && bars > 1 && o.sec !== 'Final' && !o.noFill, b === 0, b, o).forEach(n => notes.push(Object.assign(n, { t: n.t + b * 4 })));
       } else if (track === 'bass') {
         const kind = (o.sec === 'Verso' || o.sec === 'Verso 2') && st.bassV ? st.bassV : st.bass, motif = hookMotif(R);
         for (let b = 0; b < bars; b++) bassBar(kind, chords[b], chords[b + 1] || chords[0], o.scale, o.root, R, motif, o.sec, b).forEach(n => notes.push(Object.assign(n, { t: n.t + b * 4 })));
+        if (o.lock && o.kicks && o.kicks.length) { const src = notes.slice().sort((a, b) => a.t - b.t), ks = [...new Set(o.kicks.map(t => Math.round(t * 4) / 4))].filter(t => t < bars * 4).sort((a, b) => a - b); if (src.length && ks.length) { notes.length = 0; ks.forEach((t, i) => { let n = src[0]; for (const x of src) if (x.t <= t + 0.01) n = x; const nx = i + 1 < ks.length ? ks[i + 1] : bars * 4; notes.push({ t, d: Math.min(1.5, (nx - t) * 0.92), p: n.p, v: i % 2 ? 0.84 : 0.95 }); }); } }   // el bajo pega donde pega el bombo
       } else {
         const role = (track === 'synth' ? st.synth : st.keys); if (!role) return { notes: [] };
         if (track === 'synth' && (o.sec === 'Verso' || o.sec === 'Verso 2') && role[0] === 'lead' && R() < 0.5) return { notes: [] };
@@ -255,18 +309,29 @@
       const secs = o.sections || DH.SECTIONS, R = DH.rng((o.seed || 1) * 131 + DH.STYLES.indexOf(st) * 17);   // cada estilo, su groove con la misma semilla
       if (o.useGrooves && DH.grooves.list.length && !o.grooveSong && !st.own) { const gs = DH.grooves.song(o.bpm || st.bpm, R); if (gs) { o = Object.assign({}, o, { grooveSong: gs.song, bpm: gs.bpm }); scenes.grooveSong = gs; } }
       const progMain = o.prog != null ? o.prog : st.progs[0], progB = st.progs[1] != null ? st.progs[1] : progMain, progBr = st.progs[2] != null ? st.progs[2] : progB;
-      for (const sec of secs) {
-        const bars = sec === 'Intro' || sec === 'Final' ? 2 : 4;
-        const prog = /Estribillo/.test(sec) ? progB : sec === 'Puente' ? progBr : progMain;
-        const c = {}, base = Object.assign({}, o, { sec, bars, prog, seed: (o.seed || 1) + Math.floor(R() * 1000) });
+      const kinds = o.tracks || ['drums', 'bass', 'synth', 'keys'], keyOf = (tr, i) => o.tracks ? 't' + i : tr, A = DH.ARRS[o.arr] || {};
+      const make = (sec, prog, extra) => {
+        const bars = sec === 'Intro' || sec === 'Final' ? 2 : 4, c = {}, base = Object.assign({}, o, { sec, bars, prog, seed: (o.seed || 1) + Math.floor(R() * 1000) }, extra || {}), seen = {};
         // pistas: lista de instrumentos (la clave del clip es la posición: t0, t1…); una pista repetida lleva otra semilla
-        const kinds = o.tracks || ['drums', 'bass', 'synth', 'keys'], seen = {};
         kinds.forEach((tr, i) => {
-          const key = o.tracks ? 't' + i : tr, rep = seen[tr] = (seen[tr] || 0) + 1;
+          const key = keyOf(tr, i), rep = seen[tr] = (seen[tr] || 0) + 1;
           if (tr === 'loop') return;
           if (sec === 'Intro' && tr === 'synth' && rep === 1) { c[key] = null; return; }
           const g = DH.gen.clip(tr, rep > 1 ? Object.assign({}, base, { seed: base.seed + rep * 7919 }) : base); c[key] = g.notes.length ? Object.assign({ notes: g.notes, bars, src: g.src }, g.steps ? { steps: g.steps } : {}) : null;
+          if (tr === 'drums') base.kicks = g.notes.filter(n => n.p === 36).map(n => n.t);
         });
+        return c;
+      };
+      if (A.plan) {   // vamp, dub y capas: la misma música, y las pistas entran y salen
+        const a = make('Verso', progMain, { noFill: true }), b = A.two ? make('Estribillo', progB) : a, cp = x => x ? JSON.parse(JSON.stringify(x)) : null;
+        const slot = { d: 0, b: kinds.indexOf('bass') }, rest = kinds.map((k, i) => i).filter(i => i && i !== slot.b && kinds[i] !== 'loop');
+        A.plan.forEach(([name, on, reps, two]) => { const src = two ? b : a, c = {}; kinds.forEach((tr, i) => { if (tr === 'loop') return; const tag = i === 0 ? 'd' : i === slot.b ? 'b' : String(rest.indexOf(i) + 1); c[keyOf(tr, i)] = on.includes(tag) ? cp(src[keyOf(tr, i)]) : null; }); if (Object.values(c).some(Boolean)) scenes.push({ name, clips: c, reps }); });
+        return scenes;
+      }
+      for (const sec of A.secs || secs) {
+        const prog = /Estribillo/.test(sec) ? progB : sec === 'Puente' ? progBr : progMain, sub = sec === 'Subida', c = make(sub ? 'Verso 2' : sec, prog, A.up ? { noHat: /Verso/.test(sec), kickOnly: sub } : null);
+        if (sub) kinds.forEach((tr, i) => { if (i && tr !== 'bass') c[keyOf(tr, i)] = null; });
+        if (A.stop && sec !== 'Intro' && sec !== 'Final') for (const k in c) { const x = c[k]; if (!x || x.steps) continue; const L = x.bars * 4; x.notes = x.notes.filter(n => n.t < L - 3 + 0.01 || n.t >= L - 0.5).map(n => n.t < L - 3 ? Object.assign(n, { d: Math.min(n.d, L - 3 - n.t + 0.25) }) : n).filter(n => k === keyOf('drums', 0) || n.t < L - 0.5); }   // parada: el último compás solo tiene el primer golpe
         scenes.push({ name: sec, clips: c });
       }
       return scenes;

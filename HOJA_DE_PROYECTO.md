@@ -92,6 +92,31 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
+- **26.12.88 (23-12-2026): rack de efectos, dos amplis, 6 estilos, formas de canción y vueltas**
+  (petición: «actualiza Dark Head… con toda la información que tenemos hasta ahora y todas las ideas pendientes»).
+  - **Rack por pista** (`rack-dsp.js`: definiciones `DH.RK` y procesador `dh-rack` de AudioWorklet; en la versión de un archivo va como texto
+    `#rackdsp`). Hasta 6 efectos en el orden elegido (`fx.rack = [{id,t,on,p}]`, `fx.rackPos` = `post` | `pre`) y 29 cadenas preparadas
+    (`DH.RACKPRESETS`). 18 efectos: dos amplis, octavador, Muff, ampli y altavoz, doblador AMS, flanger (ciclo, fuerza o mano), puerta por patrón,
+    trémolo, armonizador en espiral, tomas cortas, reverb con puerta o invertida, reverb infinita, digital viejo, Gristleizer/anillo, casete,
+    compresores en serie, realimentación de mesa y de-esser. Un nodo por pista; sin rack no se crea.
+  - **Dos amplis**: una entrada y dos caminos (fuzz de bajo y chorus · octavador y fuzz de guitarra), la pedalera de Tus Hermanas. Preset de bajo y
+    mezcla completa con el mismo nombre.
+  - **Bajar con la batería** (`fx.duck`, `duckBy`, `duckT`): ganancia programada con cada bombo o caja, en directo y al exportar.
+  - **Saturación con sobremuestreo ×4**: retrasa 192 muestras; `Strip.pd` y el camino de graves limpios retrasan igual lo demás, así que las pistas
+    siguen juntas. Comparado con la 26.12.87: proyectos antiguos al mismo nivel; la diferencia queda entre −42 y −240 dB.
+  - **Batería**: capa de sinte por debajo de cada pieza con su retraso (`lay`, `layT`) y golpe al revés al acabar una escena (`sc.sw`, `Drums.swell`).
+  - **Escenas**: mantener un clip abre sus opciones (copiar, mover, pegar, repetir, a la mitad, al doble y **vueltas en las que suena**: `clip.laps`,
+    `lapOn`, `lapSpans`). La escena entera también va a la mitad o al doble.
+  - **Generar**: Punk a 180, Stoner a medio tiempo, Rap metal, Noise con caja de ritmos, Post-hardcore y Líneas cruzadas sin acordes; escala mixolidia con
+    sexta menor; swing de la MPC60 (54–71 %, en 1/96 de negra); **formas** (`DH.ARRS`): verso sin hat y subida, con paradas, vamp, dub por bloques y por capas;
+    bajo con el bombo, hats en semicorcheas y sin acentos. Post-punk Manchester pasa de 140 a 148 BPM.
+  - **Sonidos nuevos**: Bajo VI, Marimba, Metal industrial, Zumbido fijo y Tecla electrónica húmeda.
+  - **Escucha** en mono o como altavoz pequeño (no cambia lo exportado) y **volumen al exportar** a −14 o −10 LUFS (`renderMix`: mide y repite).
+  - **Live**: el rack se traduce a dispositivos (`L.rackDevices`), con los dos caminos en un Audio Effect Rack; la bajada va como compresor con entrada
+    lateral desde la batería que suena y las vueltas, como tramos en Arrangement. Lo que no tiene equivalente sale en el LEEME (`liveMiss`).
+    **Abierto en Live 12.3.2**: sin avisos de formato, 5 pistas con señal, tramos y entrada lateral en su sitio. Al comprobarlo se vio que el filtro lateral
+    era un corte de graves; corregido a corte de agudos (3) para el bombo y banda (4) para la caja, sin volver a abrirlo.
+  - Move: el rack va dentro de las muestras, menos los efectos a tempo (puerta y trémolo sincronizado). Las vueltas, la bajada y el golpe al revés no van.
 - **26.12.70 (17-12-2026): primera versión de pruebas** (petición del usuario: «una primera versión de la app en la plataforma para
   ir testeando»). Escenas y clips, pads, editor, 12 estilos con canción completa, batería sintética o Bedroom Drummer (zips del
   usuario) con sus grooves MIDI, bajo con el motor de BassHead, sinte y teclas, mezcla con efectos, grabar loops, proyectos,
@@ -195,6 +220,9 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   - Probado en Chrome sin pantalla a 360, 412 y 1280 px: sin errores ni desbordes, 0 notas perdidas.
 
 ## Límites conocidos y pendiente
+- Pendiente tras la 26.12.88: tempo distinto por escena, bajos libres CC0 dentro de la app, guitarra con muestras, clips preparados de antemano para
+  móviles lentos, pista de voz grabable en la app (hoy solo va vacía a Live), reloj MIDI y Ableton Link.
+- El rack está medido (nivel, afinación, ruido y CPU), no escuchado. En un móvil lento, varias pistas con rack pueden cortar el sonido.
 - Proyecto de Live: no se copian el máster, los envíos por pieza, los volúmenes por pieza en el plugin ni el kit de platos (`soundSelect6–8` sin
   identificar). Los efectos son equivalencias. Sin abrir en Mac.
 - Tono de los loops: con WSOLA (como el warp); a partir de ±5 semitonos se nota el procesado, sobre todo en voces y guitarras con

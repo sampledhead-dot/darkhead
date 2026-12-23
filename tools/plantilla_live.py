@@ -51,9 +51,21 @@ F['rack'], F['branch'] = S(rack), S(br)
 # efectos de fábrica con sus valores por defecto y el plugin de batería
 for t in s1[0].find('Tracks'):
     for d in t.find('DeviceChain/DeviceChain/Devices') if t.find('DeviceChain/DeviceChain/Devices') is not None else []:
-        if d.tag in ('Gate', 'Compressor2', 'Eq8', 'PhaserNew', 'Chorus2', 'Saturator', 'Redux2', 'StereoGain', 'PluginDevice') and d.tag not in F: F[d.tag] = S(d)
+        if d.tag in ('Gate', 'Compressor2', 'Eq8', 'PhaserNew', 'Chorus2', 'Saturator', 'Redux2', 'StereoGain', 'PluginDevice', 'Shifter', 'Pedal', 'Amp', 'Cabinet', 'AutoPan2', 'Delay', 'Reverb', 'Echo') and d.tag not in F: F[d.tag] = S(d)
 for d in s1[0].find('MainTrack/DeviceChain/DeviceChain/Devices'):
     if d.tag in ('Limiter', 'GlueCompressor'): F[d.tag] = S(d)
+# rack de efectos de audio vacío y una cadena vacía (pedalera de dos caminos)
+fr = copy.deepcopy(next(s1.iter('AudioEffectGroupDevice'))); fb = copy.deepcopy(fr.find('Branches')[0])
+empty(sub(fr, 'Branches')); empty(sub(fr, 'ReturnBranches')); empty(sub(fb, 'DeviceChain/AudioToAudioDeviceChain/Devices')); empty(sub(fb, 'MixerDevice/SendInfos'))
+for x in (fr, fb):
+    for p in list(x.iter('LastPresetRef')) + list(x.iter('SourceContext')):
+        empty(p); ET.SubElement(p, 'Value')
+mv = fr.find('MacroVariations/MacroSnapshots')
+if mv is not None: empty(mv)
+for m in list(fr.iter('KeyMidi')):   # sin mandos asignados de la plantilla
+    for q in fr.iter():
+        if m in list(q): q.remove(m); break
+F['fxrack'], F['fxbranch'] = S(fr), S(fb)
 # documento base: sin pistas normales (quedan los dos retornos), sin escenas ni marcadores
 sc = ls.find('Scenes'); F['scene'] = S(sc[0]); empty(sc)
 lo = ls.find('Locators/Locators'); F['locator'] = S(lo[0]); empty(lo)
