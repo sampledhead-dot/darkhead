@@ -141,6 +141,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 @media (max-width:420px){.brand b{display:none}header{gap:4px;padding-left:8px;padding-right:8px}.tb{min-width:42px;padding:0 8px}.bpm input{width:40px}.bpm small{display:none}#pos{min-width:30px}
   .grid{grid-template-columns:62px repeat(4,minmax(0,1fr))}.pad b{font-size:15px}nav{gap:3px;padding-left:5px;padding-right:5px}nav button{font-size:11px}.mxtr{height:170px}}
 @media (min-width:900px){main{padding:6px 16px 14px}.mxtr{height:230px}}
+#vzBox[hidden],#vzHas[hidden],#vzNone[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -161,6 +162,13 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
     <div class="bgrp c4"><button id="songPlay" style="background:var(--ac);color:#fff">▶ Canción</button><button id="sceneAdd">+ Escena</button><button id="toGen">🎲 Generar</button><button id="tonoBtn">♯ Tono</button></div>
     <div class="grid" id="grid"></div>
     <div class="note" id="selInfo"></div>
+    <div class="bsec" id="vzBox" hidden style="--acc:#f2c14e"><div class="bt">Voz <small id="vzInfo"></small></div>
+      <div id="vzNone" class="row"><span class="note" style="flex:1;margin:0">Pon una voz grabada encima de la canción. No ocupa ninguna de las 4 pistas.</span><button id="vzLoad" style="flex:none">Cargar voz…</button></div>
+      <div id="vzHas" hidden style="display:flex;flex-direction:column;gap:8px">
+        <div class="kn"><label><span>Volumen<b id="vzVolV"></b></span><input type="range" id="vzVol" min="-36" max="6" step="0.5"></label><label><span>Adelantar o atrasar<b id="vzMsV"></b></span><input type="range" id="vzMs" min="-300" max="300" step="5"></label><label><span>Reverb<b id="vzRevV"></b></span><input type="range" id="vzRev" min="0" max="1" step="0.01"></label><label><span>Delay<b id="vzDlyV"></b></span><input type="range" id="vzDly" min="0" max="1" step="0.01"></label></div>
+        <div class="bgrp c4"><button id="vzOn">Suena</button><button id="vzMap">En orden</button><button id="vzChg">Cambiar…</button><button id="vzDel">Quitar</button></div>
+      </div>
+      <input type="file" id="vzIn" accept="audio/*" hidden></div>
     <div class="foot"><span class="ver"></span><button class="rep">Descargar informe (.txt)</button></div>
   </section>
   <!-- PADS -->
@@ -240,6 +248,8 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
       <div class="bgrp c3"><button id="gGroove">Grooves reales</button><button id="gSounds">Sonidos y mezcla</button><button id="gLoopCh">Acordes del loop</button></div>
     </div>
     <div class="bgrp c3"><button id="gSong" style="background:var(--c5);color:#101216">Canción entera</button><button id="gScene">Escena</button><button id="gClip">Clip</button></div>
+    <div class="bgrp c2"><button id="gRestyle">Cambiar de estilo…</button><button id="gAudio">Desde un audio…</button></div><input type="file" id="gAudioIn" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg,.zip" multiple hidden>
+    <button id="gBack" hidden>↶ Volver a la canción de antes</button>
     <div class="note" id="gNote"></div>
   </section>
   <!-- MEZCLA -->
@@ -311,6 +321,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 <script src="dh-mix.js"></script>
 <script src="dh-master-presets.js"></script>
 <script src="dh-loop.js"></script>
+<script src="dh-song.js"></script>
 <script src="dh-move.js"></script>
 <script src="dh-live-tpl.js"></script>
 <script src="dh-live.js"></script>

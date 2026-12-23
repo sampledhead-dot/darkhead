@@ -8,7 +8,7 @@
   const dB = x => Math.pow(10, x / 20);
 
   /* ---------------- EQ de cada pista: frecuencias de graves, medios y agudos ---------------- */
-  DH.EQF = { drums: [80, 400, 6000], bass: [80, 800, 3000], synth: [200, 1200, 6000], keys: [200, 1200, 6000], loop: [120, 900, 5000] };
+  DH.EQF = { voz: [200, 1200, 7000], drums: [80, 400, 6000], bass: [80, 800, 3000], synth: [200, 1200, 6000], keys: [200, 1200, 6000], loop: [120, 900, 5000] };
   DH.MIDF = [250, 400, 600, 800, 1200, 2000, 3000];
   DH.MODS = { '': 'Sin modulación', chorus: 'Chorus', flanger: 'Flanger', ensemble: 'Ensemble (Solina)' };
   DH.FX0 = { preset: 'Seco', hp: 0, lo: 0, mid: 0, midF: 0, hi: 0, comp: 0, drive: 0, mod: '', modAmt: 0, dly: 0, rev: 0, rack: null, rackPos: 'post', duck: 0, duckBy: 'kick', duckT: 0.18 };
@@ -157,7 +157,7 @@
   const DRV = 192;   // muestras que retrasa el sobremuestreo ×4 de la saturación (medido en Chrome): las demás señales se retrasan igual
   class Strip {
     constructor(ctx, id, dest, bus) {
-      const c = ctx; this.ctx = c; this.id = id; this.dest = dest;
+      const c = ctx; this.ctx = c; this.id = id; this.dest = dest; this.bus = bus;
       this.in = c.createGain();
       this.hp = c.createBiquadFilter(); this.hp.type = 'highpass'; this.hp.Q.value = 0.707;
       this.lo = c.createBiquadFilter(); this.lo.type = 'lowshelf';
@@ -179,9 +179,9 @@
     }
     // rack: un solo nodo por pista con toda la cadena; se crea la primera vez que hace falta
     rackNode(fx) {
-      if (!this.ctx._dhRackOk || !DH.rackOn(fx)) return null;
+      if (!this.ctx._dhRackOk || this.noRack || !DH.rackOn(fx)) return null;
       const L = fx.rack.filter(e => e.on).map(e => ({ t: e.t, on: 1, p: Object.assign({}, e.p), id: e.id })), key = JSON.stringify(L);
-      if (!this.rk) this.rk = new AudioWorkletNode(this.ctx, 'dh-rack', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit', processorOptions: { rack: L, bpm: this.bpm, t0: this.t0 } });
+      if (!this.rk) this.rk = new AudioWorkletNode(this.ctx, 'dh-rack', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit', processorOptions: { rack: L, bpm: this.bpm, t0: this.t0 } }), this.rk.onprocessorerror = e => { if (this.bus.onfail) this.bus.onfail(this, 'rack', e && e.message || 'el procesador se ha parado'); }, this.rk.port.onmessage = e => { if (e.data && e.data.bad && this.bus.onfail) this.bus.onfail(this, 'efecto', e.data.bad + ': ' + e.data.why); };
       else if (key !== this.rkKey) this.rk.port.postMessage({ rack: L });
       this.rkKey = key; return this.rk;
     }
@@ -194,6 +194,10 @@
       const l1 = f('lowpass'), l2 = f('lowpass'), h1 = f('highpass'), h2 = f('highpass'), i = c.createGain(); const dl = c.createDelay(0.02); l1.connect(l2); l2.connect(dl); h1.connect(h2); i.connect(l1); i.connect(h1);
       return this.xo = { input: i, low: dl, output: h2, late: v => { dl.delayTime.value = v ? DRV / c.sampleRate : 0; }, f: v => { for (const b of [l1, l2, h1, h2]) b.frequency.value = v; } };
     }
+    // vuelve a crear el rack (o lo quita del todo) sin tocar los ajustes de la pista
+    resetRack(off) { if (this.rk) { try { this.rk.disconnect(); } catch (e) {} this.rk.onprocessorerror = null; } this.rk = null; this.rkKey = ''; this.noRack = !!off; this.key = null; try { this.in.disconnect(); this.vol && this.hp.disconnect(); } catch (e) {} }
+    // dos puntos de escucha (entrada y salida de la pista) para saber si algo se ha quedado mudo
+    probe() { if (!this.a1) { const an = () => { const a = this.ctx.createAnalyser(); a.fftSize = 2048; a.smoothingTimeConstant = 0; return a; }; this.a1 = an(); this.a2 = an(); this.pb = new Float32Array(2048); this.in.connect(this.a1); this.pan.connect(this.a2); } const pk = a => { a.getFloatTimeDomainData(this.pb); let p = 0; for (const v of this.pb) p = Math.max(p, Math.abs(v)); return p; }; return [pk(this.a1), pk(this.a2)]; }
     // conecta solo los módulos que están en uso (lo que no suena no gasta CPU)
     wire(fx) {
       const rk = this.rackNode(fx), pre = fx.rackPos === 'pre', on = [this.in];
@@ -216,6 +220,7 @@
       const outOf = n => n === this.lo ? this.hi : n === this.comp ? this.mk : n.output || n, inOf = n => n.input || n;
       const seq = on.filter(n => n !== this.mid && n !== this.hi && n !== this.mk);
       for (let i = 0; i < seq.length - 1; i++) outOf(seq[i]).connect(inOf(seq[i + 1]));
+      if (this.a1) this.in.connect(this.a1);
     }
     set(tr, fx, on) {
       const c = this.ctx, t = c.currentTime, f = DH.EQF[this.id] || DH.EQF.synth, off = !!c.startRendering;   // al exportar, los valores entran de golpe (sin rampa en el primer golpe)
@@ -299,7 +304,8 @@
       if (!this.mono) { this.mono = c.createGain(); this.mono.channelCount = 1; this.mono.channelCountMode = 'explicit'; const f = (t, v, q) => { const b = c.createBiquadFilter(); b.type = t; b.frequency.value = v; b.Q.value = q; return b; }; this.spk = [f('highpass', 220, 0.8), f('highpass', 180, 0.7), f('peaking', 1800, 0.8), f('lowpass', 7500, 0.7)]; this.spk[2].gain.value = 5; for (let i = 0; i < 3; i++) this.spk[i].connect(this.spk[i + 1]); this.spk[3].connect(c.destination); }
       try { this.mono.disconnect(); } catch (e) {} this.out.connect(this.mono); this.mono.connect(m === 'mono' ? c.destination : this.spk[0]);
     }
-    clock(bpm, t0) { this.strips.forEach(s => s && s.clock(bpm, t0)); }
+    vozIn() { if (!this.vz) this.vz = new Strip(this.ctx, 'voz', this.sum, this); return this.vz.in; }   // canal de la voz (fuera de las 4 pistas)
+    clock(bpm, t0) { if (this.vz) this.vz.clock(bpm, t0); this.strips.forEach(s => s && s.clock(bpm, t0)); }
     // golpe de batería a la hora t: baja las pistas que lo tengan puesto
     duck(S, note, t) { const w = note === 36 ? 'kick' : note === 38 || note === 42 ? 'snare' : ''; if (!w) return; S.tracks.forEach((tr, i) => { const f = tr.fx, s = this.strips[i]; if (i && s && f && f.duck > 0 && f.duckBy === w) s.duckAt(t, Math.min(0.97, f.duck), f.duckT || 0.18); }); }
     route() {
@@ -307,8 +313,9 @@
       if (this.node && this.liveMode !== 'off') { this.sum.connect(this.node); this.node.connect(this.fader); } else this.sum.connect(this.fader);
     }
     apply(S, bpm) {
-      const anySolo = S.tracks.some(t => t.solo); this.strips.forEach(s => { if (s && s.bpm !== bpm) s.clock(bpm); });
+      const vz = S.ref && S.ref.voz && S.voz ? S.voz : null, anySolo = S.tracks.some(t => t.solo) || !!(vz && vz.solo); if (vz) { this.vozIn(); if (this.vz.bpm !== bpm) this.vz.clock(bpm); } this.strips.forEach(s => { if (s && s.bpm !== bpm) s.clock(bpm); });
       const late = S.tracks.some(t => t.fx && t.fx.drive > 0); S.tracks.forEach((tr, i) => { const st = this.strips[i]; if (st) st.pad = late; if (st) st.set(tr, tr.fx || DH.FX0, !tr.mute && (!anySolo || tr.solo)); });
+      if (vz) { this.vz.pad = late; this.vz.set(vz, vz.fx || DH.FX0, !vz.mute && (!anySolo || vz.solo)); }
       const sd = S.sends;
       this.delay.set(Math.min(3.9, (sd.div || 0.75) * 60 / bpm), sd.fb == null ? 0.35 : sd.fb, sd.tone || 3000);
       this.reverb.set(sd.rev || 'sala', sd.size || 1, this.light ? 1.8 : 6);

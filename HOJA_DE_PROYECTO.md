@@ -92,6 +92,16 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
+- **26.12.89: pistas mudas en el móvil, cambiar de estilo y canción desde un audio**
+  - Fallo: en un Android real, con la 26.12.88, los dos bajos de «Plaza de los punkis» no sonaban (batería sí). No se ha podido reproducir en
+    Chrome con la app publicada; sí al quitar las muestras de bajo real (modelos 4–12 mudos sin aviso) y al hacer fallar el rack. Causa exacta sin confirmar.
+  - Arreglo: (a) `basshead.js` lee las muestras como texto si falla el `<script>` y no guarda el fallo; sin muestras suena el modelo 0 y se avisa;
+    (b) `Chain.p` aísla cada efecto: un NaN o una excepción lo rehace y, a la segunda, lo quita; (c) vigilante (`watchSound`, `heal` en `darkhead.js`,
+    `Strip.probe`): si hay notas y no sale sonido, rehace el motor o el rack y después usa el de reserva; (d) el informe lleva `bajoReal`, `rack`,
+    `niveles` (entrada y salida por pista) y `arreglos`.
+  - «Dos amplis»: un camino con el volumen a −30 dB queda mudo y no gasta CPU.
+  - Generar › «Cambiar de estilo…» (`restyle`): por pista, igual, adaptar o nueva; conserva escenas y vueltas. «Desde un audio…» (`dh-song.js`): mezcla
+    o pistas sueltas/zip → tempo, tono, acordes, escenas, batería y bajo. Con pistas sueltas sale mejor. La demo se guarda en IndexedDB (`ref:<id>`) y va al set de Live.
 - **26.12.88 (23-12-2026): rack de efectos, dos amplis, 6 estilos, formas de canción y vueltas**
   (petición: «actualiza Dark Head… con toda la información que tenemos hasta ahora y todas las ideas pendientes»).
   - **Rack por pista** (`rack-dsp.js`: definiciones `DH.RK` y procesador `dh-rack` de AudioWorklet; en la versión de un archivo va como texto
@@ -222,6 +232,9 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
 ## Límites conocidos y pendiente
 - Pendiente tras la 26.12.88: tempo distinto por escena, bajos libres CC0 dentro de la app, guitarra con muestras, clips preparados de antemano para
   móviles lentos, pista de voz grabable en la app (hoy solo va vacía a Live), reloj MIDI y Ableton Link.
+- **Canal de voz: programado y apagado** (`const VOZ = false` en `darkhead.js`; decisión de Aukan del 23-12-2026: de momento fuera, más adelante un canal
+  de voz completo con lo aprendido en la guía). Al ponerlo en `true` aparecen la caja «Voz» en Escenas y su fader: la voz se encaja al tempo
+  (`DH.song.warp`), sigue las escenas (`sc.v`) y va al WAV y a las pistas. Probado con «Plaza de los punkis».
 - El rack está medido (nivel, afinación, ruido y CPU), no escuchado. En un móvil lento, varias pistas con rack pueden cortar el sonido.
 - Proyecto de Live: no se copian el máster, los envíos por pieza, los volúmenes por pieza en el plugin ni el kit de platos (`soundSelect6–8` sin
   identificar). Los efectos son equivalencias. Sin abrir en Mac.

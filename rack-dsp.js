@@ -123,9 +123,9 @@
   const FX = {
     dual: class { constructor(sr) { this.d = new Shift(sr); this.m1 = new Muff(sr); this.ch = new Chor(sr); this.c1 = new Cab(sr); this.c1b = new Cab(sr); this.leap = new Leap(sr); this.m2 = new Muff(sr); this.c2 = new Cab(sr); this.hp = new BQ().set('hp', 150, sr); this.o = [0, 0]; this.a1 = new OS4(); this.a2 = new OS4(); this.lowk = new Xo(sr); this.lowk.set(110); }
       p(L, R, n, q) { this.d.ratio(-q.drop); this.m1.set(q.af, q.at); this.m2.set(q.bf, q.bt); this.leap.set({ up: q.up, dry: q.dry, sub: q.sub, det: q.det, tone: q.tone, tm: q.tm }, q.drop); this.c1.set(0, 0.5); this.c1b.set(0, 0.5); this.c2.set(1, 0.4);
-        const va = lin(q.av), vb = lin(q.bv), pl = Math.cos((q.bp + 1) * Math.PI / 4) * 1.414, pr = Math.sin((q.bp + 1) * Math.PI / 4) * 1.414, o = this.o, amp = q.amp > 0, fa = v => soft(v * 1.6) / 1.35, fb = v => soft(v * 2.4) / 1.8;
-        for (let i = 0; i < n; i++) { const x = 0.5 * (L[i] + R[i]); let a = q.drop ? this.d.p(x) : x; if (q.am > 0) { this.lowk.p(a); a = a * (1 - q.am) + q.am * (this.lowk.lo * 0.9 + 0.42 * this.m1.p(a)); } if (q.ac > 0) this.ch.p(a, q.ar, q.ad, q.ac, o); else o[0] = o[1] = a; let al = o[0], ar = o[1]; if (amp) { al = this.c1.p(this.a1.p(al, fa)); ar = q.ac > 0 ? this.c1b.p(ar) : al; }
-          let b = this.leap.p(x); if (q.bm > 0) b = b * (1 - q.bm) + q.bm * 0.42 * this.m2.p(b * 1.5); b = this.hp.p(b); if (amp) b = this.c2.p(this.a2.p(b, fb)) * 1.3; L[i] = al * va + b * vb * pl; R[i] = ar * va + b * vb * pr; } } },
+        const va = q.av <= -30 ? 0 : lin(q.av), vb = q.bv <= -30 ? 0 : lin(q.bv), pl = Math.cos((q.bp + 1) * Math.PI / 4) * 1.414, pr = Math.sin((q.bp + 1) * Math.PI / 4) * 1.414, o = this.o, amp = q.amp > 0, fa = v => soft(v * 1.6) / 1.35, fb = v => soft(v * 2.4) / 1.8;
+        for (let i = 0; i < n; i++) { const x = 0.5 * (L[i] + R[i]); let al = 0, ar = 0, b = 0; if (va) { let a = q.drop ? this.d.p(x) : x; if (q.am > 0) { this.lowk.p(a); a = a * (1 - q.am) + q.am * (this.lowk.lo * 0.9 + 0.42 * this.m1.p(a)); } if (q.ac > 0) this.ch.p(a, q.ar, q.ad, q.ac, o); else o[0] = o[1] = a; al = o[0]; ar = o[1]; if (amp) { al = this.c1.p(this.a1.p(al, fa)); ar = q.ac > 0 ? this.c1b.p(ar) : al; } }
+          if (vb) { b = this.leap.p(x); if (q.bm > 0) b = b * (1 - q.bm) + q.bm * 0.42 * this.m2.p(b * 1.5); b = this.hp.p(b); if (amp) b = this.c2.p(this.a2.p(b, fb)) * 1.3; } L[i] = al * va + b * vb * pl; R[i] = ar * va + b * vb * pr; } } },
     oct: class { constructor(sr) { this.l = new Leap(sr); } p(L, R, n, q) { this.l.set(q, 0); for (let i = 0; i < n; i++) { const x = 0.5 * (L[i] + R[i]), s = 0.5 * (L[i] - R[i]) * q.dry, y = this.l.p(x); L[i] = y + s; R[i] = y - s; } } },
     muff: class { constructor(sr) { this.a = new Muff(sr); this.b = new Muff(sr); this.x = new Xo(sr); this.y = new Xo(sr); } p(L, R, n, q, c) { this.a.set(q.sus, q.tone); this.b.set(q.sus, q.tone); this.x.set(q.low); this.y.set(q.low); const g = lin(q.vol) * q.mix, d = 1 - q.mix; for (let i = 0; i < n; i++) { this.x.p(L[i]); const l = L[i] * d + (this.x.lo * 0.7 * q.mix) + this.a.p(this.x.hi) * g; if (c.mono) { L[i] = R[i] = l; continue; } this.y.p(R[i]); R[i] = R[i] * d + this.y.lo * 0.7 * q.mix + this.b.p(this.y.hi) * g; L[i] = l; } } },
     amp: class { constructor(sr) { this.a = new Cab(sr); this.b = new Cab(sr); this.oa = new OS4(); this.ob = new OS4(); this.D = new Dly(sr * 0.09); this.sr = sr; this.lp = new BQ().set('lp', 3200, sr); } p(L, R, n, q) { this.a.set(q.k, q.mic); this.b.set(q.k, q.mic); const g = 1 + 14 * q.g * q.g, f = v => soft(v * g) / Math.pow(g, 0.72), v = lin(q.vol) * q.mix, d = 1 - q.mix, room = q.k === 6 ? (1 - q.mic) * 0.8 : 0, S = this.sr;
@@ -162,12 +162,21 @@
   class Chain {   // cadena de una pista
     constructor(sr) { this.sr = sr; this.list = []; this.c = { bps: 2, beat: 0, mono: false }; }
     set(list) { const old = this.list; this.list = (list || []).filter(e => e && D[e.t] && e.on !== 0).map((e, i) => { const q = Object.assign(def(e.t), e.p), o = old.find((z, j) => z.t === e.t && !z.used && (z.id === (e.id || i))) || old.find(z => z.t === e.t && !z.used); if (o) { o.used = true; return { t: e.t, id: e.id || i, q, f: o.f }; } return { t: e.t, id: e.id || i, q, f: new FX[e.t](this.sr) }; }); }
-    p(L, R, n) { for (const e of this.list) e.f.p(L, R, n, e.q, this.c); for (let i = 0; i < n; i++) { if (!(L[i] < 8 && L[i] > -8)) L[i] = 0; if (!(R[i] < 8 && R[i] > -8)) R[i] = 0; } }
+    // a prueba de fallos: un valor imposible (NaN, infinito) no deja muda la pista; un efecto que falla se rehace una vez y, si vuelve a fallar, se quita
+    p(L, R, n) {
+      for (let i = 0; i < n; i++) { if (!(L[i] < 8 && L[i] > -8)) L[i] = 0; if (!(R[i] < 8 && R[i] > -8)) R[i] = 0; }
+      for (const e of this.list) {
+        if (e.bad > 1) continue; if (!this.bl || this.bl.length < n) { this.bl = new Float32Array(n); this.br = new Float32Array(n); } this.bl.set(L.length === n ? L : L.subarray(0, n)); this.br.set(R.length === n ? R : R.subarray(0, n));
+        let why = ''; try { e.f.p(L, R, n, e.q, this.c); const v = L[n - 1] + R[n - 1] + L[n >> 1] + R[n >> 1]; if (v - v !== 0) why = 'valor no válido'; } catch (x) { why = String(x && x.message || x); }
+        if (why) { e.bad = (e.bad || 0) + 1; L.set(this.bl.subarray(0, n)); R.set(this.br.subarray(0, n)); if (e.bad < 2) try { e.f = new FX[e.t](this.sr); } catch (x) { e.bad = 2; } if (this.onbad) this.onbad(e.t, why, e.bad); }
+      }
+      for (let i = 0; i < n; i++) { if (!(L[i] < 8 && L[i] > -8)) L[i] = 0; if (!(R[i] < 8 && R[i] > -8)) R[i] = 0; }
+    }
   }
   const RK = { DEFS: D, def, Chain, order: Object.keys(D) };
   if (typeof registerProcessor === 'function') {
     registerProcessor('dh-rack', class extends AudioWorkletProcessor {
-      constructor(o) { super(); this.k = new Chain(sampleRate); this.t0 = 0; this.bpm = 120; const s = d => { if (d.rack) this.k.set(d.rack); if (d.bpm) this.bpm = d.bpm; if (d.t0 != null) this.t0 = d.t0; }; if (o.processorOptions) s(o.processorOptions); this.port.onmessage = e => s(e.data); this.L = new Float32Array(128); this.R = new Float32Array(128); }
+      constructor(o) { super(); this.k = new Chain(sampleRate); this.k.onbad = (t, why, n) => this.port.postMessage({ bad: t, why, n }); this.t0 = 0; this.bpm = 120; const s = d => { if (d.rack) this.k.set(d.rack); if (d.bpm) this.bpm = d.bpm; if (d.t0 != null) this.t0 = d.t0; }; if (o.processorOptions) s(o.processorOptions); this.port.onmessage = e => s(e.data); this.L = new Float32Array(128); this.R = new Float32Array(128); }
       process(I, O) { const x = I[0], o = O[0], n = o[0].length, L = this.L, R = this.R; if (x && x.length) { L.set(x[0]); R.set(x[1] || x[0]); } else { L.fill(0); R.fill(0); } const c = this.k.c; c.bps = this.bpm / 60; c.beat = (currentTime - this.t0) * c.bps; this.k.p(L, R, n); o[0].set(L); if (o[1]) o[1].set(R); return true; }
     });
   }
