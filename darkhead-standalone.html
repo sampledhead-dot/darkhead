@@ -4129,7 +4129,8 @@ process(I,O){const o=O[0],n=o[0].length,x=this.x;let p=0;while(p<n){let nx=n;whi
     const baseP = new Set(); [...kids(tr, 'ReturnTrack'), main, sub(ls, 'PreHearTrack')].forEach(b => { if (!b) return; for (const e of b.getElementsByTagName('*')) if (ptr(e)) baseP.add(e); });
     for (const e of P) { const id = +e.getAttribute('Id'); if (baseP.has(e) && !seen.has(id)) seen.add(id); else e.removeAttribute('Id'); next = Math.max(next, id + 1); }
     for (const e of P) if (!e.hasAttribute('Id')) e.setAttribute('Id', next++);
-    if (sp.scale) kids(ls, 'ScaleInformation').forEach(e => { sub(e, 'Root').setAttribute('Value', sp.scale[0]); sub(e, 'Name').setAttribute('Value', sp.scale[1]); });
+    // la escala del set y la de cada clip MIDI: al elegir un clip, Live enseña la suya
+    if (sp.scale) [...kids(ls, 'ScaleInformation'), ...[...doc.getElementsByTagName('MidiClip')].flatMap(c => kids(c, 'ScaleInformation'))].forEach(e => { sub(e, 'Root').setAttribute('Value', sp.scale[0]); sub(e, 'Name').setAttribute('Value', sp.scale[1]); });
     set(ls, 'NextPointeeId', next + 10);
     const xml = new XMLSerializer().serializeToString(doc), als = await pipe(new TextEncoder().encode((/^<\?xml/.test(xml) ? '' : '<?xml version="1.0" encoding="UTF-8"?>\n') + xml), new CompressionStream('gzip'));
     const root = sp.name + ' Project/', files = [{ name: root + sp.name + '.als', data: als }, ...sp.files.map(f => ({ name: root + 'Samples/Imported/' + f.name, data: f.data })), { name: root + 'Ableton Project Info/LEEME.txt', data: new TextEncoder().encode('Live usa esta carpeta para reconocer el proyecto: no la borres.\r\n') }, { name: root + 'LEEME.txt', data: new TextEncoder().encode(sp.readme || '') }];

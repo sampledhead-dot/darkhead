@@ -92,6 +92,8 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
+- **Pendiente de publicar (después de la 26.12.92)**
+  - Exportar a Live: cada clip MIDI lleva la tonalidad de la canción. Antes solo la llevaba el set, y al elegir un clip Live enseñaba Do mayor.
 - **26.12.92: canción desde un enlace** (petición suya: «que no solo se pueda subir audio para crear una canción, también un enlace de YouTube»)
   - «Generar › Desde un audio o enlace…» abre un diálogo con las dos vías: archivos (como antes) o un enlace. El enlace usa `SH.media` de `sh-core.js`, igual que SampledHead App y el Transcriptor: yt-dlp en el programa de escritorio, NewPipeExtractor en la app de Android y, en la web, solo enlaces directos a un archivo (YouTube no deja leer su audio desde otra página; el diálogo lo dice).
   - Vale pegar el texto entero que copia «Compartir»: se queda con el primer https://. El nombre de la canción sale del título del vídeo. Si algo falla, el motivo sale en el propio diálogo y se puede reintentar. Máximo, 15 minutos de audio.
