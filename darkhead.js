@@ -293,6 +293,13 @@
   }
   const SWL = 2;   // negras que dura el golpe al revés del final de una escena
   function startClock() { clockSet(T.tm[0]); songTempo(); syncStart(); T.lost = 0; clock.on(); tick(); $('play').classList.add('on'); if (drums) drums.noDecode = true; }
+  /* cuándo entra lo que se lanza con la música sonando: al compás siguiente o al acabar la vuelta de lo que suena (WAIT, del aparato). Otro toque a lo que espera: entra ya, al compás */
+  let WAIT = false; try { WAIT = localStorage.getItem('dh_wait') === '1'; } catch (e) {}
+  function launchAt(t) {   // t: pista (su clip) o null (la escena: manda lo más largo que suena)
+    const b = beatOf(actx.currentTime); if (!WAIT) return nextBar(b); let at = 0, len = 0;
+    for (const x of t != null && T.play[t] ? [t] : TRS) { const p = T.play[x]; if (!p) continue; const c = clipOf(p.s, x), L = t != null && T.play[t] ? (c ? Math.max(4, nextBar(clipBeats(c))) : 4) : sceneBeats(p.s), e = p.start + Math.max(1, Math.ceil((b - p.start) / L - 1e-6)) * L; if (L > len || (L === len && e < at)) { len = L; at = e; } }
+    return len ? at : nextBar(b);
+  }
   async function launchScene(s, song) {
     await ensureAudio();
     if (!T.playing) {
@@ -303,7 +310,7 @@
       VZ.play = hasVoz() ? { s, start: 0 } : null; VZ.q = null; startClock(); bassEngines().forEach(b => b.tempo(bpmOf(s), 0, true));
     } else {
       prepareAll([s]).catch(() => {});
-      const at = nextBar(beatOf(actx.currentTime));
+      const again = WAIT && !T.song && T.q.some(q => q && q.s === s), at = again ? nextBar(beatOf(actx.currentTime)) : launchAt(null); tempoAt(beatOf(actx.currentTime) + 0.01, -1);
       for (const t of TRS) T.q[t] = { s: clipOf(s, t) ? s : -1, at }; if (hasVoz()) VZ.q = { s, at }; VZ.ps = s; tempoAt(at, s);
       T.song = song ? { i: s, next: at + sceneBeats(s) * (S.scenes[s].reps || 1) } : null; songTempo();
     }
@@ -312,7 +319,7 @@
   async function launchClip(s, t) {
     await ensureAudio(); if (!clipOf(s, t)) return;
     if (!T.playing) { await prepareAll([s]); startTempo(actx.currentTime + (LIGHT ? 0.15 : 0.08), 0, s); T.sched = 0; T.playing = true; T.play = TRS.map(() => null); T.q = TRS.map(() => null); T.play[t] = { s, start: 0 }; T.song = null; startClock(); }
-    else T.q[t] = { s, at: nextBar(beatOf(actx.currentTime)) };
+    else { const q = T.q[t]; T.q[t] = { s, at: q && q.s === s ? nextBar(beatOf(actx.currentTime)) : launchAt(t) }; }
     renderGrid();
   }
   function stopTrack(t) { if (!T.playing) return; T.q[t] = { s: -1, at: nextBar(beatOf(actx.currentTime)) }; renderGrid(); }
@@ -322,7 +329,7 @@
     mixer.strips.forEach(t => { t.gate.gain.cancelScheduledValues(now); t.gate.gain.setValueAtTime(t.gate.gain.value, now); t.gate.gain.linearRampToValueAtTime(0, now + 0.05); t.gate.gain.setValueAtTime(0, now + 0.3); t.gate.gain.linearRampToValueAtTime(1, now + 0.35); });
     TRS.forEach(t => fzStop(t)); T.loopSrc.forEach(a => { a.forEach(s => { try { s.stop(now + 0.05); } catch (e) {} }); a.length = 0; });
     for (const e of ENG) { if (!e) continue; if (e.bass) { e.bass.stop(now); e.bass.tempo(S.bpm, null, false); } if (e.dhs) e.dhs.stop(now); if (e.smp) e.smp.allOff(now); if (e.kit) e.kit.allOff(now); if (e.synth) e.synth.allOff(now); if (e.fb) e.fb.allOff(now); if (e.drums) { e.drums.stopAll(now + 0.05); e.drums.noDecode = false; } }
-    T.play = TRS.map(() => null); T.q = TRS.map(() => null); $('play').classList.remove('on'); $('pos').textContent = '1.1';
+    T.play = TRS.map(() => null); T.q = TRS.map(() => null); $('play').classList.remove('on'); $('pos').textContent = '1.1'; waitInfo(0);
     if (recLoop) cancelLoopRec(); renderGrid();
     if (T.lost) step('notas perdidas por retraso del reloj: ' + T.lost);
   }
@@ -343,7 +350,7 @@
       if (q && q.at < to) {
         schedTrack(t, T.play[t], a, Math.max(a, q.at), al);
         if (FZ.src[t].length) fzStop(t, timeOf(q.at)); if (isLoopT(t)) T.loopSrc[t].forEach(s => { try { s.stop(Math.max(now, timeOf(q.at))); } catch (e) {} });
-        T.play[t] = q.s >= 0 ? { s: q.s, start: q.at } : null; T.q[t] = null; a = Math.max(a, q.at); al = Math.max(al, q.at);
+        T.play[t] = q.s >= 0 ? { s: q.s, start: q.at } : null; T.q[t] = null; a = Math.max(a, q.at); al = q.at;   // al: si se lanzó muy justo, el loop de audio entra igual, ya empezado
       }
       schedTrack(t, T.play[t], a, to, al);
     }
@@ -359,6 +366,9 @@
     if (v && T.song.end != null) { T.song = { i: T.song.i, next: T.song.end }; TRS.forEach(t => { T.q[t] = null; }); VZ.q = null; }   // se activa cuando ya iba a acabar
     if (nextSongScene(T.song.i) < 0) tempoAt(T.song.next, -1); else songTempo();
   }
+  function setWait(v) { WAIT = !!v; try { localStorage.setItem('dh_wait', WAIT ? '1' : '0'); } catch (e) {} showWait(); }
+  const showWait = () => { $('lwBar').classList.toggle('on', !WAIT); $('lwEnd').classList.toggle('on', WAIT); $('lwBar').setAttribute('aria-pressed', !WAIT); $('lwEnd').setAttribute('aria-pressed', WAIT); };
+  function waitInfo(b) { let x = ''; if (WAIT && T.playing && !T.song) { const q = T.q.find(q => q && q.s >= 0 && S.scenes[q.s]); if (q) { const n = Math.max(1, Math.ceil((q.at - b) / 4 - 1e-6)); x = '«' + S.scenes[q.s].name + '» entra en ' + n + (n === 1 ? ' compás' : ' compases') + '. Otro toque: en el siguiente'; } } const e = $('lwInfo'); if (e.textContent !== x) e.textContent = x; }
   const showLoopSong = () => { const b = $('songLoop'); b.classList.toggle('on', !!S.loopSong); b.setAttribute('aria-pressed', S.loopSong ? 'true' : 'false'); };
   function schedTrack(t, pl, a, b, al) {
     if (!pl || a >= b) return; const c = clipOf(pl.s, t); if (!c) return; const L = clipBeats(c); let fz = -1;
@@ -408,8 +418,9 @@
     requestAnimationFrame(uiLoop); if (ts - lastUi < (LIGHT ? 90 : 45)) return; lastUi = ts;
     if (T.playing && actx) {
       const b0 = beatOf(actx.currentTime); if (T.wrap != null && b0 >= T.wrap) { T.base = T.wrap; T.wrap = null; } const b = Math.max(0, b0 - (T.base || 0)); $('pos').textContent = (Math.floor(b / 4) + 1) + '.' + (Math.floor(b % 4) + 1);
+      if (curView === 'escenas') waitInfo(b0);
       if (curView === 'escenas' && !gridDown) { const sg = playSig(); if (sg !== gridSig) renderGrid(); }   // al pasar de escena, la marca «▶» sigue a la que suena
-      if (curView === 'escenas') document.querySelectorAll('.clip').forEach(el => { const s = +el.dataset.s, t = +el.dataset.t, pl = T.play[t]; const bar = el.querySelector('.bar'); if (pl && pl.s === s) { const L = clipBeats(clipOf(s, t)); bar.style.width = (((b - pl.start) % L + L) % L / L * 100) + '%'; } else if (bar.style.width !== '0px') bar.style.width = '0'; });
+      if (curView === 'escenas') document.querySelectorAll('.clip').forEach(el => { const s = +el.dataset.s, t = +el.dataset.t, pl = T.play[t]; const bar = el.querySelector('.bar'); if (pl && pl.s === s) { const L = clipBeats(clipOf(s, t)); bar.style.width = (((b0 - pl.start) % L + L) % L / L * 100) + '%'; } else if (bar.style.width !== '0px') bar.style.width = '0'; });
       if (curView === 'editar') drawEd();
     }
     if (curView === 'loops' && (prev.src || (T.playing && loopTracks().some(t => T.play[t])))) drawLoop();
@@ -575,6 +586,7 @@
   }
   function afterTono(msg) { closeDlg(); renderGrid(); renderPads(); fillGen(); if (curView === 'editar') edLayout(); if (curView === 'loops') renderLoops(); save(); toast(msg); }
   $('tonoBtn').onclick = () => tonoDialog('song');
+  $('lwBar').onclick = () => setWait(false); $('lwEnd').onclick = () => setWait(true); showWait();
   $('songLoop').onclick = () => setLoopSong(!S.loopSong);
   $('songPlay').onclick = async () => { const first = S.scenes.findIndex((_, s) => TRS.some(t => clipOf(s, t))); if (first < 0) { toast('No hay clips: genera una canción en «Generar»'); return; } if (T.playing) stopAll(); try { await launchScene(first, true); } catch (e) { reportError('canción', e); } };
 
@@ -2066,7 +2078,7 @@
   function guide() {
     const L = x => '<li>' + x + '</li>', B = (t, a) => '<details><summary>' + t + '</summary><ul>' + a.map(L).join('') + '</ul></details>';
     dialog('<h2>DarkHead · guía rápida</h2><div class="gdl">' +
-      B('Pistas y escenas', ['<b>4 pistas</b>, como el Move. La 1 es batería o pads; en las otras eliges bajo, sinte, teclas, guitarra o loop, y se pueden repetir. Se cambia tocando el nombre de la pista o en «Sonidos».', 'Toca una escena para lanzarla: entra al compás siguiente. Un clip: toque = elegir, otro toque = sonar, dos toques = editar.', 'Mantén pulsado un clip para copiarlo, moverlo, cambiarle la velocidad o elegir en qué vueltas suena.', 'Mantén pulsada una escena para sus vueltas, su orden, <b>su tempo</b> y el golpe al revés del final.', '«▶ Canción» toca las escenas en orden. Con <b>↻</b> encendido, al acabar vuelve a empezar sin corte hasta que la pares; se guarda con el proyecto. Los archivos exportados llevan la canción una vez.']) +
+      B('Pistas y escenas', ['<b>4 pistas</b>, como el Move. La 1 es batería o pads; en las otras eliges bajo, sinte, teclas, guitarra o loop, y se pueden repetir. Se cambia tocando el nombre de la pista o en «Sonidos».', 'Toca una escena para lanzarla: entra al compás siguiente o al acabar la que suena, como elijas. Un clip: toque = elegir, otro toque = sonar, dos toques = editar.', 'Con <b>«Al acabar»</b>, debajo de las escenas, lo que lances espera a que termine la vuelta de lo que suena. Si lo tocas otra vez mientras espera, entra en el compás siguiente.', 'Mantén pulsado un clip para copiarlo, moverlo, cambiarle la velocidad o elegir en qué vueltas suena.', 'Mantén pulsada una escena para sus vueltas, su orden, <b>su tempo</b> y el golpe al revés del final.', '«▶ Canción» toca las escenas en orden. Con <b>↻</b> encendido, al acabar vuelve a empezar sin corte hasta que la pares; se guarda con el proyecto. Los archivos exportados llevan la canción una vez.']) +
       B('Generar', ['Elige estilo, tono y escala, y pulsa «Canción entera». «Sonidos y mezcla» pone también los sonidos, la mezcla y el máster del estilo.', '<b>Variar en cada compás</b>: los adornos cambian de una vuelta a otra. <b>Polimetría</b>: charles, tom y aro dan vueltas de otra longitud. <b>Hueco para la melodía</b>: las teclas callan cuando toca el sinte.', '<b>Una sola pista</b>: en «Sonidos», cada instrumento tiene «Lo que toca» (acordes, arpegio, línea…), que se aplica al momento, y 🎲 para sacar otra versión en toda la canción o solo en la escena elegida. También está al mantener pulsado un clip y al tocar el nombre de la pista. ↶ deshace.', 'Las opciones de «Generar» (tono, acordes, densidad, rellenos…) se aplican al tocarlas. Lo que hayas editado a mano no se toca.', '<b>Cambiar de estilo</b> conserva la estructura y las notas que elijas. <b>Desde un audio</b> convierte una demo en una canción del estilo que quieras, mejor con las pistas separadas.', '<b>Escribir con IA</b>: escribe lo que buscas y prepara la canción o un clip. Usa tu clave gratuita de Gemini; sin clave trabaja con las reglas de la app.']) +
       B('Pads y edición', ['Los pads tocan la pista elegida; con «● Notas» y la música sonando, se graba en el clip. Con <b>Redoble</b>, mantén un pad para que repita, cada vez más fuerte.', 'En «Editar», «Al tocar una nota» sirve para que una nota suene solo en una de cada dos, tres o cuatro vueltas.']) +
       B('Loops y muestras', ['Graba (Pocket Master o micro) o importa audio o vídeo: región, compases, ajuste al tempo, «Suena en», afinador y acordes para los generadores.', '<b>Trocear en pads</b> reparte un loop por los 16 pads de la pista 1.']) +
