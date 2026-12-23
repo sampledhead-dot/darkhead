@@ -92,6 +92,10 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
+- **26.12.92: canción desde un enlace** (petición suya: «que no solo se pueda subir audio para crear una canción, también un enlace de YouTube»)
+  - «Generar › Desde un audio o enlace…» abre un diálogo con las dos vías: archivos (como antes) o un enlace. El enlace usa `SH.media` de `sh-core.js`, igual que SampledHead App y el Transcriptor: yt-dlp en el programa de escritorio, NewPipeExtractor en la app de Android y, en la web, solo enlaces directos a un archivo (YouTube no deja leer su audio desde otra página; el diálogo lo dice).
+  - Vale pegar el texto entero que copia «Compartir»: se queda con el primer https://. El nombre de la canción sale del título del vídeo. Si algo falla, el motivo sale en el propio diálogo y se puede reintentar. Máximo, 15 minutos de audio.
+  - Es una mezcla: para que salga más parecida hacen falta las pistas sueltas (SampledHead App › Extractor).
 - **26.12.91: el set de Move, probado por el usuario en su Move, y rehacer una sola pista** (peticiones suyas)
   - Lo que vio en el Move: el archivo salía con «.zip», la batería casi no se oía y los sonidos llegaban crudos. Causas: el tipo «application/zip» (Android añade .zip); las celdas de batería a −12 dB con la
     muestra del kit sin la mezcla de la app; y los envíos a delay y reverb, que no iban a ningún sitio.

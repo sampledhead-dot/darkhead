@@ -4,7 +4,7 @@
  * Versión común de Sampled Head: la cambia scripts/version.py. */
 (function () {
   'use strict';
-  const VERSION = '26.12.91';
+  const VERSION = '26.12.92';
   const $ = id => document.getElementById(id);
   // 4 pistas como el Move: la 1 siempre es la batería; las otras 3, el instrumento que se elija (se pueden repetir)
   const NT = 4, TRS = [0, 1, 2, 3];
@@ -1322,12 +1322,24 @@
     return { parts: G2, list, name: songName(files) };
   }
   const i16 = x => { const y = new Int16Array(x.length); for (let i = 0; i < x.length; i++) y[i] = Math.max(-32767, Math.min(32767, Math.round(x[i] * 32767))); return y; };
-  $('gAudio').onclick = () => $('gAudioIn').click();
-  $('gAudioIn').onchange = async () => {
-    const files = [...$('gAudioIn').files]; $('gAudioIn').value = ''; if (!files.length) return; let P = null, R = null, T1 = null;
-    await busy('Escuchando la canción…', async prog => { await ensureAudio(); if (T.playing) stopAll(); prog(0.01, 'abriendo'); R = await readParts(files); P = await DH.song.prepare(R.parts, prog); T1 = await DH.song.analyze(P, {}, prog); step('canción desde audio: ' + Object.keys(R.parts).join('+') + ' · ' + T1.bpm.toFixed(1) + ' BPM · ' + T1.bars + ' compases'); });
+  // canción desde un audio: archivos del dispositivo o un enlace (YouTube, SoundCloud…: SH.media, en el programa y en la app de Android)
+  const MED = () => (typeof SH !== 'undefined' && SH.media) || null; let lastUrl = '', urlJob = 0;
+  $('gAudio').onclick = () => { const md = MED(), can = !!(md && md.can());
+    dialog('<h2>Canción desde un audio</h2><div class="bsec"><div class="bt">Archivos <small>una mezcla, sus pistas sueltas o un .zip</small></div><button id="auF" class="on">Elegir archivos…</button></div>' +
+      (md ? '<div class="bsec"><div class="bt">Enlace <small>' + (can ? md.sites() : 'solo enlaces directos') + '</small></div><input type="url" id="auU" inputmode="url" autocomplete="off" placeholder="' + (can ? 'https://youtube.com/watch?v=…' : 'https://…/cancion.mp3') + '" aria-label="Enlace al audio" value="' + esc(lastUrl) + '"><button id="auG">Bajar y escuchar</button><p class="note" id="auM" aria-live="polite" style="margin:0">' + esc(md.hint()) + '</p></div>' : '') +
+      '<button id="auX">Cancelar</button>');
+    $('auF').onclick = () => { urlJob++; closeDlg(); $('gAudioIn').click(); }; $('auX').onclick = () => { urlJob++; closeDlg(); }; if (!md) return;
+    const go = async () => { const m = ($('auU').value.match(/https?:\/\/\S+/) || [''])[0]; if (!m) { $('auM').textContent = 'Pega un enlace que empiece por https://'; return; }
+      lastUrl = m; const job = ++urlJob, say = t => { const e = $('auM'); if (e && job === urlJob) e.textContent = t; }; $('auG').disabled = true; $('auU').disabled = true; say('Bajando el audio…'); step('canción desde enlace');
+      try { const r = await md.fromUrl(m, p => say(p.text || 'Bajando el audio…')); if (job !== urlJob) return; const f = new File([r.data], String(r.name || 'Canción').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) + '.' + (r.ext || 'm4a')); closeDlg(); await songFrom([f]); }
+      catch (e) { if (job !== urlJob) return; console.warn('[DarkHead] enlace', e); say('No se pudo bajar: ' + (e && e.message || e)); $('auG').disabled = false; $('auU').disabled = false; } };
+    $('auG').onclick = go; $('auU').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }); };
+  $('gAudioIn').onchange = () => { const files = [...$('gAudioIn').files]; $('gAudioIn').value = ''; if (files.length) songFrom(files); };
+  async function songFrom(files) {
+    let P = null, R = null, T1 = null;
+    await busy('Escuchando la canción…', async prog => { await ensureAudio(); if (T.playing) stopAll(); prog(0.01, 'abriendo'); R = await readParts(files); const L = Math.max(...Object.values(R.parts).map(x => x.ch[0].length / x.sr)); if (L > 900) { toast('Dura ' + Math.round(L / 60) + ' minutos: elige una sola canción (hasta 15 minutos)'); return; } P = await DH.song.prepare(R.parts, prog); T1 = await DH.song.analyze(P, {}, prog); step('canción desde audio: ' + Object.keys(R.parts).join('+') + ' · ' + T1.bpm.toFixed(1) + ' BPM · ' + T1.bars + ' compases'); });
     if (T1) songDialog(R, P, T1, {});
-  };
+  }
   function songDialog(R, P, A, opt) {
     const st = R.parts, sep = !!(st.drums || st.bass), hasV = !!st.vocals; const def = opt.def || { style: S.style, m: ['same', 'same', 'mel', 'mus'], k: ['drums', 'bass', 'synth', 'keys'], snd: ['', '', '', ''], tempo: 'keep' };
     dialog('<h2>Canción desde «' + esc(R.name) + '»</h2>' + (R.list.length > 1 ? '<p class="note" style="margin:0">' + R.list.map(esc).join('<br>') + '</p>' : '<p class="note" style="margin:0">Solo hay una mezcla. Con las pistas separadas sale bastante más parecida: sácalas en SampledHead App › Extractor y elige aquí los archivos (batería, bajo, voz, resto) o un .zip. Para acercarte más, pon en una pista «Loop»: suenan trozos de la demo.</p>') +

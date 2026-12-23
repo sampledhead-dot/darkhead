@@ -58,7 +58,7 @@ nav button.on{background:var(--tc);color:#101216}nav button.on i{color:#101216}
 .f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute);min-width:0;flex:1 1 120px}
 .f.sm{flex:0 1 92px}.bsec>.f{flex:none}
 textarea,input[type=password]{background:var(--chip);border:0;border-radius:8px;padding:10px;width:100%;min-width:0;color:inherit;font:inherit;resize:vertical}input[type=password]{height:44px}
-select,input[type=number],input[type=text]{background:var(--chip);border:0;border-radius:8px;height:44px;padding:0 8px;min-width:0;width:100%}
+select,input[type=number],input[type=text],input[type=url]{background:var(--chip);border:0;border-radius:8px;height:44px;padding:0 8px;min-width:0;width:100%}
 input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margin:0}
 /* rejilla de mandos: etiqueta + valor + deslizador */
 .kn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
@@ -260,7 +260,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
     </div>
     <div class="bsec"><div class="bt">Instrumentos y partes <small>lo que elijas aquí no lo cambia el estilo</small></div><div id="gTrk"></div></div>
     <div class="bgrp c3"><button id="gSong" style="background:var(--c5);color:#101216">Canción entera</button><button id="gScene">Escena</button><button id="gClip">Clip</button></div>
-    <div class="bgrp c2"><button id="gRestyle">Cambiar de estilo…</button><button id="gAudio">Desde un audio…</button></div><input type="file" id="gAudioIn" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg,.zip" multiple hidden>
+    <div class="bgrp c2"><button id="gRestyle">Cambiar de estilo…</button><button id="gAudio">Desde un audio o enlace…</button></div><input type="file" id="gAudioIn" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg,.zip" multiple hidden>
     <div class="bsec" id="sIA" style="--acc:#e58ac2"><div class="bt">Escribir con IA <small id="iaWho"></small></div>
       <textarea id="iaText" rows="3" placeholder="Por ejemplo: como Bauhaus, pero más lento; que el bajo conteste a la caja y el estribillo entre con todo"></textarea>
       <div class="chips" id="iaIdeas"><button data-t="Post-punk frío a 140, bajo agudo que lleva la melodía, batería seca y estribillo con cuerdas">Post-punk frío</button><button data-t="EBM a 124 con secuencia de semicorcheas, bajo a contratiempo y un puente casi vacío">EBM</button><button data-t="Dream pop a 92, acordes largos y arpegio de guitarra, bajo muy sencillo">Dream pop</button><button data-t="Dub gótico a 78, mucho espacio, rim con eco y bajo profundo">Dub gótico</button></div>
