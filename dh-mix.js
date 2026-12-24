@@ -258,7 +258,7 @@
       if (fx.hp > 0) on.push(this.hp);
       if (fx.lo || fx.mid || fx.hi) on.push(this.lo, this.mid, this.hi);
       if (fx.comp > 0) on.push(this.comp, this.mk);
-      const col = fx.drive > 0 || (fx.mod && fx.modAmt > 0), xo = fx.xo > 0 && col ? this.cross() : null; if (xo) { xo.f(fx.xo); xo.late(fx.drive > 0); on.push(xo); }
+      const col = fx.drive > 0 || (fx.mod && fx.modAmt > 0) || fx.xoKeep, xo = fx.xo > 0 && col ? this.cross() : null; if (xo) { xo.f(fx.xo); xo.late(fx.drive > 0); on.push(xo); }
       if (fx.drive > 0) on.push(this.drive);
       if (fx.mod && fx.modAmt > 0) on.push(this.mod);
       const pad = this.pad && !(fx.drive > 0); if (pad) on.push(this.pd);

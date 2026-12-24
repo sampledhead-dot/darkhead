@@ -92,6 +92,19 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
+- **26.12.97 (pendiente de publicar)** — DarkHead pensada para tocar en directo con el Ableton Move (petición del 24-12-2026: «lo que move no
+  tiene lo ocultamos», las cuatro pistas para la música y la voz cantada en vivo). Medido con el motor del Move 2.1.6 en privado.
+  - **Modo Move** (Mezcla, encendido de serie): cada pista elige sus **dos efectos del Move** (`fx.mv`; automático o a mano) y quedan vivos en la
+    máquina: Saturator, Chorus-Ensemble, Phaser-Flanger, Auto Pan-Tremolo, Redux, Delay y Reverb. Lo demás va grabado en la muestra y queda
+    plegado en «Lo que se graba en la muestra». `DH.move.LIVE`, `fxPlan`, `fxDevice`, `fxGain`, `fxCut`.
+  - **Loops en pistas de audio**: un clip por parte, enteros y al tempo del set (`kind:'audio'`, marca `tempoAfterLastMarker`). La opción antigua (en pads)
+    sigue para un Move sin actualizar. DarkHead vuelve a abrir esos sets, conserva el orden de las pistas y las que están en silencio.
+  - **Comprobador** (`DH.move.check`) antes de crear el archivo: notas pisadas, dos clips sonando, muestras que faltan, más de 4 pistas, tempo,
+    800 MB de memoria… Si hay un fallo no exporta y dice cuál. Muestras a 44,1 kHz, como el Move.
+  - Batería: la compresión y la saturación de la pista entera se reparten por golpe (`adj`): los platos salían hasta 5 dB fuertes.
+  - El cruce de «graves limpios» realza unos 6 dB alrededor del corte (en Web Audio la Q de esos filtros va en dB). Se deja porque es el sonido
+    de siempre, pero se graba en la muestra (`fx.xoKeep`): sin eso el bajo con chorus salía 4 dB flojo en el Move.
+  - Al abrir, «Equilibrar volúmenes» ya no toca las pistas grabadas.
 - **26.12.96 (24-12-2026)** — a partir de «Bluebird» (24-12-2026: «bastante diferente a lo original»)
   - **Batería desde pistas separadas** (`stemHits` en `dh-song.js`): se lee por niveles y no por subida relativa. Antes, el chasquido del bombo contaba como caja y charles: en «Bluebird» había una caja en cada bombo. Caja: de 0,61 a 0,97 de acierto; bombo, de 0,96 a 1. Ajustado con 11 estilos de DarkHead y «Bluebird»; el charles acierta algo menos que antes en algunos estilos y más en otros.
   - **Dónde está el uno**: cuentan también las entradas y los cortes de batería y bajo, y la caja en 2 y 4. En «Bluebird» estaba dos pulsos desplazado.
