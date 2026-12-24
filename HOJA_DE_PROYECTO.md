@@ -97,6 +97,9 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   2. **Abrir proyectos de Ableton Live (.als) y sets de Ableton Move (.ablbundle)** en DarkHead. «Es vital». Va después de la nube.
   3. **Tablaturas de lo creado**: exportar las de bajo y guitarra en distintas afinaciones y verlas en cada clip (lo contrario de `dh-tab.js`).
   - Hecho, sin publicar: al exportar a Live, si la voz lleva dobles, octava u otros efectos de rack, va también «Audio DarkHead · Voz» (silenciada).
+- **26.12.94 (24-12-2026): Google Drive y voz sin efectos en el proyecto de Live**
+  - **Guardar y seguir en otro dispositivo** (petición suya): Menú › Proyecto › «Guardar en Google Drive…». Suben los proyectos con su voz y su audio de referencia; los sonidos descargados no, cada dispositivo baja los suyos. Detalle en la hoja de SH-apps (`sh-cloud.js`).
+  - **Exportar a Live:** si la voz lleva efectos en el rack, el set trae además la pista silenciada «Audio DarkHead · Voz» con el sonido de la app.
 - **26.12.93 (24-12-2026): canción desde acordes o tablatura, set de Move para directo y acordes más fieles**
   - **Set de Move pensado para tocar en directo** (petición suya, 24-12-2026: «tener en cuenta el límite de 8 clips por pista… los clips que se repiten sin variación, procurar no repetirlos»). Antes iban las 8 primeras escenas y el resto se perdía (a «Puntualidad», con 13, le faltaba el final y llevaba dos veces el estribillo y la estrofa).
     - `DH.move.layout` (`dh-move.js`): junta primero lo que es igual (mismas notas, aunque cambie la fuerza o la longitud del clip) y, si pasan de 8, lo que menos cambia y menos rato suena; se queda la versión que más dura.
