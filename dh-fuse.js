@@ -19,7 +19,7 @@
     const V = []; P.parts.forEach((p, i) => { const rb = Math.max(p.riff.bass ? p.riff.bass.bars : 0, p.riff.gtr ? p.riff.gtr.bars : 0), n = p.ch.length; if (!n && !rb) return; const add = (per, cost) => { const L = n ? Math.max(1, Math.ceil(n * per)) : 0, N = Math.max(L, rb), bars = []; for (let b = 0; b < N; b++) bars.push(!n ? null : per === 0.5 ? [p.ch[(b % L) * 2], p.ch[Math.min(n - 1, (b % L) * 2 + 1)]] : [p.ch[Math.floor((b % L) / per)]]); V.push({ i, per, cost, bars, p }); };
       if (!n || rb === n) return add(1, 0); add(1, 0); add(2, 0.12); if (n > 1) add(0.5, 0.12); if (n <= 4) add(4, 0.3); }); return V;
   }
-  const riffBar = (R, b, k) => { const a = (b % R.bars) * 4; return R.notes.filter(x => x.t >= a - 1e-6 && x.t < a + 4 - 1e-6).map(x => ({ t: x.t - a, d: x.d, p: x.p + k, v: x.v })); };
+  const riffBar = (R, b, k) => { const a = (b % R.bars) * 4; return R.notes.filter(x => x.t >= a - 1e-6 && x.t < a + 4 - 1e-6).map(x => ({ t: x.t - a, d: x.d, p: x.p + k, v: x.v, g: x.g })); };
   function hitRow(row, N) { let s = 0, n = 0; for (const x of N) for (let q = Math.round(x.t * 4); q < Math.min(16, Math.round((x.t + Math.max(0.25, x.d)) * 4)); q++) if (row[q]) { n++; if (mod(row[q]) === mod(x.p)) s++; } return n >= 3 ? s / n : null; }
   function align(T, X, V, k) {
     const nb = T.used || T.bars, st = []; V.forEach((v, j) => v.bars.forEach((c, b) => st.push({ v: j, b, end: b === v.bars.length - 1, c: c && c.map(x => shiftCh(x, k)), rb: v.p.riff.bass && riffBar(v.p.riff.bass, b, k), rg: v.p.riff.gtr && riffBar(v.p.riff.gtr, b, k) }))); const first = V.map((_, j) => st.findIndex(s => s.v === j)), S = st.length, U = S;
@@ -59,10 +59,10 @@
   };
   /* notas de la tablatura para una escena: la altura es la escrita; la fuerza, la del audio; y el ritmo también, si el escrito es aproximado */
   SG.tabNotes = function (T, sc, k) {
-    if (!sc.tx) return null; const N = []; let cov = 0; sc.tx.forEach((a, b) => { const r = a && a[k === 'bass' ? 'rb' : 'rg']; if (!r) return; cov++; r.forEach(x => N.push({ t: b * 4 + x.t, d: x.d, p: x.p, v: x.v })); }); if (cov < sc.len * 0.5) return null; if (!N.length) return [];
+    if (!sc.tx) return null; const N = []; let cov = 0; sc.tx.forEach((a, b) => { const r = a && a[k === 'bass' ? 'rb' : 'rg']; if (!r) return; cov++; r.forEach(x => N.push({ t: b * 4 + x.t, d: x.d, p: x.p, v: x.v, g: x.g })); }); if (cov < sc.len * 0.5) return null; if (!N.length) return [];
     const H = k === 'bass' ? SG.bass(T, sc) : []; if (H.length) {
       const near = (L, t) => L.some(x => Math.abs(x.t - t) < 0.13), f1 = 2 * N.filter(x => near(H, x.t)).length / (N.length + H.length);
-      if (f1 < 0.8 && Math.abs(N.length - H.length) <= Math.max(3, N.length * 0.5)) {   // emparejar en orden: notas de la tablatura con los ataques que se oyen
+      if (f1 < 0.8 && !N.every(x => x.g) && Math.abs(N.length - H.length) <= Math.max(3, N.length * 0.5)) {   // emparejar en orden: notas de la tablatura con los ataques que se oyen
         const n = N.length, m = H.length, D = Array.from({ length: n + 1 }, () => new Float64Array(m + 1).fill(1e9)), K = Array.from({ length: n + 1 }, () => new Uint8Array(m + 1)); D[0].forEach((_, j) => { D[0][j] = j * 0.4; }); for (let i = 1; i <= n; i++) { D[i][0] = i * 0.6; for (let j = 1; j <= m; j++) { const dt = Math.abs(N[i - 1].t - H[j - 1].t), a = dt > 1 ? 1e9 : D[i - 1][j - 1] + dt * 0.4 + (mod(N[i - 1].p) === mod(H[j - 1].p) ? 0 : 0.5), b = D[i - 1][j] + 0.6, c = D[i][j - 1] + 0.4; D[i][j] = Math.min(a, b, c); K[i][j] = D[i][j] === a ? 1 : D[i][j] === b ? 2 : 3; } }
         let i = n, j = m, ok = 0; const pr = []; while (i && j) { if (K[i][j] === 1) { pr.push([i - 1, j - 1]); if (mod(N[i - 1].p) === mod(H[j - 1].p)) ok++; i--; j--; } else if (K[i][j] === 2) i--; else j--; } if (T.B[0] && !T.B[0].hard) {   // con el bajo suelto, su lectura es buena: manda su ritmo y la tablatura corrige las notas
           const pc = new Map(), L = H.map(x => Object.assign({}, x)), of = new Set(); N.forEach(x => { const b = x.t >> 2; if (!pc.has(b)) pc.set(b, new Set()); pc.get(b).add(mod(x.p)); }); pr.forEach(([a, b]) => { L[b].p = N[a].p; of.add(b); }); N.splice(0, N.length, ...L.filter((x, b) => of.has(b) || (pc.get(x.t >> 2) || new Set()).has(mod(x.p))));
@@ -70,6 +70,6 @@
       }
       const A = i => T.ba[i] || 0, ref = [...sc.blocks.flatMap(b => Array.from({ length: sc.len * 16 }, (_, q) => A(T.g0 + b[0] * 16 + q)))].sort((a, b) => a - b), top = ref[Math.floor(ref.length * 0.9)] || 1; N.forEach(x => { const q = Math.round(x.t * 4), a = sc.blocks.map(b => Math.max(A(T.g0 + b[0] * 16 + q), A(T.g0 + b[0] * 16 + q + 1))).sort((p, r) => p - r)[sc.blocks.length >> 1]; x.v = Math.round(100 * Math.max(0.55, Math.min(0.97, 0.55 + 0.4 * a / top))) / 100; });
     }
-    N.sort((a, b) => a.t - b.t || a.p - b.p); const E = sc.len * 4; N.forEach(x => { x.d = Math.min(x.d, E - x.t); }); const seen = new Set(); return N.filter(x => { const q = Math.round(x.t * 12) + ':' + x.p; if (seen.has(q)) return false; seen.add(q); return x.t < E; });
+    N.sort((a, b) => a.t - b.t || a.p - b.p); const E = sc.len * 4; N.forEach(x => { x.d = Math.min(x.d, E - x.t); }); const seen = new Set(); return N.filter(x => { const q = Math.round(x.t * 12) + ':' + x.p; if (seen.has(q)) return false; seen.add(q); return x.t < E; }).map(({ g, ...x }) => x);
   };
 })(typeof window !== 'undefined' ? window : globalThis);
