@@ -92,7 +92,7 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
-- **Pendiente de publicar (después de la 26.12.92)**
+- **26.12.93 (24-12-2026): canción desde acordes o tablatura, set de Move para directo y acordes más fieles**
   - **Set de Move pensado para tocar en directo** (petición suya, 24-12-2026: «tener en cuenta el límite de 8 clips por pista… los clips que se repiten sin variación, procurar no repetirlos»). Antes iban las 8 primeras escenas y el resto se perdía (a «Puntualidad», con 13, le faltaba el final y llevaba dos veces el estribillo y la estrofa).
     - `DH.move.layout` (`dh-move.js`): junta primero lo que es igual (mismas notas, aunque cambie la fuerza o la longitud del clip) y, si pasan de 8, lo que menos cambia y menos rato suena; se queda la versión que más dura.
     - Dos repartos: **por partes** (una columna = una parte entera; en el Move se lanza deslizando el dedo por la columna) y **clip a clip** (cada pista guarda sus clips distintos, sin ninguno repetido; se lanzan pista a pista).
