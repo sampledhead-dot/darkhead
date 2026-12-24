@@ -96,6 +96,14 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   - **Batería desde pistas separadas** (`stemHits` en `dh-song.js`): se lee por niveles y no por subida relativa. Antes, el chasquido del bombo contaba como caja y charles: en «Bluebird» había una caja en cada bombo. Caja: de 0,61 a 0,97 de acierto; bombo, de 0,96 a 1. Ajustado con 11 estilos de DarkHead y «Bluebird»; el charles acierta algo menos que antes en algunos estilos y más en otros.
   - **Dónde está el uno**: cuentan también las entradas y los cortes de batería y bajo, y la caja en 2 y 4. En «Bluebird» estaba dos pulsos desplazado.
   - **Abrir lo exportado desde DarkHead** (`setNote`, `setFind`): al exportar a Live o al Move se apunta la mezcla en el aparato («set:<nombre>») y al abrirlo vuelven efectos, volúmenes, envíos, máster y vueltas. Antes se ponían los efectos del estilo que hubiera abierto. Sin mezcla apuntada, «Sin efectos».
+  - **Revisión contra las grabaciones de «Six Feet» y «Turno nocturno»**, y lo que salió de ella:
+    - La rejilla de «Desde audio» iba entre 5 y 25 ms por delante de la banda (la FFT adelanta los golpes): `lagOf` mide en el audio cuándo empiezan de verdad y la corrige. Así las notas y los trozos de audio caen juntos.
+    - Caja por lo que dura su ruido (55 ms después del golpe), no solo por el pico: con batería de verdad el bombo seguía contando como caja. «Turno nocturno»: de 107 a 175 cajas bien puestas (de 236) y de 138 a 29 falsas. Charles de «Bluebird»: de 0,84 a 0,96.
+    - Move: los pads de más de 20 s se cortaban al exportar; ahora llegan a 90 s.
+    - Al abrir un set de Move se tiene en cuenta que allí la fuerza cambia el volumen de la celda, y los audios en mono recuperan los 3 dB del panorama (la voz quedaba 5 dB baja).
+    - Al abrir un proyecto de Live «sin efectos» se conserva su mezcla: antes se reequilibraban las pistas, la voz entraba con los efectos de la casa (7 dB más alta) y quedaba puesto un máster. Los pads en mono se exportan a Live con sus 3 dB de panorama.
+  - Una tablatura exacta de DarkHead conserva su ritmo al combinarla con el audio.
+
 - **26.12.95 (24-12-2026): abrir proyectos de Ableton, tablaturas y audio con acordes a la vez**
   - **Abrir Ableton Live y Ableton Move** (petición suya: «Es vital»). Menú › Importar › «Proyecto de Ableton Live o Move…». `dh-open.js` (`DH.open`) lee `.als` (Live 12 y anteriores), la carpeta o el `.zip` del proyecto, `.ablbundle` y `.abl`; `abOpen`, `abDialog`, `abBuild` y `abKnown` en `darkhead.js`.
     - Notas, tempo y sus cambios, escenas (por marcadores o por cambios del Arrangement; o Session), volúmenes, silencios de grupo, warp, Simpler, Sampler, Drum Rack y rebanadas. Sus sonidos van a pads (hasta 64) y el audio, a loops; la pista de voz, a «Voz». Un rack de pads que no es una batería va en su propia pista.

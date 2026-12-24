@@ -86,7 +86,7 @@
    * Caja: el ruido de 1,5–5 kHz llega al nivel de las cajas de verdad. Charles: agudo por encima del que ya llevan el bombo y la caja. */
   function stemHits(x, G16) {
     const N = 1024, w = new Float32Array(N).map((_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N)), re = new Float32Array(N), im = new Float32Array(N), BD = [[35, 115], [1500, 5000], [7000, 10800]].map(q => q.map(f => Math.round(f * N / SR))), lev = c => { for (let i = 0; i < N; i++) { re[i] = (x[c - (N >> 1) + i] || 0) * w[i]; im[i] = 0; } L.fft(re, im); return BD.map(([a, b]) => { let e = 0; for (let k = Math.max(1, a); k <= b; k++) e += re[k] * re[k] + im[k] * im[k]; return 10 * Math.log10(e + 1e-7); }); };
-    const max3 = (t, L3) => { const o = [-99, -99, -99]; for (const d of L3) lev(Math.round((t + d) * SR)).forEach((v, i) => { if (v > o[i]) o[i] = v; }); return o; }, C = G16.map(t => { const a = max3(t, [0.012, 0.03]), b = max3(t, [-0.05, -0.036]); return { k: a[0], n: a[1], h: a[2], rk: a[0] - b[0], rn: a[1] - b[1], rh: a[2] - b[2] }; });
+    const max3 = (t, L3) => { const o = [-99, -99, -99]; for (const d of L3) lev(Math.round((t + d) * SR)).forEach((v, i) => { if (v > o[i]) o[i] = v; }); return o; }, C = G16.map(t => { const a = max3(t, [0.018, 0.036]), b = max3(t, [-0.045, -0.031]), z = lev(Math.round((t + 0.055) * SR)); return { k: a[0], n: Math.min(a[1], z[1] + 4), h: a[2], rk: a[0] - b[0], rn: Math.min(a[1], z[1] + 4) - b[1], rh: a[2] - b[2] }; });
     const kt = pct(C.filter(c => c.rk > 3).map(c => c.k), 0.9), kick = C.map(c => c.rk > 3 && c.k > kt - 8), cand = C.filter(c => c.rn > 4).map(c => c.n).sort((a, b) => b - a); if (!cand.length) return C.map((_, i) => kick[i] ? [[36, 0.9]] : []);
     // corte entre las cajas y los demás ruidos: donde menos golpes hay por debajo del nivel de las cajas (ajustado con doce baterías conocidas)
     const nt = cand[Math.floor(cand.length * 0.05)], h2 = new Array(60).fill(0); cand.forEach(v => { const b = Math.floor(nt - v + 5); if (b >= 0 && b < 60) h2[b]++; }); let cut = nt - 7, bg = 1e9; for (let d = 3; d <= 7; d++) { const v = h2[d + 4] + h2[d + 5] + h2[d + 6] + d * cand.length / 100; if (v < bg - 1e-9) { bg = v; cut = nt - d - 0.5; } }
@@ -99,6 +99,13 @@
     }
     const v = (l, t, r) => Math.max(0.35, Math.min(1, 0.95 + (l - t) / r)); return C.map((c, i) => { const o = []; if (kick[i]) o.push([36, v(c.k, kt, 30)]); if (sn[i]) o.push([38, v(c.n, nt, 26)]); if (hat[i]) o.push([57, sn[i] ? 0.75 : Math.min(0.92, v(c.h, hl, 30) - 0.12)]); return o; });
   }
+  // la rejilla sale de una FFT, que adelanta los golpes entre 5 y 25 ms según lo secos que sean: se mide en el propio audio cuándo empiezan y se corrige
+  function lagOf(x, bt) {
+    const H = Math.round(SR / 1000), a = Math.round(0.05 * SR), n = Math.floor(0.13 * SR / H), o = [], pk = []; const E = bt.map(t => { const p = Math.round(t * SR) - a, e = new Float32Array(n); if (p < 1 || p + n * H >= x.length) return null; for (let i = 0; i < n; i++) { let m = 0; for (let j = 0; j < H; j++) { const q = p + i * H + j, v = Math.abs(x[q] - 0.9 * x[q - 1]); if (v > m) m = v; } e[i] = m; } return e; });
+    E.forEach(e => { if (e) pk.push(Math.max(...e)); }); if (pk.length < 12) return 0; const th = pct(pk, 0.9) * 0.2;
+    for (const e of E) { if (!e) continue; const m = Math.max(...e); if (m < th) continue; const k = e.findIndex(v => v > m * 0.3); if (k < 3 || k > n - 8) continue; o.push(k * H / SR - 0.05); }
+    if (o.length < 12) return 0; const c = med(o); return o.filter(v => Math.abs(v - c) < 0.012).length > o.length * 0.35 ? Math.max(-0.04, Math.min(0.045, c)) : 0;
+  }
   const at = (e, t, back, fwd) => { const f = Math.round(t * FPS) - 4; let m = 0; for (let i = Math.max(0, f - back); i <= Math.min(e.length - 1, f + fwd); i++) m = Math.max(m, e[i]); return m; };   // −4: la ventana de la FFT adelanta el golpe
 
   /* parts: {drums?, bass?, vocals?, other?, mix?} con {sr, ch} · opts: {mul: 0.5|1|2, shift: pulsos, bpm} */
@@ -107,10 +114,10 @@
     const len = Math.max(...keys.map(k => M[k].length)), sum = ks => { const y = new Float32Array(len); for (const k of ks) if (M[k]) for (let i = 0; i < M[k].length; i++) y[i] += M[k][i]; return y; };
     const stems = !!(M.drums || M.bass || M.vocals), mix = M.mix || sum(keys), D = M.drums || mix, H = M.other ? sum(['other', 'bass']) : M.vocals && !M.mix ? sum(keys.filter(k => k !== 'vocals' && k !== 'drums')) : mix;
     const Dp = M.drums ? D : await percussive(mix, f => prog(0.15 + 0.15 * f, 'separando los golpes')); const fd = await flux(Dp, f => prog((M.drums ? 0.15 : 0.3) + (M.drums ? 0.4 : 0.25) * f, 'buscando el pulso')); const on = fd.a.map((v, i) => v + 0.6 * fd.k[i] + 0.5 * fd.n[i]);
-    return { M, mix, D, H, fd, on, stems, dur: len / SR, bpm0: tempoOf(on), cache: {} };
+    return { M, mix, D, Dp, H, fd, on, stems, dur: len / SR, bpm0: tempoOf(on), cache: {} };
   };
   SG.analyze = async function (P, opts, prog) {
-    opts = opts || {}; prog = prog || (() => {}); const bpm = opts.bpm || P.bpm0 * (opts.mul || 1), kb = 'b' + bpm.toFixed(2), sb = P.cache[kb] || (P.cache[kb] = straighten(beatsOf(P.on, bpm))), bt = sb.beats, { fd } = P;
+    opts = opts || {}; prog = prog || (() => {}); const bpm = opts.bpm || P.bpm0 * (opts.mul || 1), kb = 'b' + bpm.toFixed(2), sb = P.cache[kb] || (P.cache[kb] = (z => { const c = lagOf(P.M.drums || P.Dp || P.D, z.beats); z.lag = c; z.beats = z.beats.map(t => t + c); return z; })(straighten(beatsOf(P.on, bpm)))), bt = sb.beats, { fd } = P;
     // golpes en cada semicorchea
     const G = []; for (let i = 0; i < bt.length - 1; i++) for (let q = 0; q < 4; q++) G.push(bt[i] + (bt[i + 1] - bt[i]) * q / 4); const w = Math.max(2, Math.round((bt[1] - bt[0]) / 4 * FPS * 0.42)), E = {}; for (const b of 'kmnh') { const v = G.map(t => at(fd[b], t, w, w)), r = pct(v, 0.97) || 1; E[b] = v.map(x => Math.min(1.3, x / r)); }
     const ka = 'n' + kb; if (!P.cache[ka]) { const kr = P.M.bass ? null : (() => { const c = new Float32Array(12); for (const f of L.chroma({ sr: SR, ch: [P.H] })) for (let i = 0; i < 12; i++) c[i] += f.c[i]; return L.key(c); })(); P.cache[ka] = { bass: P.M.bass ? await line(P.M.bass, G, 31, 330, 8, f => prog(0.55 + 0.2 * f, 'sacando el bajo')) : await bassInMix(P.H, G, kr, f => prog(0.55 + 0.2 * f, 'sacando el bajo')), voz: P.M.vocals ? await line(P.M.vocals, G, 80, 900, 3, f => prog(0.75 + 0.1 * f, 'sacando la melodía de la voz')) : null, ch: L.chroma({ sr: SR, ch: [P.H] }) }; }
@@ -141,7 +148,7 @@
       const s0 = Math.floor(barT[b] * SR), s1 = Math.floor(barT[b + 1] * SR), rms = x => { if (!x) return -99; let s = 0, n = 0; for (let i = s0; i < s1 && i < x.length; i += 4) { s += x[i] * x[i]; n++; } return 10 * Math.log10(s / Math.max(1, n) + 1e-9); };
       const bd = N.bands ? N.bands(barT[b], barT[b + 1]) : null; B.push({ bd, d, row, ch: { r: ch.r, m: ch.m }, lv: rms(P.mix), lb: rms(P.M.bass || null), ld: rms(P.M.drums || null), vz: rms(P.M.vocals || null), cv: Array.from({ length: 4 }, (_, i) => { const x = chr[ph + b * 4 + i] || new Float32Array(12), m = Math.max(1e-6, ...x), a = x.reduce((p, q) => p + q, 0) / 12; return Array.from(x, v => (v - a) / m); }).flat(), ov: ['k', 'm', 'h'].flatMap(z => E[z].slice(g0 + b * 16, g0 + b * 16 + 16)), hard: !P.M.bass });
     }
-    const T = { sal: P.cache['s' + kb], bpm: sb.bpm, fixed: sb.fixed, key, bars, barT, B, bn, ba, bf: fold, voz: N.voz, g0, stems: P.stems, dur: P.dur }; T.scenes = sections(T); prog(1); return T;
+    const T = { sal: P.cache['s' + kb], bpm: sb.bpm, fixed: sb.fixed, lag: sb.lag, key, bars, barT, B, bn, ba, bf: fold, voz: N.voz, g0, stems: P.stems, dur: P.dur }; T.scenes = sections(T); prog(1); return T;
   };
   // ---- secciones: bloques de 4 compases que se repiten; cada escena, un bloque y sus vueltas
   const cosv = (a, b) => { let s = 0, p = 0, q = 0; for (let i = 0; i < a.length; i++) { s += a[i] * b[i]; p += a[i] * a[i]; q += b[i] * b[i]; } return s / Math.sqrt(p * q + 1e-9); };
