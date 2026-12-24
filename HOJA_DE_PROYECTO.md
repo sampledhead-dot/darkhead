@@ -92,6 +92,10 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
+- **Pendiente para la próxima versión** (peticiones suyas, 24-12-2026)
+  1. **Guardar en la nube y sincronizar entre dispositivos** (Google Drive o GitHub): dispositivo, nube o los dos. Para todas las apps.
+  2. **Abrir proyectos de Ableton Live (.als) y sets de Ableton Move (.ablbundle)** en DarkHead. «Es vital». Va después de la nube.
+  - Hecho, sin publicar: al exportar a Live, si la voz lleva dobles, octava u otros efectos de rack, va también «Audio DarkHead · Voz» (silenciada).
 - **26.12.93 (24-12-2026): canción desde acordes o tablatura, set de Move para directo y acordes más fieles**
   - **Set de Move pensado para tocar en directo** (petición suya, 24-12-2026: «tener en cuenta el límite de 8 clips por pista… los clips que se repiten sin variación, procurar no repetirlos»). Antes iban las 8 primeras escenas y el resto se perdía (a «Puntualidad», con 13, le faltaba el final y llevaba dos veces el estribillo y la estrofa).
     - `DH.move.layout` (`dh-move.js`): junta primero lo que es igual (mismas notas, aunque cambie la fuerza o la longitud del clip) y, si pasan de 8, lo que menos cambia y menos rato suena; se queda la versión que más dura.
