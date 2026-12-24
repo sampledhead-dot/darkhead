@@ -98,6 +98,17 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
     - Dos repartos: **por partes** (una columna = una parte entera; en el Move se lanza deslizando el dedo por la columna) y **clip a clip** (cada pista guarda sus clips distintos, sin ninguno repetido; se lanzan pista a pista).
     - El diálogo enseña la guía para tocarla (columnas y orden), qué partes comparten clip y qué cambia, y deja elegir la columna de cada parte o dejarla fuera.
     - Al abrir el set solo quedan lanzados los clips de la primera parte (antes, también el primero de cada pista aunque entrara más tarde). Falta comprobarlo en el Move.
+  - **Canción desde acordes o tablatura** (petición suya, 24-12-2026: «crear pegando acordes o tablaturas de bajo y guitarra»). `dh-tab.js` (`DH.tab`) y «Generar › Desde acordes o tablatura…» (`tabDialog`, `makeTab`).
+    - Lee nombres de acordes (Am o Lam), partes con título, [Am]letra, posiciones de seis números, riffs de bajo (4 y 5 cuerdas) y de guitarra (6). Se elige cuánto dura cada acorde, la forma, el estilo, el tempo y el tono.
+    - Los riffs se quedan tal cual en su pista; el resto lo compone el estilo sobre esos acordes. Si el nombre y los dedos no coinciden, avisa y usa los dedos (su «Gm» de «I'm a Monster» era un Sol mayor).
+  - **Fallos encontrados al comparar su versión de «I'm a Monster» con la original** (petición suya) y arreglados:
+    - Acordes: las vueltas parecidas se votaban juntas y ganaba la mayoría (18 de 105 compases mal). Ahora, si dos vueltas tienen acordes claramente distintos, son escenas distintas, pero solo cuando la lectura es de fiar (`T.agree` ≥ 0,82: con mezclas confusas salían 20 escenas). Queda en 95 de 105.
+    - Si el bajo aguanta una nota que no es del acorde leído, manda el bajo. Las partes empiezan donde de verdad cambia algo, y el fundido del final ya no cuenta como una parte.
+    - «Ver y corregir los acordes» en el diálogo: se cambian por escena antes de crear.
+    - Notas de paso del bajo fuera de la escala (70 de 868): `fitN` las lleva a la escala o al acorde. «riff» y «deathrock» se quedan cromáticos a propósito.
+    - Volúmenes: el 303 quedaba unos 18 dB por encima del arpegio y las cuerdas. `autoLevel` mide cada pista con sus efectos al crear una canción desde audio o acordes, y hay un botón «Equilibrar volúmenes» en Mezcla.
+    - Exportar canciones largas tardaba cada vez más por compás: `render` programa las notas de 4 en 4 segundos (111 compases, de varios minutos a unos 90 s). Los proyectos antiguos suenan idénticos (correlación 1,0000).
+  - **Límites que siguen**: desde una sola mezcla, las teclas «lo que suena» recogen notas de la voz (mejor «adaptar al estilo») y la voz no se puede conservar (hacen falta las pistas sueltas; el diálogo lo dice).
   - Exportar a Live: cada clip MIDI lleva la tonalidad de la canción. Antes solo la llevaba el set, y al elegir un clip Live enseñaba Do mayor.
 - **26.12.92: canción desde un enlace** (petición suya: «que no solo se pueda subir audio para crear una canción, también un enlace de YouTube»)
   - «Generar › Desde un audio o enlace…» abre un diálogo con las dos vías: archivos (como antes) o un enlace. El enlace usa `SH.media` de `sh-core.js`, igual que SampledHead App y el Transcriptor: yt-dlp en el programa de escritorio, NewPipeExtractor en la app de Android y, en la web, solo enlaces directos a un archivo (YouTube no deja leer su audio desde otra página; el diálogo lo dice).

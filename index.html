@@ -137,7 +137,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 .dlg.on{display:flex}
 .dlg>div{background:var(--panel);border-radius:14px;padding:14px;max-width:560px;width:100%;max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
 .dlg>div>.f{flex:none}
-.mvg{border-collapse:collapse;font-size:12px;width:100%}.mvg td,.mvg th{padding:3px 4px;text-align:center;border-bottom:1px solid #2a2e36}.mvg td:first-child{text-align:left}.mvc{display:flex;flex-direction:column;gap:6px;padding-top:8px}.mvc label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}.mvc select{width:140px;flex:none}#mvD summary{cursor:pointer;padding:6px 0}
+.mvg{border-collapse:collapse;font-size:12px;width:100%}.mvg td,.mvg th{padding:3px 4px;text-align:center;border-bottom:1px solid #2a2e36}.mvg td:first-child{text-align:left}.mvc{display:flex;flex-direction:column;gap:6px;padding-top:8px}.mvc label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}.mvc select{width:140px;flex:none}.mvc input{width:68%;flex:none}#mvD summary,#sgA summary{cursor:pointer;padding:6px 0}
 .dlg h2{margin:0;font:700 18px 'Barlow Condensed',sans-serif;letter-spacing:.04em}
 .plist{display:flex;flex-direction:column;gap:5px}.plist button{display:flex;justify-content:space-between}
 @media (max-width:420px){.brand b{display:none}header{gap:4px;padding-left:8px;padding-right:8px}.tb{min-width:42px;padding:0 8px}.bpm input{width:40px}.bpm small{display:none}#pos{min-width:30px}
@@ -261,7 +261,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
     </div>
     <div class="bsec"><div class="bt">Instrumentos y partes <small>lo que elijas aquí no lo cambia el estilo</small></div><div id="gTrk"></div></div>
     <div class="bgrp c3"><button id="gSong" style="background:var(--c5);color:#101216">Canción entera</button><button id="gScene">Escena</button><button id="gClip">Clip</button></div>
-    <div class="bgrp c2"><button id="gRestyle">Cambiar de estilo…</button><button id="gAudio">Desde un audio o enlace…</button></div><input type="file" id="gAudioIn" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg,.zip" multiple hidden>
+    <div class="bgrp c3"><button id="gRestyle">Cambiar de estilo…</button><button id="gAudio">Desde un audio o enlace…</button><button id="gTab">Desde acordes o tablatura…</button></div><input type="file" id="gAudioIn" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg,.zip" multiple hidden>
     <div class="bsec" id="sIA" style="--acc:#e58ac2"><div class="bt">Escribir con IA <small id="iaWho"></small></div>
       <textarea id="iaText" rows="3" placeholder="Por ejemplo: como Bauhaus, pero más lento; que el bajo conteste a la caja y el estribillo entre con todo"></textarea>
       <div class="chips" id="iaIdeas"><button data-t="Post-punk frío a 140, bajo agudo que lleva la melodía, batería seca y estribillo con cuerdas">Post-punk frío</button><button data-t="EBM a 124 con secuencia de semicorcheas, bajo a contratiempo y un puente casi vacío">EBM</button><button data-t="Dream pop a 92, acordes largos y arpegio de guitarra, bajo muy sencillo">Dream pop</button><button data-t="Dub gótico a 78, mucho espacio, rim con eco y bajo profundo">Dub gótico</button></div>
@@ -273,7 +273,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
   </section>
   <!-- MEZCLA -->
   <section class="view" id="v-mezcla" style="--acc:var(--c3)">
-    <div class="bsec"><div class="bt">Mezclador <small id="mxInfo"></small></div><div class="mxrow" id="mx"></div></div>
+    <div class="bsec"><div class="bt">Mezclador <small id="mxInfo"></small></div><div class="mxrow" id="mx"></div><button id="mxAuto">Equilibrar volúmenes</button></div>
     <div class="bsec fold" id="sMixP"><div class="bt">Mezcla completa <small id="mixName"></small></div>
       <div class="row"><select id="mixPre" style="flex:1"></select><button id="mixApply" style="flex:none">Aplicar</button></div>
     </div>
@@ -356,6 +356,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 <script src="dh-master-presets.js"></script>
 <script src="dh-loop.js"></script>
 <script src="dh-song.js"></script>
+<script src="dh-tab.js"></script>
 <script src="dh-sync.js"></script>
 <script src="dh-move.js"></script>
 <script src="dh-live-tpl.js"></script>

@@ -188,9 +188,11 @@
     return out;
   }
   // ---------------- bajo
+  // nota de paso que no choque: si no es de la escala ni del acorde, la siguiente que lo sea (la séptima menor sobre un acorde mayor chocaba)
+  const fitN = (p, ch, sc, root) => { const ok = q => (((q - ch.root) % 12 + 12) % 12) === 0 || (ch.tri || []).some(x => (x - q) % 12 === 0) || DH.SCALES[sc].st.includes(((q - root) % 12 + 12) % 12); return ok(p) ? p : ok(p + 1) ? p + 1 : ok(p - 1) ? p - 1 : p; };
   function bassBar(kind, ch, next, sc, root, R, motif, sec, bar) {
-    const r = inRange(ch.root, 28, 39), f5 = r + 7, oc = r + 12, out = [];
-    const N = (s, len, p, v) => out.push({ t: s / 4, d: len / 4 * 0.92, p, v: v == null ? 0.82 : v });
+    const r = inRange(ch.root, 28, 39), f5 = r + 7, oc = r + 12, out = [], free = kind === 'riff' || kind === 'deathrock';   // estos dos llevan el semitono a propósito
+    const N = (s, len, p, v) => out.push({ t: s / 4, d: len / 4 * 0.92, p: free ? p : fitN(p, ch, sc, root), v: v == null ? 0.82 : v });
     const nr = next ? inRange(next.root, 28, 39) : r;
     switch (kind) {
       case 'adams': case 'motorik': case 'punk':
@@ -252,7 +254,7 @@
   let lastVoicing = null;
   function voice(tri, lo, n) { const t = tri.slice(0, n).map(x => inRange(x, lo, lo + 11)).sort((a, b) => a - b); if (lastVoicing) { /* conducción de voces sencilla */ const c = lastVoicing.reduce((a, b) => a + b, 0) / lastVoicing.length; const m = t.reduce((a, b) => a + b, 0) / t.length; if (m - c > 6) t[t.length - 1] -= 12; if (c - m > 6) t[0] += 12; t.sort((a, b) => a - b); } lastVoicing = t; return t; }
   function partBar(role, ch, sc, root, R, motif, sec, bar) {
-    const out = [], N = (s, len, p, v) => out.push({ t: s / 4, d: len / 4, p, v: v == null ? 0.75 : v });
+    const out = [], N = (s, len, p, v) => out.push({ t: s / 4, d: len / 4, p: /secuencia|poli|linea/.test(role) ? fitN(p, ch, sc, root) : p, v: v == null ? 0.75 : v });
     switch (role) {
       case 'cuerdas': voice(ch.tri, 55, 3).forEach(p => N(0, 16, p, 0.7)); break;
       case 'pad': voice(ch.tri, 53, 4).forEach(p => N(0, 16, p, 0.65)); break;
