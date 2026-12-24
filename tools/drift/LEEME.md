@@ -1,0 +1,1 @@
+Ajuste de los presets de DarkHead al Drift del Move (24-12-2026). `ref.js` y `refcore.cjs` sacan cómo suena cada preset en la app; `fit2.py` lo compara con el motor del Move (MoveLab, en local) y busca corte, envolvente, filtro y ganancia. El resultado se copia a `FIT` en `dh-movesint.js`. Las rutas son las del espacio de trabajo donde se hizo.

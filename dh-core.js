@@ -542,7 +542,7 @@
       const vg = ctx.createGain(), flt = ctx.createBiquadFilter(), amp = ctx.createGain();
       flt.type = P.f[0]; flt.Q.value = P.f[2]; const cut = Math.min(18000, P.f[1] * this.cut * (1 + (P.f[4] || 0) * (note - 60) / 24) * (0.6 + 0.4 * vel));
       const env = P.f[3] || 0, fe = P.fe, ae = P.ae.slice(); ae[0] *= this.atk; ae[3] *= this.rel;
-      flt.frequency.setValueAtTime(cut, t); if (env > 0) { flt.frequency.linearRampToValueAtTime(Math.min(18000, cut * (1 + env * 4)), t + fe[0] + 0.001); flt.frequency.setTargetAtTime(Math.min(18000, cut * (1 + env * 4 * fe[2])), t + fe[0], fe[1] / 3 + 0.001); }
+      flt.frequency.setValueAtTime(cut, t); if (env > 0) { flt.frequency.linearRampToValueAtTime(Math.min(18000, cut * (1 + env * 4)), t + fe[0] + 0.001); flt.frequency.setTargetAtTime(Math.min(18000, cut * (1 + env * 4 * fe[2])), t + fe[0] + 0.001, fe[1] / 3 + 0.001); }   // después de la rampa: si empieza antes, la rampa la pisa y el filtro no se cierra
       vg.gain.value = 0.22 * (0.35 + 0.65 * vel);
       const oscs = [];
       if (P.org) {

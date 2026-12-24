@@ -1,0 +1,5 @@
+// node ref.js → /tmp/drift/ref_<id>.f32: cómo suena cada preset en la app (sinte nuevo) · los de siempre salen de ref.html (navegador)
+const fs=require('fs'),path=require('path'),DHS=require('../../dh-sinte.js');fs.mkdirSync('/tmp/drift',{recursive:true});
+const seq=u=>u==='b'?[[0,.7,33,110],[1,.25,45,110],[1.5,.25,40,60],[2,.7,38,90]]:[[0,.7,57,110],[1,.25,64,110],[1.5,.25,69,60],[2,.7,52,90]];
+(async()=>{await DHS.ready();const list=[];for(const q of DHS.PRESETS){const v=q.v.slice(),i=k=>DHS.P[k];if(v[i('fm')])continue;v[i('chorus')]=0;if(v[i('o2lvl')]>0&&Math.abs(v[i('o2cents')])<100)v[i('o2cents')]=100;const S=44100,ev=[];seq(q.u).forEach((n,k)=>{ev.push({t:n[0],on:1,n:n[2],v:n[3]/127,i:k},{t:n[0]+n[1],n:n[2],i:k})});const[L]=DHS.render({sr:S,frames:S*3,v,events:ev});fs.writeFileSync('/tmp/drift/ref_'+q.id+'.f32',Buffer.from(L.buffer));list.push({id:q.id,u:q.u,v:Array.from(v),PN:DHS.PN,seq:seq(q.u)})}
+fs.writeFileSync('/tmp/drift/dhs.json',JSON.stringify(list));console.log(list.length)})();

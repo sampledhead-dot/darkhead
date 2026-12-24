@@ -92,7 +92,7 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
-- **26.12.97 (pendiente de publicar)** — DarkHead pensada para tocar en directo con el Ableton Move (petición del 24-12-2026: «lo que move no
+- **26.12.98 (24-12-2026)** — DarkHead pensada para tocar en directo con el Ableton Move (petición del 24-12-2026: «lo que move no
   tiene lo ocultamos», las cuatro pistas para la música y la voz cantada en vivo). Medido con el motor del Move 2.1.6 en privado.
   - **Modo Move** (Mezcla, encendido de serie): cada pista elige sus **dos efectos del Move** (`fx.mv`; automático o a mano) y quedan vivos en la
     máquina: Saturator, Chorus-Ensemble, Phaser-Flanger, Auto Pan-Tremolo, Redux, Delay y Reverb. Lo demás va grabado en la muestra y queda
@@ -105,6 +105,20 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   - El cruce de «graves limpios» realza unos 6 dB alrededor del corte (en Web Audio la Q de esos filtros va en dB). Se deja porque es el sonido
     de siempre, pero se graba en la muestra (`fx.xoKeep`): sin eso el bajo con chorus salía 4 dB flojo en el Move.
   - Al abrir, «Equilibrar volúmenes» ya no toca las pistas grabadas.
+  - Niveles medidos en el motor: el ajuste por pista (`C.fix`) tenía un tope de −14 dB que dejaba las teclas con acordes hasta 6 dB fuertes, y encender
+    la modulación sube la pista unos 3 dB en la app al pasar de mono a estéreo (`C.mg`). Mezcla completa a 1 dB o menos en tres estilos.
+  - **El filtro de los sintes de siempre se cierra** (aprobado por el usuario el 24-12-2026, sabiendo que cambia el sonido de las canciones ya hechas).
+    `Synth.noteOn`: `setTargetAtTime` empezaba 1 ms antes de acabar la rampa y esta lo pisaba. Lo que más cambia: Secuencia MS-20 (mucho más oscura y
+    percutiva), Secuencia SH-101, Arpegio Frío y Juno Brass; los pads, poco. El volumen cambia menos de 1 dB (`DH.TRIM`: MS-20 −0,5, Ruido Industrial +1).
+    `fromCore` lleva la envolvente de verdad y `FIT` está repetido para los 11 que van con Drift (`tools/drift/fit3.py`).
+  - Unido con la 26.12.97: con Drift, los dos efectos son los elegidos en el Modo Move; el chorus propio del sinte entra solo si no hay otro. Primero
+    repasa y arregla `SH.move.check`, y después `DH.move.check` bloquea lo que quede mal.
+- **26.12.97 (24-12-2026): sintes del Move en el set y repaso común** (petición suya: «añade todo lo aprendido de Move a las otras apps»)
+  - **«Sintes del Move (Drift)»** en la ventana de Move: el bajo, el sinte y las teclas van como instrumento Drift del propio Move, no como muestra. Sus mandos mueven filtro, resonancia, envolvente del filtro, pulso y cola. `dh-movesint.js` (`DH.moveSint`) calcula los parámetros desde nuestros presets; no se copia ninguno de Ableton.
+    - 35 presets ajustados uno a uno (`FIT`: ganancia, corte, envolvente y tipo de filtro) comparando el Drift con el sonido de la app en el motor 2.1.6. Los demás van con muestras, como antes, y se avisa: FM, órgano, coro, ruido, BassHead, guitarras y «Pedal profundo», «Cuerdas heladas», «Coro sintético», «Barrido oscuro», «Pad Disintegration» y «Zumbido fijo».
+    - La distorsión, la compresión y el ampli de la pista no van con Drift. El Move deja dos efectos por pista: van los dos que más pesan entre chorus, eco y reverb.
+  - Antes de guardar, `SH.move.check` repasa el set y la ventana final dice lo que ha arreglado.
+  - Herramientas del ajuste: `tools/drift/`.
 - **26.12.96 (24-12-2026)** — a partir de «Bluebird» (24-12-2026: «bastante diferente a lo original»)
   - **Batería desde pistas separadas** (`stemHits` en `dh-song.js`): se lee por niveles y no por subida relativa. Antes, el chasquido del bombo contaba como caja y charles: en «Bluebird» había una caja en cada bombo. Caja: de 0,61 a 0,97 de acierto; bombo, de 0,96 a 1. Ajustado con 11 estilos de DarkHead y «Bluebird»; el charles acierta algo menos que antes en algunos estilos y más en otros.
   - **Dónde está el uno**: cuentan también las entradas y los cortes de batería y bajo, y la caja en 2 y 4. En «Bluebird» estaba dos pulsos desplazado.
