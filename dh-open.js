@@ -1,4 +1,4 @@
-/* DarkHead — abrir proyectos de Ableton Live (.als, carpeta o .zip) y sets de Ableton Move (.ablbundle) (26.12.95).
+/* DarkHead — abrir proyectos de Ableton Live (.als, carpeta o .zip) y sets de Ableton Move (.ablbundle) (26.12.96).
  *   DH.open.read(files)          → P: el proyecto leído, sin decidir nada
  *   DH.open.scenes(P, 'ses'|'arr') → partes (las escenas de Session, o el Arrangement cortado en partes)
  *   DH.open.plan(P, view)        → propuesta: qué pista del proyecto va a cuál de las 4 y con qué sonido

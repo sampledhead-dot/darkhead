@@ -92,7 +92,7 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
-- **Hecho, sin publicar (irá en la 26.12.96)** — a partir de «Bluebird» (24-12-2026: «bastante diferente a lo original»)
+- **26.12.96 (24-12-2026)** — a partir de «Bluebird» (24-12-2026: «bastante diferente a lo original»)
   - **Batería desde pistas separadas** (`stemHits` en `dh-song.js`): se lee por niveles y no por subida relativa. Antes, el chasquido del bombo contaba como caja y charles: en «Bluebird» había una caja en cada bombo. Caja: de 0,61 a 0,97 de acierto; bombo, de 0,96 a 1. Ajustado con 11 estilos de DarkHead y «Bluebird»; el charles acierta algo menos que antes en algunos estilos y más en otros.
   - **Dónde está el uno**: cuentan también las entradas y los cortes de batería y bajo, y la caja en 2 y 4. En «Bluebird» estaba dos pulsos desplazado.
   - **Abrir lo exportado desde DarkHead** (`setNote`, `setFind`): al exportar a Live o al Move se apunta la mezcla en el aparato («set:<nombre>») y al abrirlo vuelven efectos, volúmenes, envíos, máster y vueltas. Antes se ponían los efectos del estilo que hubiera abierto. Sin mezcla apuntada, «Sin efectos».
