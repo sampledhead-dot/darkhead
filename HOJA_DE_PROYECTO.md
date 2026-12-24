@@ -92,6 +92,13 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
+- **26.12.97 (24-12-2026): sintes del Move en el set y repaso común** (petición suya: «añade todo lo aprendido de Move a las otras apps»)
+  - **«Sintes del Move (Drift)»** en la ventana de Move: el bajo, el sinte y las teclas van como instrumento Drift del propio Move, no como muestra. Sus mandos mueven filtro, resonancia, envolvente del filtro, pulso y cola. `dh-movesint.js` (`DH.moveSint`) calcula los parámetros desde nuestros presets; no se copia ninguno de Ableton.
+    - 35 presets ajustados uno a uno (`FIT`: ganancia, corte, envolvente y tipo de filtro) comparando el Drift con el sonido de la app en el motor 2.1.6. Los demás van con muestras, como antes, y se avisa: FM, órgano, coro, ruido, BassHead, guitarras y «Pedal profundo», «Cuerdas heladas», «Coro sintético», «Barrido oscuro», «Pad Disintegration» y «Zumbido fijo».
+    - La distorsión, la compresión y el ampli de la pista no van con Drift. El Move deja dos efectos por pista: van los dos que más pesan entre chorus, eco y reverb.
+  - Antes de guardar, `SH.move.check` repasa el set y la ventana final dice lo que ha arreglado.
+  - Herramientas del ajuste: `tools/drift/`.
+  - **Visto y sin tocar**: en los sintes de `DH.SYNTH_PRESETS` el filtro no baja después del ataque (`setTargetAtTime` empieza 1 ms antes de que acabe la rampa y la rampa lo pisa). Corregirlo cambia el sonido de las canciones hechas: lo decide el usuario.
 - **26.12.96 (24-12-2026)** — a partir de «Bluebird» (24-12-2026: «bastante diferente a lo original»)
   - **Batería desde pistas separadas** (`stemHits` en `dh-song.js`): se lee por niveles y no por subida relativa. Antes, el chasquido del bombo contaba como caja y charles: en «Bluebird» había una caja en cada bombo. Caja: de 0,61 a 0,97 de acierto; bombo, de 0,96 a 1. Ajustado con 11 estilos de DarkHead y «Bluebird»; el charles acierta algo menos que antes en algunos estilos y más en otros.
   - **Dónde está el uno**: cuentan también las entradas y los cortes de batería y bajo, y la caja en 2 y 4. En «Bluebird» estaba dos pulsos desplazado.
