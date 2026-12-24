@@ -111,6 +111,14 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
     `Synth.noteOn`: `setTargetAtTime` empezaba 1 ms antes de acabar la rampa y esta lo pisaba. Lo que más cambia: Secuencia MS-20 (mucho más oscura y
     percutiva), Secuencia SH-101, Arpegio Frío y Juno Brass; los pads, poco. El volumen cambia menos de 1 dB (`DH.TRIM`: MS-20 −0,5, Ruido Industrial +1).
     `fromCore` lleva la envolvente de verdad y `FIT` está repetido para los 11 que van con Drift (`tools/drift/fit3.py`).
+  - **Batería por golpe**: bombo, caja y toms salen con el Punch del Move puesto a cero en su celda, listo en las ruedas; en la ventana del set se puede
+    pedir ya con pegada (0,35, con el volumen compensado). Los golpes flojos se oscurecen con el filtro de la celda según la fuerza, medido en la app
+    con un golpe flojo y otro fuerte de cada pieza (`DH.move.darker`). A cero, los efectos de celda no cambian el sonido. Sub Osc apenas se nota.
+  - **Drift con las 8 ruedas**: Filtro, Resonancia, Env filtro, Pulso (si lo hay), Cola, y Ataque, Vibrato, Ruido, Deriva, Portamento o Caída hasta
+    llenar. Las añadidas empiezan a cero en el valor del preset y solo suben. Nuevo: el bajo Moog de BassHead. Siguen con muestras, porque no se parecen
+    ni con el ajuste ampliado (`tools/drift/fit5.py`): Pedal profundo, Cuerdas heladas y Reese; Coro, Barrido, Pad Disintegration y Zumbido, sin repetir.
+  - **«Probar en el Move»** en la ventana final (`SH.move.probar`, común): con MoveLab abierto en el ordenador, el motor de verdad toca la parte elegida
+    y «Comparar con la app» da la diferencia de volumen, graves, medios y agudos de cada pista. Si el set no vale, dice por qué.
   - Unido con la 26.12.97: con Drift, los dos efectos son los elegidos en el Modo Move; el chorus propio del sinte entra solo si no hay otro. Primero
     repasa y arregla `SH.move.check`, y después `DH.move.check` bloquea lo que quede mal.
 - **26.12.97 (24-12-2026): sintes del Move en el set y repaso común** (petición suya: «añade todo lo aprendido de Move a las otras apps»)
