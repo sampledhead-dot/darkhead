@@ -231,14 +231,16 @@
       this.dk = c.createGain();   // bajar la pista con cada bombo o caja
     }
     // rack: un solo nodo por pista con toda la cadena; se crea la primera vez que hace falta
-    rackNode(fx) {
-      if (!this.ctx._dhRackOk || this.noRack || !DH.rackOn(fx)) return null;
-      const L = fx.rack.filter(e => e.on).map(e => ({ t: e.t, on: 1, p: Object.assign({}, e.p), id: e.id })), key = JSON.stringify(L);
+    // los dos huecos del Move (fx.mvs) van detrás del rack, en el mismo nodo; si el rack va lo primero, en otro (rk2)
+    rackNode(fx, two) {
+      const mv = DH.MVFX ? DH.MVFX.live(fx) : [], pre = fx.rackPos === 'pre' && DH.rackOn(fx), src = two ? (pre ? mv : []) : (DH.rackOn(fx) ? fx.rack.filter(e => e.on) : []).concat(pre ? [] : mv); if (!this.ctx._dhRackOk || this.noRack || !src.length) return null;
+      const L = src.map(e => ({ t: e.t, on: 1, p: Object.assign({}, e.p), id: e.id })), key = JSON.stringify(L); if (two) return this.rk2 = this.nodeOf(this.rk2, L, key, 'rkKey2');
       if (!this.rk) this.rk = new AudioWorkletNode(this.ctx, 'dh-rack', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit', processorOptions: { rack: L, bpm: this.bpm, t0: this.t0 } }), this.rk.onprocessorerror = e => { if (this.bus.onfail) this.bus.onfail(this, 'rack', e && e.message || 'el procesador se ha parado'); }, this.rk.port.onmessage = e => { if (e.data && e.data.bad && this.bus.onfail) this.bus.onfail(this, 'efecto', e.data.bad + ': ' + e.data.why); };
       else if (key !== this.rkKey) this.rk.port.postMessage({ rack: L });
       this.rkKey = key; return this.rk;
     }
-    clock(bpm, t0) { if (bpm) this.bpm = bpm; if (t0 != null) this.t0 = t0; if (this.rk) this.rk.port.postMessage({ bpm: this.bpm, t0: this.t0 }); }
+    nodeOf(nd, L, key, kk) { if (!nd) { nd = new AudioWorkletNode(this.ctx, 'dh-rack', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit', processorOptions: { rack: L, bpm: this.bpm, t0: this.t0 } }); nd.onprocessorerror = e => { if (this.bus.onfail) this.bus.onfail(this, 'rack', e && e.message || 'el procesador se ha parado'); }; } else if (key !== this[kk]) nd.port.postMessage({ rack: L }); this[kk] = key; return nd; }
+    clock(bpm, t0) { if (bpm) this.bpm = bpm; if (t0 != null) this.t0 = t0; for (const k of [this.rk, this.rk2]) if (k) k.port.postMessage({ bpm: this.bpm, t0: this.t0 }); }
     duckAt(t, amt, rel) { const g = this.dk.gain, k = Math.max(t, this.ctx.currentTime); g.setTargetAtTime(1 - amt, k, 0.004); g.setTargetAtTime(1, k + 0.035, Math.max(0.02, rel / 2.5)); }
     duckOff(t) { this.dk.gain.cancelScheduledValues(t); this.dk.gain.setTargetAtTime(1, t, 0.02); }
     // «graves limpios»: por debajo del corte la señal no pasa por saturación ni modulación (Linkwitz-Riley de 4.º orden)
@@ -248,12 +250,12 @@
       return this.xo = { input: i, low: dl, output: h2, late: v => { dl.delayTime.value = v ? DRV / c.sampleRate : 0; }, f: v => { for (const b of [l1, l2, h1, h2]) b.frequency.value = v; } };
     }
     // vuelve a crear el rack (o lo quita del todo) sin tocar los ajustes de la pista
-    resetRack(off) { if (this.rk) { try { this.rk.disconnect(); } catch (e) {} this.rk.onprocessorerror = null; } this.rk = null; this.rkKey = ''; this.noRack = !!off; this.key = null; try { this.in.disconnect(); this.vol && this.hp.disconnect(); } catch (e) {} }
+    resetRack(off) { for (const k of [this.rk, this.rk2]) if (k) { try { k.disconnect(); } catch (e) {} k.onprocessorerror = null; } this.rk = this.rk2 = null; this.rkKey = this.rkKey2 = ''; this.noRack = !!off; this.key = null; try { this.in.disconnect(); this.vol && this.hp.disconnect(); } catch (e) {} }
     // dos puntos de escucha (entrada y salida de la pista) para saber si algo se ha quedado mudo
     probe() { if (!this.a1) { const an = () => { const a = this.ctx.createAnalyser(); a.fftSize = 2048; a.smoothingTimeConstant = 0; return a; }; this.a1 = an(); this.a2 = an(); this.pb = new Float32Array(2048); this.in.connect(this.a1); this.pan.connect(this.a2); } const pk = a => { a.getFloatTimeDomainData(this.pb); let p = 0; for (const v of this.pb) p = Math.max(p, Math.abs(v)); return p; }; return [pk(this.a1), pk(this.a2)]; }
     // conecta solo los módulos que están en uso (lo que no suena no gasta CPU)
     wire(fx) {
-      const rk = this.rackNode(fx), pre = fx.rackPos === 'pre', on = [this.in];
+      const pre = fx.rackPos === 'pre' && DH.rackOn(fx), rk = this.rackNode(fx), rk2 = this.rackNode(fx, true), on = [this.in];
       if (rk && pre) on.push(rk);
       if (fx.hp > 0) on.push(this.hp);
       if (fx.lo || fx.mid || fx.hi) on.push(this.lo, this.mid, this.hi);
@@ -262,20 +264,21 @@
       if (fx.drive > 0) on.push(this.drive);
       if (fx.mod && fx.modAmt > 0) on.push(this.mod);
       const pad = this.pad && !(fx.drive > 0); if (pad) on.push(this.pd);
-      if (rk && !pre) on.push(rk);
+      if (rk && !pre) on.push(rk); if (rk2) on.push(rk2);
       if (fx.duck > 0) on.push(this.dk);
       on.push(this.vol);
-      const key = on.map(n => n === this.in ? 'i' : n === this.hp ? 'h' : n === this.lo ? 'e' : n === this.comp ? 'c' : n === this.drive ? 'd' : n === this.mod ? 'm' : n === this.vol ? 'v' : n === this.xo ? 'x' : n === this.rk ? 'r' : n === this.dk ? 'k' : n === this.pd ? 'p' : '').join('');
+      const key = on.map(n => n === this.in ? 'i' : n === this.hp ? 'h' : n === this.lo ? 'e' : n === this.comp ? 'c' : n === this.drive ? 'd' : n === this.mod ? 'm' : n === this.vol ? 'v' : n === this.xo ? 'x' : n === this.rk ? 'r' : n === this.rk2 ? 'q' : n === this.dk ? 'k' : n === this.pd ? 'p' : '').join('');
       if (key === this.key) return; this.key = key;
-      for (const n of [this.in, this.hp, this.hi, this.mk, this.drive.output, this.mod.output, this.dk, this.pd].concat(this.rk ? [this.rk] : [])) try { n.disconnect(); } catch (e) {}
+      for (const n of [this.in, this.hp, this.hi, this.mk, this.drive.output, this.mod.output, this.dk, this.pd].concat([this.rk, this.rk2].filter(Boolean))) try { n.disconnect(); } catch (e) {}
       this.lo.disconnect(); this.mid.disconnect(); this.comp.disconnect(); this.lo.connect(this.mid); this.mid.connect(this.hi); this.comp.connect(this.mk);
-      if (this.xo) { try { this.xo.low.disconnect(); this.xo.output.disconnect(); } catch (e) {} if (xo) xo.low.connect(pad ? this.pd : rk && !pre ? rk : fx.duck > 0 ? this.dk : this.vol); }
+      if (this.xo) { try { this.xo.low.disconnect(); this.xo.output.disconnect(); } catch (e) {} if (xo) xo.low.connect(pad ? this.pd : rk && !pre ? rk : rk2 ? rk2 : fx.duck > 0 ? this.dk : this.vol); }
       const outOf = n => n === this.lo ? this.hi : n === this.comp ? this.mk : n.output || n, inOf = n => n.input || n;
       const seq = on.filter(n => n !== this.mid && n !== this.hi && n !== this.mk);
       for (let i = 0; i < seq.length - 1; i++) outOf(seq[i]).connect(inOf(seq[i + 1]));
       if (this.a1) this.in.connect(this.a1);
     }
     set(tr, fx, on) {
+      if (DH.MVFX) fx = DH.MVFX.eff(fx, tr.inst === 'drums' || tr.inst === 'pads');
       const c = this.ctx, t = c.currentTime, f = DH.EQF[this.id] || DH.EQF.synth, off = !!c.startRendering;   // al exportar, los valores entran de golpe (sin rampa en el primer golpe)
       const to = (p, v, k) => { if (off) p.value = v; else p.setTargetAtTime(v, t, k); };
       this.wire(fx);
@@ -304,10 +307,10 @@
   // live: 'full' (cadena completa), 'lite' (sin multibanda ni exciter; imager de una banda), 'off'
   DH.masterParams = function (preset, m, live) {
     const MD = G.MasterDSP && G.MasterDSP.defaults ? G.MasterDSP.defaults() : { bypass: 0, inG: 0, outG: 0, eq: [], cp: null, dy: null, ex: null, tp: null, im: null, mx: null };
-    const pr = preset ? JSON.parse(JSON.stringify(preset.p)) : {};
+    const mv = !!(m.mvs && DH.MVFX), pr = preset && !mv ? JSON.parse(JSON.stringify(preset.p)) : {};   // con los dos huecos del Move puestos, detrás solo queda el limitador
     const p = Object.assign(MD, pr);
     if (!p.mx) p.mx = { g: 0, c: -1, ch: 0, mo: 2 };   // siempre con techo: nada pasa de −1 dB
-    p.mx.g = (p.mx.g || 0) + (m.push || 0); if (m.ceil != null) p.mx.c = m.ceil;
+    p.mx.g = (p.mx.g || 0) + (mv ? 0 : m.push || 0); if (m.ceil != null) p.mx.c = m.ceil;
     if (live === 'lite') { p.dy = null; p.ex = null; if (p.im && p.im.n > 1) p.im = { n: 1, x: [], w: [p.im.w.reduce((a, b) => a + b, 0) / p.im.w.length] }; }
     return p;
   };
@@ -358,12 +361,14 @@
       try { this.mono.disconnect(); } catch (e) {} this.out.connect(this.mono); this.mono.connect(m === 'mono' ? c.destination : this.spk[0]);
     }
     vozIn() { if (!this.vz) this.vz = new Strip(this.ctx, 'voz', this.sum, this); return this.vz.in; }   // canal de la voz (fuera de las 4 pistas)
-    clock(bpm, t0) { if (this.vz) this.vz.clock(bpm, t0); this.strips.forEach(s => s && s.clock(bpm, t0)); }
+    clock(bpm, t0) { if (bpm) this.bpm = bpm; if (t0 != null) this.t0 = t0; if (this.mrk) this.mrk.port.postMessage({ bpm: this.bpm, t0: this.t0 }); if (this.vz) this.vz.clock(bpm, t0); this.strips.forEach(s => s && s.clock(bpm, t0)); }
     // golpe de batería a la hora t: baja las pistas que lo tengan puesto
     duck(S, note, t) { const w = note === 36 ? 'kick' : note === 38 || note === 42 ? 'snare' : ''; if (!w) return; S.tracks.forEach((tr, i) => { const f = tr.fx, s = this.strips[i]; if (tr.inst !== 'drums' && s && f && f.duck > 0 && f.duckBy === w) s.duckAt(t, Math.min(0.97, f.duck), f.duckT || 0.18); }); }
     route() {
       try { this.sum.disconnect(); } catch (e) {} if (this.node) try { this.node.disconnect(); } catch (e) {}
-      if (this.node && this.liveMode !== 'off') { this.sum.connect(this.node); this.node.connect(this.fader); } else this.sum.connect(this.fader);
+      if (this.mrk) try { this.mrk.disconnect(); this.mpre.disconnect(); } catch (e) {}
+      const mk = this.mrkOn && this.liveMode !== 'off'; if (mk) { this.sum.connect(this.mpre); this.mpre.connect(this.mrk); }
+      if (this.node && this.liveMode !== 'off') { (mk ? this.mrk : this.sum).connect(this.node); this.node.connect(this.fader); } else (mk ? this.mrk : this.sum).connect(this.fader);
     }
     apply(S, bpm) {
       const vz = S.voz && S.voz.on ? S.voz : null, anySolo = S.tracks.some(t => t.solo) || !!(vz && vz.solo); if (vz) { this.vozIn(); if (this.vz.bpm !== bpm) this.vz.clock(bpm); } this.strips.forEach(s => { if (s && s.bpm !== bpm) s.clock(bpm); });
@@ -377,9 +382,11 @@
     }
     setMaster(m, force) {
       const ls = this.liveSetting || m.live || 'auto', live = ls === 'auto' ? (this.light ? 'lite' : 'full') : ls;
-      if (live !== this.liveMode) { this.liveMode = live; this.route(); }
+      const L = m.mvs && DH.MVFX && this.ctx._dhRackOk ? DH.MVFX.live(m).map(e => ({ t: e.t, on: 1, p: Object.assign({}, e.p), id: e.id })) : null, was = this.mrkOn; this.mrkOn = !!L;
+      if (L) { const k = JSON.stringify(L); if (!this.mrk) { this.mpre = this.ctx.createGain(); this.mrk = new AudioWorkletNode(this.ctx, 'dh-rack', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit', processorOptions: { rack: L, bpm: this.bpm || 120, t0: this.t0 || 0 } }); } else if (k !== this.mrkKey) this.mrk.port.postMessage({ rack: L }); this.mrkKey = k; this.mpre.gain.value = dB(m.push || 0); }
+      if (live !== this.liveMode || was !== this.mrkOn) { this.liveMode = live; this.route(); }
       if (!this.node) return;
-      const key = JSON.stringify([m.preset, m.push, m.ceil, live]); if (key === this.lastPreset && !force) return; this.lastPreset = key;
+      const key = JSON.stringify([m.preset, m.push, m.ceil, live, !!L]); if (key === this.lastPreset && !force) return; this.lastPreset = key;
       this.node.port.postMessage({ p: DH.masterParams(DH.masterPreset(m.preset), m, live === 'off' ? 'full' : live) });
     }
   };
