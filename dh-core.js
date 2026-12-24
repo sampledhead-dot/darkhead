@@ -471,7 +471,8 @@
       inp.connect(hp); hp.connect(l); l.connect(lp); lp.connect(r); r.connect(fb); fb.connect(l);
       l.connect(mg, 0, 0); r.connect(mg, 0, 1); mg.connect(out);
       const o = { input: inp, output: out };
-      o.set = (sec, feed, tone) => { l.delayTime.value = sec; r.delayTime.value = sec; fb.gain.value = Math.min(0.92, feed); lp.frequency.value = tone || 3200; };
+      const lag = (ctx.renderQuantumSize || 128) / ctx.sampleRate;   // Chrome alarga cada vuelta un bloque: con 1024, 23 ms por vuelta y el eco se iba de tempo
+      o.set = (sec, feed, tone) => { l.delayTime.value = sec; r.delayTime.value = Math.max(0, sec - lag); fb.gain.value = Math.min(0.92, feed); lp.frequency.value = tone || 3200; };
       o.set(0.375, 0.35); return o;
     },
     reverb(ctx) {
@@ -559,7 +560,7 @@
       amp.gain.setValueAtTime(0, t); amp.gain.linearRampToValueAtTime(1, t + ae[0] + 0.002); amp.gain.setTargetAtTime(ae[2], t + ae[0] + 0.002, ae[1] / 3 + 0.001);
       if (fromF && P.glide) oscs.forEach(o => { if (o.noise) return; const tf = f0 * o.m; o.o.frequency.setValueAtTime(fromF * o.m, t); o.o.frequency.setTargetAtTime(tf, t, P.glide); });
       oscs.forEach(o => { try { o.o.start(t); } catch (e) {} });
-      const v = { oscs, amp, flt, ae, end: t + dur, note, stopAt: t + dur + ae[3] * 1.6 + 0.05 };
+      const v = { oscs, amp, flt, ae, t0: t, end: t + dur, note, stopAt: t + dur + ae[3] * 1.6 + 0.05 };
       if (dur < 29) this.release(v, t + dur);   // las notas «sostenidas» (pads) las suelta quien las tocó
       if (P.mono && !dest) this.monoV = v;
       if (!dest) {   // límite de voces: la más antigua se apaga rápido (pads largos que se solapan)
@@ -570,7 +571,9 @@
     }
     release(v, t) {
       v.end = t; const r = v.ae[3];
-      try { v.amp.gain.cancelScheduledValues(t); v.amp.gain.setTargetAtTime(0, t, r / 4 + 0.003); } catch (e) {}
+      // soltar antes de acabar el ataque: al cancelar se borra también la subida (la nota corta de un pad se quedaba muda), así que se sube solo hasta donde llegaría
+      const at = v.ae[0] + 0.002, k = (t - v.t0) / at;
+      try { v.amp.gain.cancelScheduledValues(t); if (k > 0 && k <= 1) v.amp.gain.linearRampToValueAtTime(k, t); v.amp.gain.setTargetAtTime(0, t, r / 4 + 0.003); } catch (e) {}
       v.stopAt = t + r * 1.6 + 0.05; v.oscs.forEach(o => { try { o.o.stop(v.stopAt); } catch (e) {} });
     }
     allOff(t) {   // parar: suelta todo enseguida

@@ -136,7 +136,9 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:9998;padding:12px}
 .dlg.on{display:flex}
 .dlg>div{background:var(--panel);border-radius:14px;padding:14px;max-width:560px;width:100%;max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
-.dlg>div>.f{flex:none}
+.dlg>div>.f,.dlg>div>textarea{flex:none}
+.tabw{--tabb:#12151a;--tabl:#566070;--tabg:var(--mute);--tabc:#f0a35e;background:var(--tabb);border-radius:10px;padding:8px;min-height:90px;max-height:40vh;overflow:auto;flex:none}.tabw text{font-family:Barlow,system-ui,sans-serif}
+.absec{font-weight:700;font-size:13px;padding-top:4px}.abt{display:flex;flex-direction:column;gap:5px}.abt label{display:flex;gap:8px;align-items:center;justify-content:space-between}.abt span{flex:1 1 0;min-width:0;font-size:13px;line-height:1.25}.abt b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.abt small{display:block;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.abt select{flex:0 0 46%;min-width:0;max-width:210px}.abt .off b{color:var(--mute);font-weight:400}.abw{color:#ffb35c}#abM>div{margin-bottom:6px}
 .mvg{border-collapse:collapse;font-size:12px;width:100%}.mvg td,.mvg th{padding:3px 4px;text-align:center;border-bottom:1px solid #2a2e36}.mvg td:first-child{text-align:left}.mvc{display:flex;flex-direction:column;gap:6px;padding-top:8px}.mvc label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}.mvc select{width:140px;flex:none}.mvc input{width:68%;flex:none}#mvD summary,#sgA summary{cursor:pointer;padding:6px 0}
 .dlg h2{margin:0;font:700 18px 'Barlow Condensed',sans-serif;letter-spacing:.04em}
 .plist{display:flex;flex-direction:column;gap:5px}.plist button{display:flex;justify-content:space-between}
@@ -198,7 +200,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
     <label class="f edc" id="edRoleL">Lo que toca este clip<select id="edRole"></select></label>
     <label class="f edc">Al tocar una nota<select id="edCond"><option value="">Poner o quitar</option><option value="1:2">Que suene 1 de cada 2 vueltas (la 1.ª)</option><option value="2:2">1 de cada 2 (la 2.ª)</option><option value="1:4">1 de cada 4 (la 1.ª)</option><option value="4:4">1 de cada 4 (la última)</option><option value="1:3">1 de cada 3 (la 1.ª)</option><option value="3:3">1 de cada 3 (la última)</option><option value="x">Que suene siempre</option></select></label>
     <div id="edwrap"><canvas id="ed"></canvas></div>
-    <div class="bgrp c3"><button id="edGen">🎲 Otra versión</button><button id="edTono">♯ Tono</button><button id="edClear">Vaciar</button></div>
+    <div class="bgrp c2"><button id="edGen">🎲 Otra versión</button><button id="edTono">♯ Tono</button><button id="edTab">Tablatura</button><button id="edClear">Vaciar</button></div>
   </section>
   <!-- LOOPS -->
   <section class="view" id="v-loops" style="--acc:var(--c4)">
@@ -339,8 +341,9 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
   <button id="mNew">Nuevo proyecto</button><button id="mSave">Guardar en «Mis proyectos»</button><button id="mOpen">Mis proyectos…</button>
   <button id="mDl">Descargar el proyecto (.darkhead)</button><label id="mOpenFile">Abrir un archivo .darkhead…<input type="file" id="openFileIn" accept=".darkhead,.json,application/json" hidden></label>
   <label id="mImp">Audio o vídeo como loop…<input type="file" id="impIn" accept="audio/*,video/*,.wav,.mp3,.flac,.m4a,.ogg,.mp4,.mov,.webm" hidden></label>
+  <button id="mImpAb">Proyecto de Ableton Live o Move…</button><input type="file" id="impAb" multiple hidden><input type="file" id="impAbD" webkitdirectory multiple hidden>
   <label id="mImpMaq">Proyecto de Koala, MPC Sample o SP-404…<input type="file" id="impMaq" multiple hidden></label>
-  <button id="eMidiSong">MIDI de la canción (.mid)</button><button id="eMidiScene">MIDI de la escena elegida</button>
+  <button id="eTab">Tablatura de bajo y guitarra (PDF o texto)</button><button id="eMidiSong">MIDI de la canción (.mid)</button><button id="eMidiScene">MIDI de la escena elegida</button>
   <button id="eWavSong">WAV de la canción</button><button id="eWavScene">WAV de la escena elegida</button><button id="eLive">Proyecto de Ableton Live 12 (.als, .zip)</button><button id="eMove">Set de Ableton Move (.ablbundle)</button><button id="eKoala">Proyecto de Koala (.koala)</button><button id="eMpc">Proyecto de MPC Sample (.zip)</button><button id="eSp">Proyecto de SP-404MK2 (.zip)</button><button id="eStems">Pistas sueltas para Ableton (WAV + MIDI, .zip)</button>
   <button id="hGuide">Guía de uso</button>
 </div>
@@ -356,11 +359,12 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 <script src="dh-master-presets.js"></script>
 <script src="dh-loop.js"></script>
 <script src="dh-song.js"></script>
-<script src="dh-tab.js"></script>
+<script src="dh-fuse.js"></script><script src="dh-tab.js"></script><script src="dh-tabout.js"></script>
 <script src="dh-sync.js"></script>
 <script src="dh-move.js"></script>
 <script src="dh-live-tpl.js"></script>
 <script src="dh-live.js"></script>
+<script src="dh-open.js"></script>
 <script src="darkhead.js"></script>
 </body>
 </html>

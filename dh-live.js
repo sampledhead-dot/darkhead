@@ -50,6 +50,10 @@
   /* Bedroom Drummer (VST3) con su estado: el kit de cada pieza va en «soundSelectN», un double de JUCE que se cambia en su sitio
    * (el tamaño del estado no varía). Controles comprobados en el set 2 de referencia. */
   L.BD_SELECT = { tom: [1, ['Bedroom', 'Sticky', 'Edgy', 'Garage']], floor: [2, ['Bedroom', 'Sticky', 'Edgy', 'Garage']], snare: [3, ['Bedroom', 'Sticky', 'Edgy', 'Midnight', 'Snappy', 'FAT', 'Garage', 'Surf']], kick: [4, ['Bedroom', 'Sticky', 'Edgy', 'Midnight', 'Snappy', 'Garage']], hatc: [5, ['Bedroom', 'Garage']] };
+  L.kitOf = d => {   // al revés: qué kit lleva puesto cada pieza en un proyecto guardado con Live
+    try { const ps = d.getElementsByTagName('ProcessorState')[0], hex = ps.textContent.replace(/\s+/g, ''), u = new Uint8Array(hex.length / 2), dv = new DataView(u.buffer); for (let i = 0; i < u.length; i++) u[i] = parseInt(hex.substr(i * 2, 2), 16); const find = (name, from) => { const b = new TextEncoder().encode(name + '\0'); for (let i = from; i < u.length - b.length; i++) { let k = 0; while (k < b.length && u[i + k] === b[k]) k++; if (k === b.length) return i + b.length; } return -1; }, o = {};
+      for (const pid in L.BD_SELECT) { const [num, list] = L.BD_SELECT[pid], at = find('soundSelect' + num, 0), v = at < 0 ? -1 : find('value', at); if (v < 0 || v - at > 40 || u[v + 2] !== 4) continue; const n = list[Math.round(dv.getFloat64(v + 3, true)) - 1]; if (n) o[pid] = n; } return Object.keys(o).length ? o : null; } catch (e) { return null; }
+  };
   function bedroom(kit) {
     const d = frag('PluginDevice'), ps = d.getElementsByTagName('ProcessorState')[0], hex = ps.textContent.replace(/\s+/g, ''), u = new Uint8Array(hex.length / 2), dv = new DataView(u.buffer);
     for (let i = 0; i < u.length; i++) u[i] = parseInt(hex.substr(i * 2, 2), 16);

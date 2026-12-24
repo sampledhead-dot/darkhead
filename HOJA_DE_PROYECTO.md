@@ -92,11 +92,18 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
-- **Pendiente para la próxima versión** (peticiones suyas, 24-12-2026)
-  1. **Guardar en la nube y sincronizar entre dispositivos** (Google Drive o GitHub): dispositivo, nube o los dos. Para todas las apps.
-  2. **Abrir proyectos de Ableton Live (.als) y sets de Ableton Move (.ablbundle)** en DarkHead. «Es vital». Va después de la nube.
-  3. **Tablaturas de lo creado**: exportar las de bajo y guitarra en distintas afinaciones y verlas en cada clip (lo contrario de `dh-tab.js`).
-  - Hecho, sin publicar: al exportar a Live, si la voz lleva dobles, octava u otros efectos de rack, va también «Audio DarkHead · Voz» (silenciada).
+- **26.12.95 (24-12-2026): abrir proyectos de Ableton, tablaturas y audio con acordes a la vez**
+  - **Abrir Ableton Live y Ableton Move** (petición suya: «Es vital»). Menú › Importar › «Proyecto de Ableton Live o Move…». `dh-open.js` (`DH.open`) lee `.als` (Live 12 y anteriores), la carpeta o el `.zip` del proyecto, `.ablbundle` y `.abl`; `abOpen`, `abDialog`, `abBuild` y `abKnown` en `darkhead.js`.
+    - Notas, tempo y sus cambios, escenas (por marcadores o por cambios del Arrangement; o Session), volúmenes, silencios de grupo, warp, Simpler, Sampler, Drum Rack y rebanadas. Sus sonidos van a pads (hasta 64) y el audio, a loops; la pista de voz, a «Voz». Un rack de pads que no es una batería va en su propia pista.
+    - Los proyectos exportados desde DarkHead vuelven con sus propios sonidos, kit y tonalidad. Ida y vuelta por Live y por los dos modos de Move: 100 % de las notas iguales.
+    - No se traen efectos, automatizaciones ni máster. Sin los audios del proyecto, suena con los sonidos de DarkHead y se pueden añadir después.
+  - **Tablaturas** (petición suya). «Editar › Tablatura» y Menú › Exportar. `dh-tabout.js` (`DH.tabout`): bajo de 4 y 5 cuerdas y guitarra, 15 afinaciones (Re abierto, Sol abierto, DADGAD, Drop D…) o la que se escriba, cejilla y zona del mástil; digitación con el menor movimiento de mano (Viterbi). Clip o canción; bajo y guitarra juntos; copiar, texto o PDF propio.
+    - El texto se puede volver a pegar en «Desde acordes o tablatura» y da las mismas notas (`dh-tab.js` conserva el ritmo de nuestra rejilla, las vueltas «(x2)», «igual que «Verso»» y la cejilla). Comprobado al 100 % en 10 estilos.
+  - **Audio y acordes o tablatura a la vez** (petición suya, 24-12-2026: «que puedan complementarse»). `dh-fuse.js` (`SG.fuse`, `SG.tabNotes`): busca con Viterbi en qué compases del audio va cada parte escrita. El audio pone tempo, partes, batería, ritmo y fuerza; el texto, acordes, tono y notas. Prueba 12 transportes (cejilla u otra afinación), descarta lo que es de otra canción y, si no cuadra, prueba otros tempos (`tabTempo`).
+    - Con la demo real de «Plaza de los punkis» (mezcla) y la tablatura del bajo: 104 de 105 compases, 81 acordes corregidos y el tono, que se leía mal (Fa), pasa a Do menor. Con canciones propias: el bajo pasa del 45–89 % de notas acertadas al 100 %.
+    - Se llega desde los dos sitios: «Desde un audio › Añadir los acordes o la tablatura» y «Desde acordes › Añadir también el audio».
+  - **Corregido:** las notas más cortas que el ataque de un pad (Coro Vocal, Juno Pad Frío, Cuerdas Omni…) no sonaban (`Synth.release`). Las canciones que las llevaban sonarán con más teclas que antes.
+  - **Corregido:** en el móvil, con bloques de 1024, el eco se iba de tempo (Chrome alarga cada vuelta un bloque: 23 ms). Se resta en `DH.fx.delay`.
 - **26.12.94 (24-12-2026): Google Drive y voz sin efectos en el proyecto de Live**
   - **Guardar y seguir en otro dispositivo** (petición suya): Menú › Proyecto › «Guardar en Google Drive…». Suben los proyectos con su voz y su audio de referencia; los sonidos descargados no, cada dispositivo baja los suyos. Detalle en la hoja de SH-apps (`sh-cloud.js`).
   - **Exportar a Live:** si la voz lleva efectos en el rack, el set trae además la pista silenciada «Audio DarkHead · Voz» con el sonido de la app.
