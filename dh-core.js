@@ -320,7 +320,8 @@
       return [...new Set(pick)].map(g => ({ vlo: g[0].vlo, vhi: g[0].vhi, rrs: g.sort((a, b) => a.rr - b.rr).slice(0, nRR) }));
     }
     // caja de ritmos por síntesis: cada golpe se crea la primera vez que hace falta (fuerte o flojo)
-    mach(id, note, vel) { const soft = vel < 0.55, k = '@' + id + '/' + note + (soft ? 's' : ''); let b = this.cache.get(k); if (!b) { const x = machHit(this.ctx.sampleRate, id, note, soft); if (!x) return null; b = this.ctx.createBuffer(1, x.length, this.ctx.sampleRate); b.copyToChannel(x, 0); this.cache.set(k, b); } return b; }
+    // con un bombo grabado, la caja con ruido (90) y las escobillas (91) bajan: van normalizadas y las muestras del kit no
+    mach(id, note, vel) { const soft = vel < 0.55, mg = /^2:/.test(this.kit.kick || '') ? 0 : { 90: -6, 91: -12 }[id] || 0, k = '@' + id + '/' + note + (soft ? 's' : '') + (mg ? 'm' : ''); let b = this.cache.get(k); if (!b) { const x = machHit(this.ctx.sampleRate, id, note, soft); if (!x) return null; if (mg) { const g = Math.pow(10, mg / 20); for (let i = 0; i < x.length; i++) x[i] *= g; } b = this.ctx.createBuffer(1, x.length, this.ctx.sampleRate); b.copyToChannel(x, 0); this.cache.set(k, b); } return b; }
     sel(mapName, note) {
       if (mapName && mapName[0] === '@') return null;
       if (!this.bd || !mapName) return null; const rows = mapName[0] === '#' ? (this.bd.oneshots || []).filter(r => r.name === mapName.slice(1)).slice(0, 1) : (this.bd.maps[mapName] || []).filter(r => r.lo <= note && note <= r.hi); if (!rows.length) return null;

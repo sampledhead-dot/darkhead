@@ -2298,7 +2298,7 @@
               const s = add(tag + '_bat_' + p + '_' + (DH.NOTE_NAMES[p] || p).replace(/[^A-Za-z0-9]+/g, '') + '_' + (i + 1) + '.wav', ch, bc.sampleRate);
               zones.push({ sample: s, vlo: i ? zones.length ? zones[zones.length - 1].vhi + 1 : 1 : 1, vhi: i === layers.length - 1 ? 127 : Y.vhi });
             }
-            if (m.close[0] === '@' && drums.src === 'bd') [[0.3, 1, 69], [0.9, 70, 127]].forEach(([v, a, z], i) => { const b = drums.bufFor(m.close, p, v); if (b) zones.push({ sample: add(tag + '_bat_' + p + '_' + (DH.NOTE_NAMES[p] || p).replace(/[^A-Za-z0-9]+/g, '') + '_' + (i + 1) + '.wav', [b.getChannelData(0)], b.sampleRate), vlo: a, vhi: z }); });
+            if (m.close[0] === '@' && drums.src === 'bd') [[0.3, 1, 69], [0.9, 70, 127]].forEach(([v, a, z], i) => { const b = drums.bufFor(m.close, p, v); if (b) zones.push({ sample: add(tag + '_bat_' + p + '_' + (DH.NOTE_NAMES[p] || p).replace(/[^A-Za-z0-9]+/g, '') + '_' + (i + 1) + '.wav', [b.getChannelData(0).map(x => x * 0.63)], b.sampleRate), vlo: a, vhi: z }); });
             if (!m.room) vel = 0.8;
             if (!zones.length && drums.synth[p]) { const b = drums.synth[p]; zones.push({ sample: add(tag + '_bat_' + p + '.wav', [b.getChannelData(0)], b.sampleRate), vlo: 1, vhi: 127 }); vel = 0.8; }
             if (zones.length) pads.push({ note: p, name: DH.NOTE_NAMES[p] || String(p), zones, vel, vol: pc.mute ? -60 : pc.vol, pan: pc.pan, pitch: pc.pitch, choke: [8, 9].includes(pi) ? 1 : 0 });

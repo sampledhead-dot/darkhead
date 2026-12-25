@@ -92,6 +92,10 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
+- **26.12.103 (sin publicar)**: volúmenes del proyecto de Ableton Live, comprobados en Live 12.4.17 con tres bandas (Depeche Mode, Siouxsie, Bunnymen con escobillas).
+  - `DH.racks.DIF`: diferencia de volumen entre cada cadena de DarkHead y la de Live (sobre todo guitarras con ampli, de −10 a +11 dB). La iguala una Utility, «Nivel de DarkHead», al final de la pista. No se pone si la pista lleva efectos del Move.
+  - Las cajas por síntesis (`@`) salían 4 dB altas en Live: faltaba el 0,63 de la app. La caja con ruido (90) y las escobillas (91) bajan 6 y 12 dB cuando el bombo es grabado.
+  - Medido pista a pista, sin envíos: Live queda entre −3 y +1 dB de la app (antes, de −14 a +8). En batería solo se han medido esos tres kits.
 - **26.12.102 (25-12-2026)**: diez cambios de bandas a partir de los 197 vídeos transcritos (tabla en `claude/DarkHead_bandas_videos_y_equivalencias.md`).
   - Tres variantes de banda al final de `DH.BANDS` (`V(de, id, cambios)`): `tabcat` (Mi catedral), `bunnybrush` (escobillas), `columpiosint` (sintes). 265 presets de Live en 25 carpetas.
   - Sonidos sintetizados nuevos en `MACH`: 90 (caja con ruido y puerta, `ng`) y 91 (escobillas, `br`); kits «Sinte 1990», «Máquina Iron, caja con ruido» y «Seco con escobillas». Sinte «Supersierra» (al final de la lista). Tiempo «Muy suelto (sin clic)».
