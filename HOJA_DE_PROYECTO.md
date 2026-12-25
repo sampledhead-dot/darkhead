@@ -92,7 +92,7 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
-- **26.12.101 (sin publicar)**: bandas ajustadas con 78 vídeos transcritos y presets sueltos para Ableton Live 12.
+- **26.12.101 (25-12-2026)**: bandas ajustadas con 78 vídeos transcritos y presets sueltos para Ableton Live 12.
   - `dh-racks.js` (`DH.racks`) y `DH.live.adg`: 230 racks `.adg` (menú › «Presets para Ableton Live 12»). De una sola receta salen la app, el Move y Live:
     «Move» (los dos mismos efectos), «Completo» (toda la cadena) y «Drift» (bajo o sinte con el mismo Drift del Move).
   - Medido en Live 12.3.2 contra el motor del Move 2.1.6: 10 cadenas «Move», volumen a 0,5 dB como mucho. Las 96 «Completo», igualadas en volumen (`CAL`).
