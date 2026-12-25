@@ -1,4 +1,4 @@
-/* DarkHead — bandas (26.12.100; ajustadas en la 26.12.101 con 78 vídeos transcritos: rig rundowns, clases y entrevistas): un estilo por banda con su ritmo, bajo, guitarra, sintes, mezcla, voz y máster, y su cadena para el Move.
+/* DarkHead — bandas (26.12.100; ajustadas en la 26.12.101 y la 26.12.102 con 197 vídeos transcritos: rig rundowns, clases y entrevistas): un estilo por banda con su ritmo, bajo, guitarra, sintes, mezcla, voz y máster, y su cadena para el Move.
  * Salen de entrevistas y artículos sobre cómo tocaban y grababan (claude/DarkHead_investigacion_bandas_2.md en el proyecto). Son aproximaciones
  * para componer en ese estilo: no copian canciones, ni llevan sonidos de sus discos, y no están medidas contra las grabaciones. */
 (function (G) {
@@ -16,7 +16,8 @@
     { name: 'Vibráfono', role: 'marimba', fm: { ratio: 4, index: 0.9, dec: 0.35 }, o: [['sine', 0, 0, 0.9]], f: ['lowpass', 6500, 0.5, 0, 0], fe: [0, 1, 1, 1], ae: [0.002, 1.9, 0, 1.2], ch: [0.5, 5.2, 0.3, 0.004], oct: 0 },
     { name: 'Piano destripado', role: 'piano', fm: { ratio: 1.01, index: 2.6, dec: 0.3 }, o: [['triangle', 0, -9, 0.6], ['sawtooth', 0, 11, 0.22], ['sine', -12, 0, 0.35]], f: ['lowpass', 2300, 1.2, 1.4, 0.4], fe: [0.001, 0.5, 0.05, 0.4], ae: [0.002, 1.5, 0, 0.5], ch: [0.25, 0.3, 0.3, 0.011], oct: -1 },
     { name: 'Punteo con chorus', role: 'secuencia', o: [['square', 0, 0, 0.5], ['sawtooth', 0, -7, 0.35]], f: ['lowpass', 620, 5, 2.6, 0.6], fe: [0.001, 0.16, 0.05, 0.1], ae: [0.001, 0.2, 0.12, 0.12], ch: [0.55, 0.8, 0.8, 0.009], oct: 0 },
-    { name: 'Secuencia de modular', role: 'secuencia', o: [['square', 0, 0, 0.5], ['square', 12, 3, 0.28], ['square', 19, -2, 0.14]], f: ['lowpass', 520, 4, 2.8, 0.7], fe: [0.001, 0.1, 0.02, 0.05], ae: [0.001, 0.11, 0.04, 0.05], ch: [0, 0.5, 0.3, 0.004], oct: -1 }
+    { name: 'Secuencia de modular', role: 'secuencia', o: [['square', 0, 0, 0.5], ['square', 12, 3, 0.28], ['square', 19, -2, 0.14]], f: ['lowpass', 520, 4, 2.8, 0.7], fe: [0.001, 0.1, 0.02, 0.05], ae: [0.001, 0.11, 0.04, 0.05], ch: [0, 0.5, 0.3, 0.004], oct: -1 },
+    { name: 'Supersierra', role: 'pad', o: [['sawtooth', 0, -19, 0.26], ['sawtooth', 0, -8, 0.3], ['sawtooth', 0, 0, 0.36], ['sawtooth', 0, 9, 0.3], ['sawtooth', 0, 21, 0.26]], f: ['lowpass', 2100, 0.9, 0.5, 0.35], fe: [0.5, 1.2, 0.7, 1], ae: [0.28, 0.6, 0.85, 1.2], ch: [0.35, 0.4, 0.5, 0.006], oct: 0 }
   );
 
   /* ---------------- cadenas del rack ---------------- */
@@ -58,6 +59,9 @@
     ['TAB · Fuzz con octava', g, [['oct', { up: 0.35, dry: 0.8, sub: 0, det: 1, tone: 0.6 }], ['muff', { sus: 0.78, tone: 0.62 }], ['amp', { k: 1, g: 0.3, mic: 0.5 }]]],
     ['TAB · Bajo partido en dos', b, [['muff', { sus: 0.5, tone: 0.5, mix: 0.6, low: 180 }], ['amp', { k: 0, g: 0.4, mic: 0.5, mix: 0.5 }]]],
     ['Misfits · Bajo de medios', b, [['muff', { sus: 0.4, tone: 0.42, mix: 0.7 }], ['amp', { k: 0, g: 0.55, mic: 0.5, mix: 0.7, vol: -2 }]]],
+    ['Killing Joke · Teclado quemado', s, [['muff', { sus: 0.4, tone: 0.55, mix: 0.6, low: 140 }]]],
+    ['Depeche Mode · Flanger y eco', g, [['amp', { k: 2, g: 0.14, mic: 0.5, vol: 1.5 }], ['flan', { m: 0, r: 0.2, dep: 0.6, fb: 0.4, mix: 0.36 }]]],
+    ['Black Angels · Fuzz de una nota', g, [['muff', { sus: 0.62, tone: 0.74, low: 160 }], ['amp', { k: 2, g: 0.25, mic: 0.5, vol: 0 }]]],
     ['Batería · Bombo que gruñe', d, [['amp', { k: 0, g: 0.6, mic: 0.3, mix: 0.28 }]]],
     ['Voz · susurro', v, [de, ['comp3', { n: 2, th: -30, ra: 5, a: 2, r: 120, mk: 9 }], ['dbl', { tl: 15, tr: 23, c: 6, mix: 0.3, low: 180 }]]]
   );
@@ -81,6 +85,9 @@
     'Pixies · Micros de sala': P({ hp: 28, lo: 1.5, mid: -1, midF: 400, hi: 1, comp: 0.12, rev: 0.05, rk: 'Batería · Micros de sala' }),
     'Motorik · Fija y seca': P({ hp: 35, lo: 1.5, mid: -1.5, midF: 400, hi: 1, comp: 0.6, drive: 0.2, rev: 0.08 }),
     'Black Angels · Primitiva': P({ hp: 32, lo: 2, mid: 1, midF: 800, hi: -1.5, comp: 0.55, drive: 0.2, rev: 0.12 }),
+    'TAB · Mi catedral (poca compresión)': P({ hp: 30, lo: 1.5, mid: -1, midF: 500, hi: -0.5, comp: 0.18, rev: 0.13 }),
+    'Bunnymen · Escobillas': P({ hp: 38, lo: 0.5, mid: -1.5, midF: 500, hi: 2, comp: 0.22, rev: 0.3 }),
+    'Depeche Mode · Caja con ruido': P({ hp: 32, lo: 2, mid: -1.5, midF: 400, hi: 1, comp: 0.45, rk: 'Batería · Muestreador de 12 bits', piece: { snare: { rev: 0.5 }, rim: { rev: 0.5 }, tom: { rev: 0.35 } } }),
     'Industrial · Bombo seco y eco metálico': P({ hp: 32, lo: 2, mid: -1, midF: 400, hi: 1, comp: 0.5, drive: 0.1, rk: 'Batería · Bombo seco y eco metálico', piece: { snare: { dly: 0.25, rev: 0.35 }, rim: { dly: 0.4, rev: 0.4 }, hatc: { dly: 0.12 }, tom: { rev: 0.3 } } }),
     'TAB · Dentro del muro': P({ hp: 32, lo: 2, mid: 1.5, midF: 1200, hi: 1, comp: 0.75, drive: 0.35, rev: 0.22 })
   });
@@ -98,12 +105,15 @@
     'Bande-son · Secuencia que respira': P({ hp: 32, lo: 2, mid: 1, midF: 600, hi: 0, comp: 0.55, drive: 0.12, mod: 'chorus', modAmt: 0.35, xo: 150, duck: 0.3 }),
     'Black Angels · Cuerdas muertas por un válvulas': P({ hp: 34, lo: 2, mid: 1.5, midF: 400, hi: -3, comp: 0.5, drive: 0.24, rev: 0.12, xo: 120 }),
     'Drone · Ancla limpia y fuzz': P({ hp: 34, lo: 1.5, mid: 1.5, midF: 800, hi: -0.5, comp: 0.5, rev: 0.08, rk: 'Drone · Bajo: ancla limpia y fuzz', xo: 150, duck: 0.25 }),
-    'Depeche Mode · Modular': P({ hp: 32, lo: 2, mid: 0.5, midF: 600, hi: 0.5, comp: 0.5, drive: 0.1, xo: 150 }),
+    'Depeche Mode · Modular': P({ hp: 32, lo: 2, mid: 0.5, midF: 600, hi: 0.5, comp: 0.5, drive: 0.1, dly: 0.07, xo: 150 }),
+    'SH-101 · Cuadrada con mordida': P({ hp: 32, lo: 2, mid: 2, midF: 1000, hi: 0.5, comp: 0.5, drive: 0.3, xo: 160, duck: 0.25, lv: { DriveAmount: 0.1, DriveType: 1, CrunchAmount: 0.25, TransientShaping: 0.2, BoomAmount: 0.12, BoomDecay: 0.2, BoomFrequency: 50 } }),
     'Misfits · Medios y distorsión': P({ hp: 70, lo: -4, mid: 4, midF: 700, hi: -3, comp: 0.6, rk: 'Misfits · Bajo de medios' }),
     'TAB · Partido en dos amplis': P({ hp: 34, lo: 2, mid: 1.5, midF: 1200, hi: 0, comp: 0.6, rk: 'TAB · Bajo partido en dos' }),
     'Pixies · Púa de metal': P({ hp: 40, lo: 1, mid: 2, midF: 1200, hi: 1.5, comp: 0.4, drive: 0.12 })
   });
   Object.assign(F.synth, {
+    'Killing Joke · Teclado quemado': P({ hp: 120, mid: 2, midF: 1200, hi: 0.5, comp: 0.3, rev: 0.42, rk: 'Killing Joke · Teclado quemado' }),
+    'Columpio Asesino · Atmósfera': P({ hp: 120, mid: -1, midF: 500, hi: 1, comp: 0.2, mod: 'chorus', modAmt: 0.45, dly: 0.12, rev: 0.42 }),
     'Depeche Mode · Muestreador': P({ hp: 100, mid: -1, midF: 400, hi: 0.5, comp: 0.2, dly: 0.15, rev: 0.3, rk: 'Depeche Mode · Muestreador' }),
     'Depeche Mode · Sinte por un ampli en la sala': P({ hp: 90, mid: 1, midF: 1200, hi: 0, comp: 0.35, rev: 0.12, rk: 'Depeche Mode · Sinte por un ampli en la sala' }),
     'Drone · Zumbido que no se apaga': P({ hp: 70, mid: 1, midF: 600, hi: -2, comp: 0.35, rk: 'Drone · Sinte que no se apaga', duck: 0.2 }),
@@ -117,6 +127,8 @@
     'Past Self · Niebla': P({ hp: 130, hi: 1, mod: 'ensemble', modAmt: 0.6, dly: 0.2, rev: 0.55 })
   });
   Object.assign(F.gtr, {
+    'Depeche Mode · Flanger y eco': P({ hp: 110, mid: -0.5, midF: 500, hi: 1.5, comp: 0.35, dly: 0.24, rev: 0.22, rk: 'Depeche Mode · Flanger y eco' }),
+    'Black Angels · Solo de una nota': P({ hp: 150, lo: -2, mid: 2, midF: 2000, hi: 0.5, comp: 0.2, rev: 0.45, rk: 'Black Angels · Fuzz de una nota' }),
     'Siouxsie · Fuzz y flanger': P({ hp: 100, mid: -1, midF: 400, hi: 2, comp: 0.3, dly: 0.14, rev: 0.25, rk: 'Siouxsie · Fuzz, flanger y combo' }),
     'McGeoch · Jazz Chorus y Marshall': P({ hp: 110, mid: -1, midF: 400, hi: 2.5, comp: 0.35, dly: 0.2, rev: 0.2, rk: 'McGeoch · Jazz Chorus y Marshall' }),
     'Pixies · Ampli en el baño': P({ hp: 100, mid: 1.5, midF: 1200, hi: 1.5, comp: 0.3, rev: 0.06, rk: 'Pixies · Ampli en el baño' }),
@@ -167,7 +179,9 @@
   Object.assign(DH.FXTRIM.gtr, {"Lebanon Hanover · Flanger frío": -1.5, "Bunnymen · Telecaster y eco de cinta": 1.0, "Bunnymen · Doble toma (cinta)": -1.0, "Bunnymen · Notas al revés": -2.5, "Cramps · Trémolo y slap": 4.0, "Cramps · Fuzz de sierra": 4.0, "Bad Seeds · Arañazo": 2.5, "Pixies · Solista": 3.5, "Pixies · Rítmica al frente": -2.0, "Christian Death · Flanger en espiral": 4.0, "Black Angel · Acordes que suenan": -2.0, "Mouth Ulcers · Alambre": -2.0, "Past Self · Brillo con mucha reverb": -2.0, "Frustration · Cortante": 3.0, "Columpio Asesino · Fuzz hipnótico": 3.5, "Siouxsie · Fuzz y flanger": 4.5, "Killing Joke · Dos amplis y 132 ms": 1.0, "Bad Seeds · Eco que tiembla": 4.0, "Depeche Mode · Trémolo y muelle": 1.5, "Misfits · Sierra": 4.5, "TAB · Muro con melodía": 4.0, "Black Angels · Fuzz cortado y eco de cinta": 6.0});
   Object.assign(DH.FXTRIM.drums, { 'Bad Seeds · Bombo que gruñe': 8.5, 'Depeche Mode · Pisotones en la escalera': 5.5 }); Object.assign(DH.FXTRIM.bass, { 'Misfits · Medios y distorsión': 2.5, 'TAB · Partido en dos amplis': 1 });   // 26.12.101
   Object.assign(DH.FXTRIM.gtr, { 'McGeoch · Jazz Chorus y Marshall': 2, 'Pixies · Ampli en el baño': 4, 'TAB · Fuzz con octava': 2.5, 'Cramps · Fuzz de sierra': 6 });
-  Object.assign(DH.TRIM.synth, {'Secuencia de modular': 11, 'Violín oscuro': 8.5, 'Coro de sampler': 2, 'Órgano de terror': -2, 'Taladro': 14, 'Guitarra como chelo': 6, 'Autoarpa': 6, 'Vibráfono': 0, 'Piano destripado': 6, 'Punteo con chorus': 7.5});
+  Object.assign(DH.FXTRIM.drums, { 'TAB · Mi catedral (poca compresión)': 11, 'Bunnymen · Escobillas': 8, 'Depeche Mode · Caja con ruido': 6.5 }); Object.assign(DH.FXTRIM.bass, { 'SH-101 · Cuadrada con mordida': -8 });   // 26.12.102
+  Object.assign(DH.FXTRIM.synth, { 'Killing Joke · Teclado quemado': -9.5 });
+  Object.assign(DH.TRIM.synth, {'Supersierra': 8, 'Secuencia de modular': 11, 'Violín oscuro': 8.5, 'Coro de sampler': 2, 'Órgano de terror': -2, 'Taladro': 14, 'Guitarra como chelo': 6, 'Autoarpa': 6, 'Vibráfono': 0, 'Piano destripado': 6, 'Punteo con chorus': 7.5});
 
   /* ---------------- másteres ---------------- */
   const c = 'DarkHead · Bandas', im = (x, w) => ({ n: w.length, x, w });
@@ -198,7 +212,8 @@
     ['Lebanon Hanover · Gancho hondo', pr('m_dyn', 'Bajo Hook (medio delante)', { lo: 1, mid: 3, mf: 1200, hi: 0 }), pr('m_cho', 'Bajo post-punk')],
     ['Bunnymen · Granito', pr('m_dyn', 'Bajo Hook (medio delante)', { lo: 1, mid: 3, mf: 600, hi: 1.5 }), pr('m_sat', 'Calor')],
     ['IAMX · Sierra gorda', pr('m_sat', 'Garaje', { dr: 14, out: -14.5, mix: 0.75 }), pr('m_dyn', 'EBM duro', { lo: 2, mid: 0.5, hi: 1, mk: 2 })],
-    ['Bande-son · Secuencia que respira', pr('m_filt', 'Secuencia que respira'), pr('m_cho', 'Bajo post-punk', { mix: 0.34 })]);
+    ['Bande-son · Secuencia que respira', pr('m_filt', 'Secuencia que respira'), pr('m_cho', 'Bajo post-punk', { mix: 0.34 })],
+    ['SH-101 · Cuadrada con mordida', pr('m_sat', 'Bajo con púa', { dr: 10, out: -13, co: 5, cf: 1000 }), pr('m_filt', 'Se abre con la fuerza', { f: 700, q: 0.45, env: 0.5 })]);
   M.COMBO.synth.push(
     ['Depeche Mode · Muestreador y placa', pr('m_red', 'Sampler de 12 bits'), pr('m_rev', 'Placa', { mix: 0.24 })],
     ['Frustration · Taladro', pr('m_sat', 'Fuzz plegado', { dr: 14, out: -13 }), pr('m_filt', 'Ácido lento')],
@@ -207,7 +222,8 @@
     ['Bande-son · Violín en la cripta', pr('m_dly', 'Eco de cinta', { mix: 0.24 }), pr('m_rev', 'Cripta', { mix: 0.34 })],
     ['Alien Sex Fiend · Terror barato', pr('m_pha', 'Flanger The Cure', { mix: 0.5 }), pr('m_dly', 'Negra gótica', { fb: 0.55 })],
     ['Black Angels · Órgano que late', pr('m_pan', 'Trémolo de combo', { r: 6.2, am: 0.45 }), pr('m_dly', 'Eco de cinta', { mix: 0.24 })],
-    ['Killing Joke · Ruido quemado', pr('m_sat', 'Fuzz plegado', { dr: 16, out: -15 }), pr('m_dyn', 'EBM duro', { mk: 2 })]);
+    ['Killing Joke · Ruido quemado', pr('m_sat', 'Fuzz plegado', { dr: 16, out: -15 }), pr('m_rev', 'Hall oscuro', { dec: 2.2, hc: 5000, dmp: 0.35, mix: 0.34 })],
+    ['Columpio Asesino · Atmósfera', pr('m_cho', 'Juno II'), pr('m_rev', 'Hall oscuro', { hc: 5000, mix: 0.34 })]);
   M.COMBO.gtr.push(
     ['Killing Joke · 132 ms y doble toma', pr('m_dly', 'Slap de garaje', { t: 130, fb: 0.42, md: 0.06, mr: 0.6, hc: 5000, mix: 0.34 }), pr('m_pha', 'Doble toma', { t: 21, am: 0.15, mix: 0.62, low: 100 })],
     ['Bunnymen · Eco de cinta y placa', pr('m_dly', 'Eco de cinta', { mix: 0.3 }), pr('m_rev', 'Placa', { mix: 0.26 })],
@@ -230,7 +246,10 @@
     ['Black Angel · Acordes que suenan', pr('m_cho', 'Guitarra helada', { mix: 0.45 }), pr('m_dly', 'Negra gótica')],
     ['Mouth Ulcers · Alambre', pr('m_eq', 'Delgado y frío', { lo: -5 }), pr('m_cho', 'Guitarra helada', { mix: 0.35 })],
     ['Frustration · Cortante', pr('m_sat', 'Garaje', { dr: 14, out: -15.5 }), pr('m_eq', 'Delgado y frío', { lo: -6, mid: 4, mf: 2000, hi: 1 })],
-    ['Alien Sex Fiend · Cripta con eco', pr('m_pha', 'Flanger The Cure', { mix: 0.7 }), pr('m_dly', 'Negra gótica', { fb: 0.58, mix: 0.36 })]);
+    ['Alien Sex Fiend · Cripta con eco', pr('m_pha', 'Flanger The Cure', { mix: 0.7 }), pr('m_dly', 'Negra gótica', { fb: 0.58, mix: 0.36 })],
+    ['Depeche Mode · Flanger y eco', pr('m_pha', 'Flanger The Cure', { mix: 0.48, am: 0.6, fb: 0.4 }), pr('m_dly', 'Corchea con puntillo', { fb: 0.32, mix: 0.24 })],
+    ['Black Angels · Solo de una nota', pr('m_sat', 'Garaje', { dr: 22, out: -22, co: 9, cf: 2200, mix: 1 }), pr('m_rev', 'Muelle', { dec: 2.6, mix: 0.4 })],
+    ['Pixies · Solista doblada', pr('m_sat', 'Garaje', { dr: 15, out: -16 }), pr('m_cho', 'Digital de rack', { hp: 150, mix: 0.42 })]);
   M.COMBO.drums.push(
     ['Siouxsie · Toms y sala aplastada', 'rev', pr('m_dyn', 'Batería aplastada', { mix: 0.4 })],
     ['Alien Sex Fiend · Máquina con eco', 'dly', pr('m_sat', 'Caja de ritmos quemada', { mix: 0.4 })],
@@ -240,7 +259,9 @@
     ['Killing Joke · Tambores de guerra', 'rev', pr('m_dyn', 'Batería con pegada', { lo: 3, mid: -1.5, hi: 1.5, th: -26, ra: 5, mk: 4 })],
     ['Cramps · Sótano', 'rev', pr('m_dyn', 'Batería con pegada', { lo: 0, mid: 3, mf: 800, hi: -4, hp: 1, mk: 3 })],
     ['Black Angels · Primitiva', 'rev', pr('m_sat', 'Batería roñosa', { mix: 0.45 })],
-    ['Motorik · Fija y seca', 'rev', pr('m_dyn', 'Batería con pegada', { lo: 1, mid: -1.5, hi: 1, th: -20, mk: 2 })]);
+    ['Motorik · Fija y seca', 'rev', pr('m_dyn', 'Batería con pegada', { lo: 1, mid: -1.5, hi: 1, th: -20, mk: 2 })],
+    ['TAB · Mi catedral', 'rev', pr('m_dyn', 'Pegamento suave', { lo: 1.5, mid: -1, mf: 500, hi: -0.5, th: -18, ra: 1.6, mk: 0.5 })],
+    ['Bunnymen · Escobillas', 'rev', pr('m_dyn', 'Pegamento suave', { mid: -1.5, mf: 500, hi: 2 })]);
   M.MASTER.push(
     ['Bunnymen · Grande y abierta', M.ND({ lo: 0.5, mid: -1.5, mf: 380, hi: 2, th: -17, ra: 1.7, a: 45, r: 240, mk: 3 }), M.NS({ ty: 1, dr: 1, out: -2 })],
     ['Depeche Mode · Limpia', M.ND({ lo: 1, mid: -1.5, mf: 350, hi: 1.5, th: -18, ra: 1.8, a: 40, r: 180, mk: 3.5 }), M.NS({ ty: 0, dr: 1, out: -1 })],
@@ -256,14 +277,14 @@
       mx: [[-6, 0, 'Bunnymen · Seca y con aire'], [-3.5, 0, 'Post-punk · Hook (agudo con chorus)'], [-9.5, -0.25, 'Past Self · Niebla'], [-11, 0.3, 'Juno · Chorus II'], [-7, 0.25, 'Past Self · Brillo con mucha reverb']], snd: [0.75, 0.38, 3400, 'hall', 1.2], ms: 'Bunnymen · Grande y abierto', voz: 'Dream pop · Lejos', mv: X(0, 0, 10, '5', '0'),
       info: 'K-goth de Las Vegas: letras en coreano e inglés, darkwave, shoegaze y post-punk. Guitarras soñadoras con mucha reverb, entre The Cure y DIIV.' },
     { id: 'siouxsie', name: 'Siouxsie and the Banshees', bpm: 150, scale: 1, progs: [2, 4, 3], drum: 'siouxsie', drumC: 'siouxsieb', kit: 'Oscuro (real)', feel: 'adelante', bass: 'severin', bassPreset: 'Post punk púa', synth: ['marimba', 'Vibráfono'], keys: ['pad', 'Coro Vocal'], gt: ['tension', 'hofner'], k: ['bass', 'gtr', 'gtr'], r: ['', '', 'arpegio'], gtr2: 'McGeoch · Jazz Chorus y Marshall',
-      mx: [[-5, 0, 'Siouxsie · Toms y sala, sin platos'], [-0.5, 0, 'Siouxsie · Severin (lleva el tema)'], [-9, -0.35, 'Post-punk · Espacio Hannett'], [-11, 0.3, 'Gótico · Catedral'], [-3.5, 0.3, 'Siouxsie · Fuzz y flanger']], snd: [0.75, 0.32, 3000, 'hall', 1], ms: 'Siouxsie · Frío y con aire', voz: 'Siouxsie · Fría con eco', mv: X('0', '0', 1, 2, 1, '12'),
+      mx: [[-5, 0, 'Siouxsie · Toms y sala, sin platos'], [-0.5, 0, 'Siouxsie · Severin (lleva el tema)'], [-9, -0.35, 'Post-punk · Espacio Hannett'], [-11, 0.3, 'Gótico · Catedral'], [-7.5, 0.3, 'Siouxsie · Fuzz y flanger']], g2v: 8.5, snd: [0.75, 0.32, 3000, 'hall', 1], ms: 'Siouxsie · Frío y con aire', voz: 'Siouxsie · Fría con eco', mv: X('0', '0', 1, 2, 1, '12'),
       info: 'Toms y sala comprimida con los platos casi prohibidos (Lillywhite en The Scream), bajo de Severin que lleva el tema y flanger MXR movido a mano (McGeoch); McKay sumaba fuzz y reverb de Fender Twin. McGeoch: Jazz Chorus limpio con un Marshall apenas roto por debajo, el flanger a mano y cuerdas al aire que siguen sonando.' },
     { id: 'lebanon', name: 'Lebanon Hanover', bpm: 122, scale: 0, progs: [5, 1, 4], drum: 'coldwave', drumC: 'recorte', back: 42, kit: 'Sinte DR-55', bass: 'frio', bassPreset: 'Post punk púa', synth: ['lead', 'Lead Transcendent'], keys: ['pad', 'Juno Pad Frío'], gt: ['arpegio', 'gretsch'], k: ['bass', 'synth', 'gtr'],
       mx: [[-6.5, 0, 'Cold wave · Reverb solo en la caja'], [-2.5, 0, 'Lebanon Hanover · Gancho hondo'], [-6.5, -0.25, 'Cold wave · Casete'], [-11, 0.3, 'Juno · Chorus II'], [-6, 0.3, 'Lebanon Hanover · Flanger frío']], snd: [0.75, 0.28, 2600, 'placa', 1], ms: 'Cold wave · Frío y seco', voz: 'Hannett · Digital y frío', mv: X(3, '8', 5, '17', 3),
       info: 'Cold wave mínimo: caja de ritmos que no cambia, bajo hondo y melódico que hace de gancho, sinte de una voz y guitarra con flanger.' },
     { id: 'kjoke', name: 'Killing Joke', bpm: 142, scale: 1, progs: [2, 4, 1], drum: 'guerra', drumC: 'guerrab', kit: 'Gordo (real)', feel: 'adelante', bass: 'gallup', bassPreset: 'Post punk fuzz', synth: ['ruido', 'Ruido Industrial'], keys: ['pad', 'Zumbido fijo'], gt: ['tension', 'hofner'], k: ['bass', 'gtr', 'synth'],
-      mx: [[-4.5, 0, 'Killing Joke · Tambores de guerra'], [-2, 0, 'Killing Joke · Bajo de asalto'], [0.5, -0.3, 'Noise · Ruido sucio'], [-12, 0.3, 'Noise · Ruido sucio'], [-5.5, 0.1, 'Killing Joke · Dos amplis y 132 ms']], snd: [0.5, 0.25, 2800, 'hall', 0.9], ms: 'Deathrock · Crudo y oscuro', voz: 'Doble voz y eco', mv: X('5', '5', '7', '0', 2),
-      info: 'Geordie Walker: semihueca a dos amplis, unidades de doble toma en estéreo y un eco de unos 132 ms con dos repeticiones; intervalos muy juntos y cuerdas al aire. Batería tribal. El eco va antes de los amplis, por eso las repeticiones también se rompen; guitarra un tono abajo (re estándar), cuerdas gruesas y altavoces de 10. Un truco suyo: apretar el puente para bajar el tono.' },
+      mx: [[-4.5, 0, 'Killing Joke · Tambores de guerra'], [-2, 0, 'Killing Joke · Bajo de asalto'], [-1.5, -0.3, 'Killing Joke · Teclado quemado'], [-12, 0.3, 'Killing Joke · Teclado quemado'], [-5.5, 0.1, 'Killing Joke · Dos amplis y 132 ms']], snd: [0.5, 0.25, 2800, 'hall', 0.9], ms: 'Deathrock · Crudo y oscuro', voz: 'Doble voz y eco', mv: X('5', '5', '7', '0', 2),
+      info: 'Geordie Walker: semihueca a dos amplis, unidades de doble toma en estéreo y un eco de unos 132 ms con dos repeticiones; intervalos muy juntos y cuerdas al aire. Batería tribal. El eco va antes de los amplis, por eso las repeticiones también se rompen; guitarra un tono abajo (re estándar), cuerdas gruesas y altavoces de 10. Un truco suyo: apretar el puente para bajar el tono. En la mezcla del primer disco, Jaz Coleman pedía los teclados más agresivos y con más reverb.' },
     { id: 'misfits', name: 'Misfits', bpm: 180, scale: 5, progs: [8, 0, 6], drum: 'horror', drumC: 'horrorb', kit: 'Garage (real)', feel: 'adelante', bass: 'punk', bassPreset: 'Post punk corcheas', synth: ['organo', 'Órgano de terror'], keys: null, gt: ['quintas', 'gretsch-seca'], k: ['bass', 'gtr', 'gtr'],
       mx: [[-5, 0, 'Misfits · Maqueta rabiosa'], [-1, 0, 'Misfits · Medios y distorsión'], [-11, -0.3, 'Punk · Órgano de garaje'], [-12, 0.3, 'Seco'], [-4, 0.35, 'Misfits · Sierra']], snd: [0.5, 0.2, 3000, 'placa', 0.7], ms: 'Misfits · Maqueta rabiosa', voz: 'Misfits · Doblada y placa', mv: X(6, '4', 9, '4', 6),
       info: 'Static Age: tomas en directo, casi sin añadidos, en 16 pistas. Walk Among Us mezcla sesiones de varios estudios con guitarras dobladas y coros en casi todo. Melodía de los 50 sobre punk rápido. En varias canciones hay una sola guitarra: la mandaban al otro altavoz con un retraso mínimo para que pareciera doble. Bajo con mucha distorsión, medios delante y pocos graves.' },
@@ -291,9 +312,9 @@
     { id: 'blackangel', name: 'Black Angel', bpm: 132, scale: 3, progs: [0, 3, 9], drum: 'hueco', drumC: 'huecob', kit: 'Máquina 80s', bass: 'adams', bassPreset: 'Post punk púa', synth: ['cuerdas', 'Cuerdas Omni'], keys: ['pad', 'Coro Vocal'], gt: ['coros', 'hofner'], k: ['bass', 'gtr', 'gtr'], r: ['', '', 'arpegio'], gtr2: 'Gótico · Delay largo',
       mx: [[-4.5, 0, 'Black Angel · Caja de ritmos en catedral'], [-2, 0, 'Black Angel · En cada golpe'], [-12, -0.3, 'Gótico · Catedral'], [-12, 0.3, 'Gótico · Catedral'], [-5.5, 0.3, 'Black Angel · Acordes que suenan']], snd: [0.75, 0.32, 3200, 'catedral', 0.9], ms: 'Gótico · Oscuro y grande', voz: 'Black Angel · En octavas', mv: X(2, 3, 1, '18', 1),
       info: 'Gothic rock de Matt Vowles a la manera de los Sisters: su caja de ritmos se llama Hollowman, bajo en cada golpe, guitarras que resuenan, sintes solo de apoyo y varias tomas de voz a distancia de octava.' },
-    { id: 'blackangels', name: 'The Black Angels', bpm: 104, scale: 6, progs: [7, 4], drum: 'pantano', drumC: 'pantanob', kit: 'Gordo (real)', feel: 'atras', bass: 'pisada', bassPreset: 'Post punk fuzz', bassLib: 'inst:b-jazz-pua', synth: ['organo', 'Órgano de terror'], keys: ['pad', 'Zumbido fijo'], gt: ['octavas', 'gretsch'], k: ['bass', 'gtr', 'keys'],
-      mx: [[-5, 0, 'Black Angels · Primitiva'], [-4, 0, 'Black Angels · Cuerdas muertas por un válvulas'], [-11, -0.3, 'Punk · Órgano de garaje'], [-10, 0.2, 'Drone · Zumbido que no se apaga'], [-5, 0.3, 'Black Angels · Fuzz cortado y eco de cinta']], snd: [0.75, 0.42, 2400, 'sala', 1.3], ms: 'Drone · Cinta en paralelo', voz: 'Black Angels · Por un ampli pequeño', mv: X('7', '7', '6', '10', '3'),
-      info: 'Austin (2004), otra banda: psicodelia de zumbido fijo. En «Death Song», eco de cinta Fulltone y un Binson de verdad, fuzz tipo Fuzzrite, trémolo, Rickenbacker, bajo con cuerdas viejas por línea y amplis de válvulas, y la voz por un Vox pequeño. Mezcla con poca reverb, para que no se embarre. Christian Bland: fuzz, eco de cinta y un Twin con el muelle al máximo; el trémolo, duro, parte el zumbido en pulsos.' },
+    { id: 'blackangels', name: 'The Black Angels', bpm: 104, scale: 6, progs: [7, 4], drum: 'pantano', drumC: 'pantanob', kit: 'Gordo (real)', feel: 'atras', bass: 'pisada', bassPreset: 'Post punk fuzz', bassLib: 'inst:b-jazz-pua', synth: ['organo', 'Órgano de terror'], keys: ['pad', 'Zumbido fijo'], gt: ['octavas', 'gretsch'], k: ['bass', 'gtr', 'keys'], gtr2: 'Black Angels · Solo de una nota',
+      mx: [[-5, 0, 'Black Angels · Primitiva'], [-4, 0, 'Black Angels · Cuerdas muertas por un válvulas'], [-11, -0.3, 'Punk · Órgano de garaje'], [-10, 0.2, 'Drone · Zumbido que no se apaga'], [-5, 0.3, 'Black Angels · Fuzz cortado y eco de cinta']], snd: [0.75, 0.42, 2400, 'sala', 1.3], ms: 'Drone · Cinta en paralelo', voz: 'Black Angels · Por un ampli pequeño', mv: X('7', '7', '6', '10', '3', '23'),
+      info: 'Austin (2004), otra banda: psicodelia de zumbido fijo. En «Death Song», eco de cinta Fulltone y un Binson de verdad, fuzz tipo Fuzzrite, trémolo, Rickenbacker, bajo con cuerdas viejas por línea y amplis de válvulas, y la voz por un Vox pequeño. Mezcla con poca reverb, para que no se embarre. Christian Bland: fuzz, eco de cinta y un Twin con el muelle al máximo; el trémolo, duro, parte el zumbido en pulsos. Para los solos, un Fuzz Face de 1967 que solo funciona con notas sueltas: si pones otra pista de guitarra, sale con ese sonido.' },
     { id: 'ulcers', name: 'Mouth Ulcers', bpm: 146, scale: 0, progs: [0, 5, 9], drum: 'alambre', drumC: 'alambreb', kit: 'Garage (real)', feel: 'suelto', bass: 'gallup', bassPreset: 'Post punk púa', synth: ['lead', 'Lead Transcendent'], keys: ['pad', 'Pad Disintegration'], gt: ['linea', 'gretsch'], k: ['bass', 'gtr', 'gtr'], r: ['', '', 'tension'], gtr2: 'Guitarra post-punk · Chorus y eco',
       mx: [[-2, 0, 'Post-punk · Hannett (seca con gated)'], [-7.5, 0, 'Mouth Ulcers · Trueno'], [-11, -0.3, 'Post-punk · Espacio Hannett'], [-12, 0.3, 'The Cure · Disintegration'], [-9.5, 0.35, 'Mouth Ulcers · Alambre']], snd: [0.75, 0.3, 3000, 'gated', 1], ms: 'Post-punk · Clásico años 80', voz: 'Gótica · Catedral', mv: X(1, 0, 3, '19', 0),
       info: 'Londres, 2025: bajo que atruena, dos guitarras finas y limpias que se clavan, voz de barítono y batería real; tramos de grunge y texturas de shoegaze. Beben de Joy Division, The Cure y Bauhaus.' },
@@ -309,17 +330,25 @@
     { id: 'christian', name: 'Christian Death', bpm: 150, scale: 1, progs: [2, 4, 1], drum: 'teatro', drumC: 'teatrob', kit: 'Pegajoso (real)', bass: 'deathrock', bassPreset: 'Post punk fuzz', synth: ['campanas', 'Campana DX'], keys: ['cuerdas', 'Cuerdas Omni'], gt: ['tension', 'gretsch'], k: ['bass', 'gtr', 'keys'],
       mx: [[-5.5, 0, 'Deathrock · Tribal'], [-3.5, 0, 'The Cure · Gallup (flanger y fuzz)'], [-10, -0.35, 'Gótico · Catedral'], [-9, 0.3, 'Gótico · Catedral'], [-7.5, 0.25, 'Christian Death · Flanger en espiral']], snd: [0.75, 0.32, 2600, 'hall', 1.1], ms: 'Deathrock · Crudo y oscuro', voz: 'Siouxsie · Fría con eco', mv: X(0, 2, 1, '3', 2),
       info: 'Only Theatre of Pain (1982, con Thom Wilson, grabado en pocos días): empieza con campanas; Rikk Agnew venía del punk de Adolescents y llenaba con guitarra de flanger y acoples.' },
-    { id: 'dmode', name: 'Depeche Mode', bpm: 116, scale: 0, progs: [0, 9, 6], drum: 'chapa', drumC: 'chapab', kit: 'Máquina Iron', bass: 'modular', bassPreset: 'Moog seco', bassLib: 'dhs:odisea', synth: ['secuencia', 'Secuencia de modular'], keys: ['cuerdas', 'Coro de sampler'], gt: ['linea', 'gretsch'], k: ['bass', 'keys', 'gtr'],
-      mx: [[-5, 0, 'Depeche Mode · Chapa sampleada'], [-5.5, 0, 'Depeche Mode · Modular'], [-9.5, -0.25, 'Depeche Mode · Sinte por un ampli en la sala'], [-12.5, 0.2, 'Depeche Mode · Muestreador'], [-10, 0.3, 'Depeche Mode · Trémolo y muelle']], snd: [0.75, 0.3, 3400, 'placa', 1.1], ms: 'Depeche Mode · Limpio y ancho', voz: 'Depeche Mode · Barítono limpio', mv: X('3', '3', '0', 7, '1'),
-      info: 'Sonidos sampleados (golpes en hormigón, respiraciones), Emulator y Akai junto a ARP 2600, Minimoog y modulares. «Enjoy the Silence»: ritmo sacado de un clásico disco, bajo del modular, coro de un disquete del Emulator y guitarra encima. En la época de Hansa pasaban los sintes por amplis y mezclaban limpio, micro cercano y micro lejano. Violator: el bajo de «Enjoy the Silence» son ondas cuadradas a octava y quinta con el filtro distinto en cada paso; los pisotones de «Personal Jesus» se grabaron en una escalera; Gahan cantó con un SM57 en la sala de control y una puerta de ruido.' },
+    { id: 'dmode', name: 'Depeche Mode', bpm: 116, scale: 0, progs: [0, 9, 6], drum: 'chapa', drumC: 'chapab', kit: 'Máquina Iron, caja con ruido', bass: 'modular', bassPreset: 'Moog seco', bassLib: 'dhs:odisea', synth: ['secuencia', 'Secuencia de modular'], keys: ['cuerdas', 'Coro de sampler'], gt: ['linea', 'gretsch'], k: ['bass', 'keys', 'gtr'],
+      mx: [[-5, 0, 'Depeche Mode · Caja con ruido'], [-5.5, 0, 'Depeche Mode · Modular'], [-9.5, -0.25, 'Depeche Mode · Sinte por un ampli en la sala'], [-12.5, 0.2, 'Depeche Mode · Muestreador'], [-10, 0.3, 'Depeche Mode · Flanger y eco']], snd: [0.75, 0.3, 3400, 'placa', 1.1], ms: 'Depeche Mode · Limpio y ancho', voz: 'Depeche Mode · Barítono limpio', mv: X('3', '3', '0', '22', '1'),
+      info: 'Sonidos sampleados (golpes en hormigón, respiraciones), Emulator y Akai junto a ARP 2600, Minimoog y modulares. «Enjoy the Silence»: ritmo sacado de un clásico disco, bajo del modular, coro de un disquete del Emulator y guitarra encima. En la época de Hansa pasaban los sintes por amplis y mezclaban limpio, micro cercano y micro lejano. Violator: el bajo de «Enjoy the Silence» son ondas cuadradas a octava y quinta con el filtro distinto en cada paso; los pisotones de «Personal Jesus» se grabaron en una escalera; Gahan cantó con un SM57 en la sala de control y una puerta de ruido. La caja lleva ruido blanco que se corta de golpe, el filtro del bajo cambia en cada nota y la guitarra va con flanger y eco (para «Personal Jesus», «Depeche Mode · Trémolo y muelle»).' },
     { id: 'pixies', name: 'Pixies', bpm: 132, scale: 5, progs: [9, 6, 8], drum: 'boston', drumC: 'bostonb', kit: 'Garage (real)', feel: 'suelto', bass: 'motorik', bassPreset: 'Post punk púa', bassLib: 'inst:b-roundwound', synth: ['lead', 'Lead Odyssey'], keys: null, gt: ['quintas', 'hofner-seca'], k: ['bass', 'gtr', 'gtr'], r: ['', '', 'solista'], gtr2: 'Pixies · Solista', quiet: 1,
-      mx: [[-3.5, 0, 'Pixies · Micros de sala'], [-9, 0, 'Pixies · Púa de metal'], [-11, -0.3, 'Punk · Órgano de garaje'], [-12, 0.3, 'Seco'], [-9.5, -0.35, 'Pixies · Rítmica al frente']], snd: [0.5, 0.15, 3200, 'sala', 1], ms: 'Pixies · Natural, con dinámica', voz: 'Pixies · Seca, casi sin eco', mv: X('2', '2', 9, '2', '2'),
+      mx: [[-3.5, 0, 'Pixies · Micros de sala'], [-9, 0, 'Pixies · Púa de metal'], [-11, -0.3, 'Punk · Órgano de garaje'], [-12, 0.3, 'Seco'], [-9.5, -0.35, 'Pixies · Rítmica al frente']], snd: [0.5, 0.15, 3200, 'sala', 1], ms: 'Pixies · Natural, con dinámica', voz: 'Pixies · Seca, casi sin eco', mv: X('2', '2', 9, '2', '2', '24'),
       info: 'Surfer Rosa: Albini graba la batería con micros de sala, púas de metal en bajo y guitarra, y en una canción pasa la voz por un ampli. En Doolittle, Gil Norton usa poca placa y algo de muelle, sin ecos grandes. Verso vacío y estribillo fuerte: aquí la guitarra solista calla en los versos. El eco real de la guitarra es un ampli metido en un baño de azulejo.' },
     { id: 'bandeson', name: 'La Bande-Son Imaginaire', bpm: 124, scale: 3, progs: [0, 7, 9], drum: 'recorteb', drumC: 'cabaretb', kit: 'Máquina 80s', bass: 'octavas', bassPreset: 'Moog seco', bassLib: 'dhs:cuadrada101', synth: ['lead', 'Violín oscuro'], keys: ['cuerdas', 'Cuerdas Omni'], gt: ['notas', 'gretsch'], k: ['bass', 'synth', 'keys'],
       mx: [[-5, 0, 'Dark wave · Máquina 80s'], [0, 0, 'Bande-son · Secuencia que respira'], [-8.5, 0.1, 'Bande-son · Violín en la cripta'], [-8.5, 0.3, 'Dark wave · Brillo 80s'], [-9, 0.3, 'Gótico · Delay largo']], snd: [0.75, 0.32, 3000, 'hall', 1], ms: 'Dark wave · Mordiente', voz: 'Gótica · Catedral', mv: X(2, '11', '4', 0, 4),
       info: 'Trío de Oaxaca (2014): violín sobre bases electrónicas, dark wave de aire centroeuropeo e imaginería mexicana de la muerte.' }
   ];
-  const MX = b => ({ tracks: b.mx.map(([vol, pan, fx]) => ({ vol, pan, fx })), send: { div: b.snd[0], fb: b.snd[1], tone: b.snd[2], rev: b.snd[3], size: b.snd[4] }, master: b.ms, gtr2: b.gtr2 || '' });
+  // variantes de una banda (26.12.102): lo que no se dice es igual que en la original
+  const V = (de, id, o) => { const b = B.find(x => x.id === de), n = Object.assign({}, b, { id }, o); n.mx = b.mx.map((m, i) => (o.mx || {})[i] || m); n.mv = b.mv.slice(); const y = o.mv || {}; if (y.length) n.mv = y; B.push(n); };
+  V('tab', 'tabcat', { name: 'Triángulo de Amor Bizarro (Mi catedral)', bpm: 148, drum: 'catedral', drumC: 'catedralb', kit: 'Garage (real)', feel: 'suelto', k: ['bass', 'gtr', 'gtr'], r: ['', '', 'octavas'], gtr2: 'TAB · Fuzz con octava', mx: { 0: [-5, 0, 'TAB · Mi catedral (poca compresión)'], 1: [-11.5, 0, 'TAB · Partido en dos amplis'], 4: [-14, 0.3, 'TAB · Muro con melodía'] }, ms: 'Pixies · Natural, con dinámica', mv: X('9', '6', 10, '14', '2', '15'),
+    info: 'El disco como trío: guitarra, bajo y batería, tomas rápidas, buenos micros y poco proceso. La mezcla se sostiene con los volúmenes, sin apilar compresión, y el charles va bajo para que no tape la guitarra.' });
+  V('bunnymen', 'bunnybrush', { name: 'Echo & the Bunnymen (escobillas)', bpm: 118, drum: 'conejoe', drumC: 'conejoeb', kit: 'Seco con escobillas', feel: 'sinclic', mx: { 0: [-6, 0, 'Bunnymen · Escobillas'], 1: [-5.5, 0, 'Bunnymen · Granito'] }, mv: X('10', '9', 2, '1', '0'),
+    info: 'Como «The Killing Moon»: batería con escobillas, bajo que lleva la canción y tiempo menos exacto (a Will Sergeant no le gusta la exactitud del clic). Las escobillas son sintetizadas, hechas para DarkHead.' });
+  V('columpio', 'columpiosint', { name: 'El Columpio Asesino (sintes)', bpm: 122, kit: 'Máquina 80s', bassPreset: 'Moog seco', bassLib: 'dhs:cuadrada101', synth: ['pad', 'Supersierra'], keys: ['secuencia', 'Secuencia SH-101'], k: ['bass', 'synth', 'keys'], mx: { 0: [-5, 0, 'Dark wave · Máquina 80s'], 1: [0, 0, 'SH-101 · Cuadrada con mordida'], 2: [-9, -0.15, 'Columpio Asesino · Atmósfera'], 3: [-5, 0.3, 'EBM · Seco y duro'] }, ms: 'Dark wave · Mordiente', mv: X(2, '12', '8', '16', 4),
+    info: 'Sus últimos discos: las atmósferas de sinte ocupan el sitio de parte de las guitarras. Empezaron la electrónica con un Roland JP-8000: aquí, un sinte de cinco sierras desafinadas, bajo tipo SH-101 y caja de ritmos.' });
+  const MX = b => ({ tracks: b.mx.map(([vol, pan, fx]) => ({ vol, pan, fx })), send: { div: b.snd[0], fb: b.snd[1], tone: b.snd[2], rev: b.snd[3], size: b.snd[4] }, master: b.ms, gtr2: b.gtr2 || '', g2v: b.g2v || 0 });
   DH.BANDS = B;
   for (const b of B) {
     b.ref = b.name; b.own = 1; b.band = 1;

@@ -92,6 +92,12 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
+- **26.12.102 (sin publicar)**: diez cambios de bandas a partir de los 197 vídeos transcritos (tabla en `claude/DarkHead_bandas_videos_y_equivalencias.md`).
+  - Tres variantes de banda al final de `DH.BANDS` (`V(de, id, cambios)`): `tabcat` (Mi catedral), `bunnybrush` (escobillas), `columpiosint` (sintes). 265 presets de Live en 25 carpetas.
+  - Sonidos sintetizados nuevos en `MACH`: 90 (caja con ruido y puerta, `ng`) y 91 (escobillas, `br`); kits «Sinte 1990», «Máquina Iron, caja con ruido» y «Seco con escobillas». Sinte «Supersierra» (al final de la lista). Tiempo «Muy suelto (sin clic)».
+  - Bajo `modular`: cada paso con su fuerza, que es lo que abre el filtro en la app, el Move y Live.
+  - `g2v` en una banda: volumen de la segunda guitarra respecto a la primera. `lv` en un preset de efectos: Drum Buss, solo en los racks «Completo» de Live (plantilla nueva `DrumBuss`).
+  - Medido: 8 cadenas nuevas del Move, 0,6 dB como mucho contra el motor 2.1.6; 10 cadenas «Completo» igualadas en Live 12.3.2.
 - **26.12.101 (25-12-2026)**: bandas ajustadas con 78 vídeos transcritos y presets sueltos para Ableton Live 12.
   - `dh-racks.js` (`DH.racks`) y `DH.live.adg`: 230 racks `.adg` (menú › «Presets para Ableton Live 12»). De una sola receta salen la app, el Move y Live:
     «Move» (los dos mismos efectos), «Completo» (toda la cadena) y «Drift» (bajo o sinte con el mismo Drift del Move).

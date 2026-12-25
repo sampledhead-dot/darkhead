@@ -213,7 +213,9 @@
   // cajas de ritmos por síntesis (medidas de 808 y 909: guía de GEN-1, de Bruno; las otras tres, propias)
   const all = id => { const o = {}; for (const p of DH.PIECES) o[p.id] = '2:' + id; return o; };
   Object.assign(DH.KITSETS, { 'Sinte 808': all('808'), 'Sinte 909': all('909'), 'Sinte 606': all('606'), 'Sinte CR-78': all('78'), 'Sinte DR-55': all('55') });
-  DH.MACHINES = { 808: 'Sinte 808', 909: 'Sinte 909', 606: 'Sinte 606', 78: 'Sinte CR-78', 55: 'Sinte DR-55' };
+  DH.MACHINES = { 808: 'Sinte 808', 909: 'Sinte 909', 606: 'Sinte 606', 78: 'Sinte CR-78', 55: 'Sinte DR-55', 90: 'Sinte 1990 (caja con ruido y puerta)', 91: 'Sinte Escobillas' };
+  // 26.12.102: caja con ruido blanco que se corta de golpe (como una puerta que abre la propia caja) y escobillas; el resto del kit sigue siendo el de siempre
+  Object.assign(DH.KITSETS, { 'Sinte 1990': all('90'), 'Máquina Iron, caja con ruido': Object.assign({}, DH.KITSETS['Máquina Iron'], { snare: '2:90' }), 'Seco con escobillas': Object.assign({}, DH.KITSETS['Seco y corto (real)'], { snare: '2:91' }) });
   DH.ONESHOT_OF = { kick: / Kick/, snare: / Snare/, tom: / Tom/, floor: / Tom/, hatc: /Hat/, hato: /Open Hat/, rim: /Perc|Clap|Cowbell|Rim/, crashl: /Cymbal/, crashr: /Cymbal/, ride: /Ride|Cymbal/, tamb: /Tamb|Shaker/, stick: null };
   DH.BD_MAPNAME = { kick: 'Kick', snare: 'Snare', rim: 'Rim', tom: 'Tom', floor: 'Floor', hatc: 'Hat Closed', hato: 'Hat', crashl: 'Crash L', crashr: 'Crash R', ride: 'Ride', tamb: 'Tambourine', stick: 'Drumstick' };
 
@@ -260,6 +262,8 @@
     909: { k: [52, 4.8, 0.30, 0.55, 0.45], s: [185, 330, 0.62, 0.15, 0.085, 1500], h: [0.05, 0.34, 9200, 0.55], t: [128, 84, 0.30], c: 1.7, clap: [4, 0.010, 0.13], bell: 0.2 },
     606: { k: [58, 2.6, 0.17, 0.15, 0.28], s: [200, 350, 0.62, 0.085, 0.05, 2400], h: [0.035, 0.24, 9800, 0.2], t: [150, 104, 0.17], c: 1.0, clap: [3, 0.011, 0.1], bell: 0.12 },
     78: { k: [62, 1.7, 0.16, 0.05, 0.12], s: [240, 420, 0.72, 0.09, 0.03, 3200], h: [0.028, 0.16, 10500, 0.75], t: [205, 138, 0.13], c: 0.8, clap: [2, 0.012, 0.07], bell: 0.3 },
+    90: { k: [57, 2.8, 0.2, 0.35, 0.4], s: [188, 335, 0.5, 0.06, 0.07, 1700], ng: [0.16, 1.1], h: [0.042, 0.3, 9000, 0.45], t: [140, 92, 0.24], c: 1.4, clap: [4, 0.010, 0.12], bell: 0.18 },
+    91: { k: [60, 1.8, 0.2, 0.05, 0.1], s: [205, 0, 0.8, 0.09, 0.03, 900], br: 1, h: [0.03, 0.2, 9500, 0.7], t: [150, 100, 0.22], c: 1.2, clap: [2, 0.012, 0.08], bell: 0.25 },
     55: { k: [66, 2.1, 0.11, 0.1, 0.2], s: [220, 0, 0.85, 0.07, 0.025, 2800], h: [0.022, 0.12, 9000, 0.85], t: [190, 126, 0.11], c: 0.6, clap: [3, 0.011, 0.08], bell: 0.1 }
   };
   function machHit(sr, id, note, soft) {
@@ -272,7 +276,10 @@
     const metal = (dec, band, nz, hold) => { const y = len(Math.min(3, dec * 6 + 0.05)), F = [205.3, 304.4, 369.6, 522.7, 540, 800].map(f => f * (id === '909' || id === 909 ? 1.42 : 1.13)), ph = F.map(() => R()); for (let i = 0; i < y.length; i++) { let v = 0; for (let k = 0; k < 6; k++) { ph[k] += F[k] / sr; v += ph[k] % 1 < 0.5 ? 1 : -1; } y[i] = v / 6 * (1 - nz) + noise() * nz; } hpf(hpf(bpf(y, band, 0.7), 6000), 6000); return env(y, dec, hold); };
     const S = soft ? 0.75 : 1; let x;
     if (pid === 'kick') { const [f, up, d, sat, cl] = M.k; x = len(d * 5); sine(x, f, up, id == 909 ? 0.018 : 0.012, d, 1, sat * S); add(x, env(hpf(white(0.03), 2500), 0.007), cl * S); }
-    else if (pid === 'snare') { const [f1, f2, mix, nd, bd, hp] = M.s; const buzz = n === 35 ? 2.2 : 1; x = len(nd * buzz * 6); sine(x, f1, 1.4, 0.012, bd, 0.75, 0.1); if (f2) sine(x, f2, 1.4, 0.012, bd * 0.7, 0.42, 0); const z = hpf(white(nd * buzz * 6), hp); lpf(z, soft ? 7000 : 12500); add(x, env(z, nd * buzz), mix * 1.5 * S); }
+    else if (pid === 'snare' && M.br) {   // escobilla: un roce que entra poco a poco y un toque de parche; la nota 35, el arrastre largo
+      const drag = n === 35, d = drag ? 0.2 : 0.075, at = drag ? 0.07 : 0.007; x = len(at + d * 6); const z = lpf(hpf(white(at + d * 6), 700), soft ? 5000 : 7500), q = bpf(white(at + d * 6), 2600, 0.6); for (let i = 0; i < x.length; i++) { const t = i / sr, e = t < at ? t / at : Math.exp(-(t - at) / d); x[i] = (z[i] * 0.6 + q[i] * 0.9) * e * (drag ? 0.75 + 0.25 * Math.sin(W * 17 * t) : 1); }
+      if (!drag) sine(x, 205, 1.25, 0.01, 0.045, soft ? 0.12 : 0.3, 0); }
+    else if (pid === 'snare') { const [f1, f2, mix, nd, bd, hp] = M.s; const buzz = n === 35 ? 2.2 : 1; x = len(nd * buzz * 6); sine(x, f1, 1.4, 0.012, bd, 0.75, 0.1); if (f2) sine(x, f2, 1.4, 0.012, bd * 0.7, 0.42, 0); const z = hpf(white(nd * buzz * 6), hp); lpf(z, soft ? 7000 : 12500); add(x, env(z, nd * buzz), mix * 1.5 * S); if (M.ng) { const [h, g] = M.ng, y = hpf(white(h + 0.05), 900), a = len(h + 0.05); lpf(y, 9000); for (let i = 0; i < y.length; i++) { const t = i / sr; y[i] *= (t < h ? 1 - 0.35 * t / h : 0.65 * Math.exp(-(t - h) / 0.006)); } if (x.length < a.length) { const b = a; b.set(x); x = b; } add(x, y, g * S); } }
     else if (pid === 'tom' || pid === 'floor') { const f = M.t[pid === 'tom' ? 0 : 1]; x = len(M.t[2] * 5); sine(x, f, 1.35, 0.025, M.t[2], 1, 0.08); add(x, env(lpf(white(0.2), 4000), 0.03), 0.22); }
     else if (pid === 'rim') {   // aro: en la 808, dos senos saturados
       x = len(0.12); sine(x, 1667, 1, 1, 0.006, 0.8, 0.8); sine(x, 455, 1, 1, 0.010, 0.8, 0.8); add(x, env(hpf(white(0.05), 3000), 0.005), 0.25); }

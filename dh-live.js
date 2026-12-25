@@ -221,7 +221,7 @@
   L.driftDevice = (p, fit, name) => { const d = named(frag('Drift'), name || 'Drift'), q = DH.moveSint.params(p, fit); for (const k in q) { let v = q[k]; const x = sub(d, k); if (!x) { if (k === 'Enabled') continue; throw new Error('Drift: falta ' + k); } if (k === 'Global_VoiceCount') v = 1; else if (typeof v === 'string') { const a = DEN[k] || (/Source/.test(k) ? SRC : /Target/.test(k) ? ['None'] : null), i = a ? a.indexOf(v) : -1; if (i < 0) throw new Error('Drift: ' + k + ' «' + v + '»'); v = i; }
     const m = kids(x, 'Manual')[0]; (m || x).setAttribute('Value', typeof v === 'number' ? fmt(v) : String(v)); } return d; };
   L.fxDevices = (fx, kind, bpm, sends) => {   // la cadena entera de un preset de DarkHead, con el eco y la reverb al final (en la app van por envíos)
-    const rk = fx.rack && fx.rack.length ? L.rackDevices(fx.rack, kind, bpm) : { devs: [], miss: [] }, D = [], m = []; if (fx.rackPos === 'pre') D.push(...rk.devs); D.push(...fxChain(fx, kind)); if (fx.rackPos !== 'pre') D.push(...rk.devs);
+    const rk = fx.rack && fx.rack.length ? L.rackDevices(fx.rack, kind, bpm) : { devs: [], miss: [] }, D = [], m = []; if (fx.rackPos === 'pre') D.push(...rk.devs); if (fx.lv) { const b = frag('DrumBuss'); for (const k in fx.lv) man(b, k, fx.lv[k]); D.push(named(b, 'Drum Buss')); } D.push(...fxChain(fx, kind)); if (fx.rackPos !== 'pre') D.push(...rk.devs);   // lv: Drum Buss, solo en Live
     for (const k of ['dly', 'rev']) if (fx[k] > 0.02) { const c = DH.MVFX.CONV[k](fx, sends || {}); D.push(...L.rackDevices([DH.MVFX.item(c[0], c[1], c[2])], kind, bpm).devs); } return { devs: D, miss: rk.miss };
   };
 

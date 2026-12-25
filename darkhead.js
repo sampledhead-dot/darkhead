@@ -64,7 +64,7 @@
   const pieceSends = (st, fx) => { if (!st.drums || !fx) return; const m = fx.piece || {}; delete fx.piece; DH.PIECES.forEach((p, i) => { const q = st.drums.piece[i]; if (q) { q.rev = (m[p.id] || {}).rev || 0; q.dly = (m[p.id] || {}).dly || 0; } }); };
   function applyMixPreset(st, name) {
     const m = DH.MIXPRESETS[name]; if (!m) return false; st.mix = name;
-    st.tracks.forEach((tr, i) => { const rep = st.tracks.slice(0, i).filter(x => x.inst === tr.inst).length, e0 = m.tracks[DH.MIX_KIND[tr.inst]]; if (!e0) return; const e = rep && tr.inst === 'gtr' && m.gtr2 ? Object.assign({}, e0, { fx: m.gtr2 }) : e0;   // la segunda guitarra puede llevar otro sonido
+    st.tracks.forEach((tr, i) => { const rep = st.tracks.slice(0, i).filter(x => x.inst === tr.inst).length, e0 = m.tracks[DH.MIX_KIND[tr.inst]]; if (!e0) return; const e = rep && tr.inst === 'gtr' && m.gtr2 ? Object.assign({}, e0, { fx: m.gtr2, vol: e0.vol + (m.g2v || 0) }) : e0;   // la segunda guitarra puede llevar otro sonido
      
       tr.vol = Math.round(Math.max(-36, Math.min(6, e.vol - rep * 1.5 + trimOf(tr) + ((DH.FXTRIM[tr.inst === 'keys' ? 'synth' : tr.inst] || {})[e.fx] || 0))) * 2) / 2; tr.pan = rep ? (e.pan || 0.3) * (rep % 2 ? -1 : 1) : e.pan; tr.fx = fx0(Object.assign({}, presetFor(tr.inst, e.fx) || {}, { preset: e.fx })); if (tr.inst === 'drums') pieceSends(st, tr.fx); });
     st.sends = Object.assign({}, m.send); st.master.preset = m.master; return true;

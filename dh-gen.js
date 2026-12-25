@@ -73,6 +73,8 @@
     horror: { 36: 'x-----x-x-x-----', 38: '----x-------x---', 58: 'x-x-x-x-x-x-x-x-' },
     horrorb: { 36: 'x-x---x-x-x---x-', 38: '----x-------x---', 85: 'x---x---x---x---' },
     conejo: { 36: 'x-----x---x-----', 38: '----x-------x---', 57: 'x-o.x-o.x-o.x-o.', 51: '--------------o-' },
+    conejoe: { 36: 'x-----x---------', 38: '----x-------x---', 35: 'o-------o-------', 57: '--o---o---o---o-' },
+    conejoeb: { 36: 'x-----x---x-----', 38: '----x-----o-x---', 35: 'o-------o-------', 57: 'o-o-o-o-o-o-o-o-' },
     conejob: { 36: 'x---x-x---x-x---', 38: '----x-------x---', 83: 'x-o-x-o-x-o-x-o-', 91: '----o-------o---' },
     semillas: { 36: 'x-------x--x----', 38: '----x-------x---', 51: 'o-----o-o-----oo' },
     semillasb: { 36: 'x-----x-x--x----', 38: '----x-------x-x-', 85: 'x-------x-------', 51: '--o---o---o---o-' },
@@ -89,6 +91,8 @@
     alambre: { 36: 'x-----x-x-----x-', 38: '----x-------x---', 57: 'x-o-x-o-x-o-x-o-' },
     alambreb: { 36: 'x-----x-x-x---x-', 38: '----x-------x---', 83: 'x-x-x-x-x-x-x-x-' },
     muralla: { 36: 'x-x---x-x-x---x-', 38: '----x-------x---', 58: 'x-x-x-x-x-x-x-x-' },
+    catedral: { 36: 'x-x---x-x-x---x-', 38: '----x-------x---', 58: 'o-.-o-.-o-.-o-.-' },
+    catedralb: { 36: 'x-x---x-x-x---x-', 38: '----x-------x---', 58: 'o-o-o-o-o-o-o-o-', 74: 'o---------------' },
     murallab: { 36: 'x-x---x-x-x---x-', 38: '----x-------x---', 85: 'x-x-x-x-x-x-x-x-' },
     fijo: { 36: 'x---x-x-x---x-x-', 38: '----x-------x---', 57: 'x-x-x-x-x-x-x-x-' },
     fijob: { 36: 'x---x-x-x---x-x-', 38: '----x-------x---', 57: 'x-x-x-x-x-x-x-x-', 91: 'o.o.o.o.o.o.o.o.' },
@@ -143,7 +147,7 @@
   // retraso de las semicorcheas pares en la MPC60, en 96 pulsos por negra (del 50 al 75 %)
   DH.MPC60 = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12];
   // tiempo humano: caja antes o después (fracción de negra), azar y swing (retraso de las semicorcheas pares)
-  DH.FEELS = { maquina: { name: 'Máquina' }, atras: { name: 'Caja atrás', sn: 0.01 }, adelante: { name: 'Caja adelante', sn: -0.0075 }, suelto: { name: 'Suelto', rnd: 0.02 }, dilla: { name: 'Caja muy adelante (Dilla)', sn: -0.104, hh: 0.02 }, soulq: { name: 'Caja antes, bajo y teclas después', sn: -0.0625, mel: 0.0625 }, melatras: { name: 'Bajo y teclas atrás', mel: 0.03 }, swing: { name: 'Swing suave', sw: 0.035 }, swing2: { name: 'Swing marcado', sw: 0.07 } };
+  DH.FEELS = { maquina: { name: 'Máquina' }, atras: { name: 'Caja atrás', sn: 0.01 }, adelante: { name: 'Caja adelante', sn: -0.0075 }, suelto: { name: 'Suelto', rnd: 0.02 }, sinclic: { name: 'Muy suelto (sin clic)', rnd: 0.034 }, dilla: { name: 'Caja muy adelante (Dilla)', sn: -0.104, hh: 0.02 }, soulq: { name: 'Caja antes, bajo y teclas después', sn: -0.0625, mel: 0.0625 }, melatras: { name: 'Bajo y teclas atrás', mel: 0.03 }, swing: { name: 'Swing suave', sw: 0.035 }, swing2: { name: 'Swing marcado', sw: 0.07 } };
   for (const v of [54, 58, 62, 66, 71]) DH.FEELS['mpc' + v] = { name: 'Swing MPC60 · ' + v + ' %', sw: DH.MPC60[v - 50] / 96 };
   DH.feelOff = function (feel, drum, n, abs, back) {   // back: nota que hace de caja en ese estilo (rim en cold wave y dub)
       // desfase en negras; el azar sale de la posición, así suena igual al repetir y al exportar
@@ -290,7 +294,7 @@
       case 'punteo': {   // punteo de sinte con huecos
         const a = [[0, 1, 0], [3, 1, 0], [4, 1, 12], [6, 1, 0], [8, 1, 0], [11, 1, 3], [12, 1, 12], [14, 1, 10]]; a.forEach(([s, l, k], i) => { if (bar % 2 && i === 7) k = 7; N(s, l, r + k, i % 3 ? 0.78 : 0.95); }); break; }
       case 'modular': {   // secuencia de semicorcheas con silencios y un salto de octava
-        const q = [0, null, 0, 12, null, 0, 12, 0, 0, null, 0, 12, null, 0, 10, 12]; q.forEach((k, i) => { if (k != null) N(i, 0.8, r + k, i % 4 === 0 ? 0.96 : 0.74); }); break; }
+        const q = [0, null, 0, 12, null, 0, 12, 0, 0, null, 0, 12, null, 0, 10, 12], v = [0.96, 0, 0.58, 0.8, 0, 0.66, 0.9, 0.5, 0.94, 0, 0.62, 0.86, 0, 0.54, 0.74, 1]; q.forEach((k, i) => { if (k != null) N(i, 0.8, r + k, v[i]); }); break; }   // cada paso con su fuerza: es lo que abre el filtro (app, Move y Live)
       default: for (let i = 0; i < 8; i++) N(i * 2, 2, r);
     }
     if (sec === 'Intro' || sec === 'Final') { const keep = out.filter(n => n.t % 1 === 0); return keep.length ? keep : out; }
