@@ -92,6 +92,14 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
+- **26.12.101 (sin publicar)**: bandas ajustadas con 78 vídeos transcritos y presets sueltos para Ableton Live 12.
+  - `dh-racks.js` (`DH.racks`) y `DH.live.adg`: 230 racks `.adg` (menú › «Presets para Ableton Live 12»). De una sola receta salen la app, el Move y Live:
+    «Move» (los dos mismos efectos), «Completo» (toda la cadena) y «Drift» (bajo o sinte con el mismo Drift del Move).
+  - Medido en Live 12.3.2 contra el motor del Move 2.1.6: 10 cadenas «Move», volumen a 0,5 dB como mucho. Las 96 «Completo», igualadas en volumen (`CAL`).
+  - **Fallo arreglado en el proyecto .als**: la curva del Saturator iba corrida (en Live 12 el número 2 es Bass Shaper): «Hard Curve» salía «Medium Curve».
+  - El .als usa ya Channel EQ, Compressor con su mezcla y Auto Filter de verdad (antes el filtro con ciclo o envolvente se perdía), color del Saturator y de-esser.
+  - 20 cadenas nuevas del Move y dos corregidas; `mv` admite una sexta cadena para la segunda guitarra. 10 presets de efectos y 6 racks nuevos.
+  - Plantillas nuevas (`tools/plantilla_extra.py`): AutoFilter2, ChannelEq y Drift. En un .adg, no añadir `Id` a etiquetas que no lo tienen: Live lo rechaza.
 - **26.12.100 (25-12-2026)** — Estilos «Al estilo de una banda» (petición del 25-12-2026, con 21 bandas y una guía de cadenas hecha con Gemini, contrastada con entrevistas).
   - `dh-bandas.js`: 22 bandas (tempo, escala, batería, bajo, pistas, mezcla, máster, voz y cadenas del Move), 9 sintes, 78 presets de efectos por instrumento, 32 cadenas de rack, 10 másteres, 20 cadenas y 4 másteres del Move. Sin muestras ni melodías de las bandas. Los sintes van siempre al final de `DH.SYNTH_PRESETS`: los proyectos guardan su número.
   - `dh-gen.js`: 37 ritmos, papeles de bajo (severin, frio, pisada, rockabilly, punteo, modular) y de guitarra (tension, sotano, solista, deslizada, coros).
