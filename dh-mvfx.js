@@ -79,6 +79,7 @@
     ['Cinta de casete', ND({ lo: 1.5, hi: -3, mid: 0.5, mf: 900, th: -20, ra: 2, a: 30, r: 200, mk: 3 }), pr('m_sat', 'Calor', { dr: 4, out: -4 })],
     ['Muestreador viejo', ND({ lo: 1, th: -20, ra: 2.5, a: 20, r: 120, mk: 4 }), pr('m_red', 'Sampler de 12 bits')]
   ];
+  Object.assign(MF, { pr, ND, NS });   // para dh-bandas.js
   const it = x => x ? item(x[0], x[1], x[2]) : null;
 
   /* ---- de los efectos de DarkHead a los del Move ---- */

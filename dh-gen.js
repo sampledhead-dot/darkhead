@@ -64,8 +64,46 @@
     steppers: { 36: 'x---x---x---x---', 42: '--------x-------', 57: 'x-x-x-x-x-x-x-x-' },
     newwave: { 36: 'x-----x-xx------', 38: '----x-------x---', 57: 'xxxxxxxxxxxxxxxx', 68: '--x-------------' },
     planet: { 36: 'x-----x---x--x--', 38: '----x-------x---', 57: 'x-xxx-xxx-xxxxxx', 86: 'x-x-x-xx-x-xx-x-' },
-    cruz: { 36: 'x-----x---x-----', 38: '----x-------x---', 57: 'o.o-o.o-o.o-o.o-', 45: '-------------.--' }
+    cruz: { 36: 'x-----x---x-----', 38: '----x-------x---', 57: 'o.o-o.o-o.o-o.o-', 45: '-------------.--' },
+    // bandas (dh-bandas.js): ritmos propios, hechos con lo que se sabe de cada una; no son copias de canciones
+    siouxsie: { 36: 'x-----x-x-------', 38: '------------x---', 51: '--x--x----x--x-x', 45: '----x--x------x-' },
+    siouxsieb: { 36: 'x---x---x---x---', 38: '----x-------x---', 51: 'x-xx--x-x-xx--x-', 45: '---------------x' },
+    guerra: { 36: 'x---x---x---x---', 38: '----x-------x---', 51: '--xx--x---xx--xx' },
+    guerrab: { 36: 'x---x---x---x-x-', 38: '----x-------x---', 68: 'x---x---x---x---', 51: '------xx------xx' },
+    horror: { 36: 'x-----x-x-x-----', 38: '----x-------x---', 58: 'x-x-x-x-x-x-x-x-' },
+    horrorb: { 36: 'x-x---x-x-x---x-', 38: '----x-------x---', 85: 'x---x---x---x---' },
+    conejo: { 36: 'x-----x---x-----', 38: '----x-------x---', 57: 'x-o.x-o.x-o.x-o.', 51: '--------------o-' },
+    conejob: { 36: 'x---x-x---x-x---', 38: '----x-------x---', 83: 'x-o-x-o-x-o-x-o-', 91: '----o-------o---' },
+    semillas: { 36: 'x-------x--x----', 38: '----x-------x---', 51: 'o-----o-o-----oo' },
+    semillasb: { 36: 'x-----x-x--x----', 38: '----x-------x-x-', 85: 'x-------x-------', 51: '--o---o---o---o-' },
+    sotano: { 36: 'x-------x-x-----', 38: '----x-.-----x-.-', 51: 'o-o-o-o-o-o-o-o-' },
+    sotanob: { 36: 'x-------x-x-----', 38: '----x--x----x--x', 83: 'x--ox--ox--ox--o' },
+    recorte: { 36: 'x---x---x---x---', 38: '----x-------x---', 57: '..o...o...o...o.' },
+    recorteb: { 36: 'x---x---x---x---', 38: '----x-------x---', 68: '--x---x---x---x-', 57: '.o.-.o.-.o.-.o.-' },
+    cabaret: { 36: 'x---x---x--xx---', 38: '----x-------x--.', 57: 'o.oxo.oxo.oxo.ox' },
+    cabaretb: { 36: 'x---x---x---x-x-', 38: '----x-------x---', 68: '--x---x---x---x-', 42: '-------o------o-' },
+    murcielago: { 36: 'x---x---x-x-x---', 38: '----x-------x---', 42: '--o--o--o--o--o-', 57: 'x.x.x.x.x.x.x.x.' },
+    murcielagob: { 36: 'x---x---x---x---', 38: '----x-------x-xx', 51: 'x--x--x-x--x--x-', 57: 'x.x.x.x.x.x.x.x.' },
+    hueco: { 36: 'x---x-x-x---x-x-', 38: '----x-------x---', 57: 'xoxoxoxoxoxoxoxo' },
+    huecob: { 36: 'x---x-x-x---x-x-', 38: '----x-------x---', 57: 'xoxoxoxoxoxoxoxo', 68: '--o---o---o---o-', 73: 'o---------------' },
+    alambre: { 36: 'x-----x-x-----x-', 38: '----x-------x---', 57: 'x-o-x-o-x-o-x-o-' },
+    alambreb: { 36: 'x-----x-x-x---x-', 38: '----x-------x---', 83: 'x-x-x-x-x-x-x-x-' },
+    muralla: { 36: 'x-x---x-x-x---x-', 38: '----x-------x---', 58: 'x-x-x-x-x-x-x-x-' },
+    murallab: { 36: 'x-x---x-x-x---x-', 38: '----x-------x---', 85: 'x-x-x-x-x-x-x-x-' },
+    fijo: { 36: 'x---x-x-x---x-x-', 38: '----x-------x---', 57: 'x-x-x-x-x-x-x-x-' },
+    fijob: { 36: 'x---x-x-x---x-x-', 38: '----x-------x---', 57: 'x-x-x-x-x-x-x-x-', 91: 'o.o.o.o.o.o.o.o.' },
+    teatro: { 36: 'x-------x-----x-', 38: '--------x-------', 51: 'o-oxo-o-o-oxo-oo', 45: '---o-------o----' },
+    teatrob: { 36: 'x---x---x---x---', 38: '----x-------x---', 85: 'x---x---x---x---', 45: '--------------oo' },
+    chapa: { 36: 'x-----x-x-x-----', 38: '----x-------x---', 42: '---o--o----o--o-', 57: 'o.o.o.o.o.o.o.o.' },
+    chapab: { 36: 'x---x---x---x---', 38: '----x-------x---', 68: '--x---x---x---x-', 42: '---o--o----o--o-' },
+    boston: { 36: 'x-x-----x-x-----', 38: '----x-------x---', 57: 'x-o-x-o-x-o-x-o-' },
+    bostonb: { 36: 'x-x---x-x-x---x-', 38: '----x-------x---', 85: 'x-x-x-x-x-x-x-x-' },
+    niebla: { 36: 'x-----x---x-----', 38: '----x-------x---', 57: 'o-o-o-o-o-o-o-o-', 68: '--------------o-' },
+    nieblab: { 36: 'x-----x---x---x-', 38: '----x-------x---', 83: 'x-o-x-o-x-o-x-o-', 91: '--o---o---o---o-' },
+    pantano: { 36: 'x-----x-x-------', 38: '----x-------x---', 45: 'x-o-x-o-x-o-x-o-', 91: 'o-o-o-o-o-o-o-o-' },
+    pantanob: { 36: 'x-----x-x-----x-', 38: '----x-------x---', 83: 'x-o-x-o-x-o-x-o-', 91: 'x-x-x-x-x-x-x-x-' }
   };
+  DH.DP = DP;
   DH.STYLES = [
     { id: 'mcr', name: 'Post-punk Manchester', ref: 'Joy Division, primeros New Order', bpm: 148, scale: 0, progs: [0, 5, 3], drum: 'jd', bass: 'hook', bassV: 'gallup', bassPreset: 'Post punk púa', synth: ['lead', 'Lead Transcendent'], keys: ['cuerdas', 'Cuerdas Omni'] },
     { id: 'cure', name: 'The Cure oscuro', ref: 'The Cure (Seventeen Seconds, Faith, Pornography)', bpm: 128, scale: 0, progs: [5, 3, 9], drum: 'cure', bass: 'gallup', bassPreset: 'Post punk fuzz', synth: ['piano', 'Piano Casete'], keys: ['pad', 'Pad Disintegration'] },
@@ -241,6 +279,18 @@
         const a = [[0, 3, 0], [3, 1, 7], [6, 2, 10], [9, 3, 7], [13, 1, 5]], b = [[0, 3, 0], [3, 1, 7], [6, 2, 12], [9, 2, 10], [12, 2, 7]]; (bar % 2 ? b : a).forEach(([s, l, k], i) => N(s, l, r + k, i ? 0.82 : 0.96)); break; }
       case 'linea': {   // una línea que anda por la escala sin quedarse en la fundamental
         const sn = scaleNotes(sc, root, r, r + 14), q = [[0, 2, 4, 3], [2, 1, 0, 1]][bar % 2]; q.forEach((k, i) => N(i * 4, 3, sn[Math.min(sn.length - 1, k)], i ? 0.8 : 0.93)); if (bar % 2) N(15, 1, sn[Math.min(sn.length - 1, 1)], 0.7); break; }
+      // bandas (dh-bandas.js)
+      case 'severin': {   // el bajo lleva el tema: pedal grave y respuesta arriba, dos compases que no cambian
+        const a = [[0, 2, 0], [2, 2, 0], [4, 2, 12], [6, 2, 10], [8, 2, 0], [10, 2, 0], [12, 2, 7], [14, 2, 10]], b = [[0, 2, 0], [2, 2, 0], [4, 2, 12], [6, 2, 15], [8, 4, 12], [12, 2, 10], [14, 2, 7]]; (bar % 2 ? b : a).forEach(([s, l, k], i) => N(s, l, r + k, i % 2 ? 0.78 : 0.95)); break; }
+      case 'frio': {   // gancho hondo de pocas notas
+        const a = [[0, 3, 0], [3, 1, 0], [4, 4, 3], [8, 4, 0], [12, 4, 7]], b = [[0, 3, 0], [3, 1, 0], [4, 4, 3], [8, 6, 5], [14, 2, 3]]; (bar % 2 ? b : a).forEach(([s, l, k], i) => N(s, l, r + k, i ? 0.8 : 0.95)); break; }
+      case 'pisada': {   // negras que andan hacia el acorde siguiente
+        const d = nr === r ? [0, 0, 7, 10] : [0, 0, nr > r ? 3 : 7, nr - r + (nr > r ? -1 : 1)]; d.forEach((k, i) => N(i * 4, 3, r + k, i ? 0.82 : 0.97)); if (bar % 2) N(14, 1.5, nr + (nr > r ? -2 : 2), 0.7); break; }
+      case 'rockabilly': [0, 0, 4, 7, 9, 7, 4, 2].forEach((k, i) => { const th = ch.tri[1] - ch.tri[0]; N(i * 2, 1.7, r + (k === 4 ? th : k), i % 2 ? 0.74 : 0.92); }); break;
+      case 'punteo': {   // punteo de sinte con huecos
+        const a = [[0, 1, 0], [3, 1, 0], [4, 1, 12], [6, 1, 0], [8, 1, 0], [11, 1, 3], [12, 1, 12], [14, 1, 10]]; a.forEach(([s, l, k], i) => { if (bar % 2 && i === 7) k = 7; N(s, l, r + k, i % 3 ? 0.78 : 0.95); }); break; }
+      case 'modular': {   // secuencia de semicorcheas con silencios y un salto de octava
+        const q = [0, null, 0, 12, null, 0, 12, 0, 0, null, 0, 12, null, 0, 10, 12]; q.forEach((k, i) => { if (k != null) N(i, 0.8, r + k, i % 4 === 0 ? 0.96 : 0.74); }); break; }
       default: for (let i = 0; i < 8; i++) N(i * 2, 2, r);
     }
     if (sec === 'Intro' || sec === 'Final') { const keep = out.filter(n => n.t % 1 === 0); return keep.length ? keep : out; }
@@ -291,6 +341,12 @@
       case 'raspado': [[2, 0.5], [3, 0.5], [6, 1], [11, 0.5], [14, 2]].forEach(([s, l], i) => { if (azar(seed, bar, s, 27) < 0.7) strum(s, l, i % 2 ? 0.55 : 0.85, i % 2, 3); }); break;
       case 'dron': N(0, 15, r, 0.85); N(0, 15, r + 7, 0.75); for (let i = 1; i < 8; i++) N(i * 2, 2, r + 12 + (i % 3 === 2 ? 1 : 0), 0.62); break;
       case 'ruido': { const c = [r, r + 1 + 12, r + 6 + 12, r + 11 + 12]; if (bar % 2 === 0) c.forEach((p, i) => out.push({ t: i * 0.03, d: 3.6, p, v: 0.88 })); else [0, 3, 6, 8, 11, 14].forEach((s, i) => { N(s, 1.4, r + 12, 0.85); N(s, 1.4, r + 13 + (i % 3), 0.8); }); break; }
+      // bandas (dh-bandas.js)
+      case 'tension': for (let i = 0; i < 8; i++) { const v = i % 4 === 0 ? 0.92 : i % 2 ? 0.66 : 0.8; N(i * 2, 3, r, v); N(i * 2, 3, r + 7, v * 0.9); N(i * 2, 3, r + 12 + (bar % 2 && i > 3 ? 1 : 2), v * 0.9); N(i * 2, 3, r + 19, v * 0.8); } break;   // cuerdas al aire con una segunda que roza
+      case 'sotano': { const q = [0, 0, 3, 4, 7, 4, 3, 0]; q.forEach((k, i) => { const p = r + (third === 4 ? k : k === 4 ? 3 : k); N(i * 2, 1.8, p, i % 4 === 0 ? 0.95 : 0.76); if (i % 4 === 2) N(i * 2, 1.8, p + 12, 0.66); }); if (bar % 4 === 3) strum(14, 2, 0.8, 0, 3); break; }
+      case 'solista': { const p = inRange(ch.root, 64, 75); if (bar % 2 === 0) { N(0, 6, p, 0.92); N(0, 6, p - 2, 0.86); N(6, 2, p, 0.8); N(8, 7, p + third, 0.88); } else { [0, 2, 4, 6].forEach((s, i) => N(s, 1.8, p + (i % 2 ? 1 : 0), 0.85)); N(8, 7, p - 5, 0.8); } break; }
+      case 'deslizada': { const p = inRange(ch.root, 57, 68); if (bar % 2 === 0) { for (let i = 0; i < 5; i++) N(8 + i * 0.6, 0.6, p - 5 + i, 0.6 + i * 0.06); N(11, 5, p, 0.92); } else { N(3, 1, p + 12, 0.7); N(10, 1, p + 13, 0.62); } break; }
+      case 'coros': { const q = [[0, 6], [6, 2], [8, 6], [14, 2]]; q.forEach(([s, l], i) => strum(s, l, i % 2 ? 0.62 : 0.86, i % 2, i % 2 ? 3 : 0)); break; }
       case 'riff': { const a = [[0, 3, 0], [3, 3, 0], [6, 2, 3], [8, 4, 0], [12, 2, 5], [14, 2, 6]], b = [[0, 3, 0], [3, 3, 0], [6, 2, 3], [8, 3, 5], [11, 1, 3], [12, 4, bar % 4 === 3 ? -2 : 0]]; (bar % 2 ? b : a).forEach(([s, l, k], i) => { N(s, l, r + k, i ? 0.86 : 0.98); N(s, l, r + k + 7, i ? 0.8 : 0.92); }); break; }
     }
     return out;

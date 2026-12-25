@@ -246,7 +246,8 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
   <!-- GENERAR -->
   <section class="view" id="v-generar" style="--acc:var(--c5)">
     <div class="bsec"><div class="bt">Estilo <small id="gRef"></small></div>
-      <select id="gStyle"></select>
+      <select id="gStyle" aria-label="Estilo"></select>
+      <div id="gBandB" hidden><p class="note" id="gBandI" style="margin:0 0 8px"></p><button id="gBand"></button></div>
       <div class="row">
         <label class="f sm">Tono<select id="gRoot"></select></label>
         <label class="f">Escala<select id="gScale"></select></label>
@@ -363,6 +364,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 <script src="dh-ia.js"></script>
 <script src="dh-mix.js"></script>
 <script src="dh-master-presets.js"></script>
+<script src="dh-bandas.js"></script>
 <script src="dh-loop.js"></script>
 <script src="dh-song.js"></script>
 <script src="dh-fuse.js"></script><script src="dh-tab.js"></script><script src="dh-tabout.js"></script>

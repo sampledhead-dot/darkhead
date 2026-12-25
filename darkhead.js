@@ -4,7 +4,7 @@
  * Versión común de Sampled Head: la cambia scripts/version.py. */
 (function () {
   'use strict';
-  const VERSION = '26.12.99';
+  const VERSION = '26.12.100';
   const $ = id => document.getElementById(id);
   // 4 pistas como el Move: la 1 siempre es la batería; las otras 3, el instrumento que se elija (se pueden repetir)
   const NT = 4, TRS = [0, 1, 2, 3];
@@ -64,7 +64,8 @@
   const pieceSends = (st, fx) => { if (!st.drums || !fx) return; const m = fx.piece || {}; delete fx.piece; DH.PIECES.forEach((p, i) => { const q = st.drums.piece[i]; if (q) { q.rev = (m[p.id] || {}).rev || 0; q.dly = (m[p.id] || {}).dly || 0; } }); };
   function applyMixPreset(st, name) {
     const m = DH.MIXPRESETS[name]; if (!m) return false; st.mix = name;
-    st.tracks.forEach((tr, i) => { const e = m.tracks[DH.MIX_KIND[tr.inst]]; if (!e) return; const rep = st.tracks.slice(0, i).filter(x => x.inst === tr.inst).length;
+    st.tracks.forEach((tr, i) => { const rep = st.tracks.slice(0, i).filter(x => x.inst === tr.inst).length, e0 = m.tracks[DH.MIX_KIND[tr.inst]]; if (!e0) return; const e = rep && tr.inst === 'gtr' && m.gtr2 ? Object.assign({}, e0, { fx: m.gtr2 }) : e0;   // la segunda guitarra puede llevar otro sonido
+     
       tr.vol = Math.round(Math.max(-36, Math.min(6, e.vol - rep * 1.5 + trimOf(tr) + ((DH.FXTRIM[tr.inst === 'keys' ? 'synth' : tr.inst] || {})[e.fx] || 0))) * 2) / 2; tr.pan = rep ? (e.pan || 0.3) * (rep % 2 ? -1 : 1) : e.pan; tr.fx = fx0(Object.assign({}, presetFor(tr.inst, e.fx) || {}, { preset: e.fx })); if (tr.inst === 'drums') pieceSends(st, tr.fx); });
     st.sends = Object.assign({}, m.send); st.master.preset = m.master; return true;
   }
@@ -1096,7 +1097,7 @@
 
   /* ============ GENERAR ============ */
   function fillGen() {
-    $('gStyle').replaceChildren(...DH.STYLES.map(s => new Option(s.name, s.id))); $('gStyle').value = S.style;
+    $('gStyle').innerHTML = styleOpts(S.style); $('gStyle').value = S.style;
     $('gRoot').replaceChildren(...DH.NOTA.map((n, i) => new Option(n, i))); $('gRoot').value = S.root;
     $('gScale').replaceChildren(...DH.SCALES.map((s, i) => new Option(s.name, i))); $('gScale').value = S.scale;
     $('gProg').replaceChildren(new Option('Los del estilo', ''), ...DH.PROGS.map((p, i) => new Option(p.name, i))); $('gProg').value = S.prog == null ? '' : S.prog;
@@ -1113,7 +1114,17 @@
     const lk = S.loopKey && S.useLoopChords ? 'Acordes de «' + S.loopKey.name + '»: ' + S.loopKey.chords.map(LP.chordName).join(' · ') : '';
     $('gNote').textContent = ['Pistas: ' + TRS.map(t => TRK(t).name).join(' · '), st.own ? 'batería con el patrón propio del estilo' : n ? n + ' grooves de Bedroom Drummer' : 'Cargando grooves…', lk, S.sounds ? 'mezcla: ' + (DH.STYLE_MIX[st.id] || '–') : ''].filter(Boolean).join(' · ');
     $('gProg').disabled = !!(S.useLoopChords && S.loopKey);
+    $('gBandB').hidden = !st.band; if (st.band) { $('gBandI').textContent = st.info; $('gBand').textContent = 'Poner sus pistas: ' + bandTracks(st) + ' · voz «' + st.voz + '»'; }
   }
+  const bandTracks = st => ['drums', ...st.k].map(k => KINDS[k].name.toLowerCase()).join(', ');
+  // pistas y papeles de una banda: instrumentos, lo que toca la segunda guitarra y el preset de voz
+  $('gBand').onclick = async () => {
+    readGen(); const st = styleOf(); if (!st.band) return;
+    for (let i = 0; i < 3; i++) if (await setInst(i + 1, st.k[i]) === false) return;
+    st.k.forEach((k, i) => { const tr = S.tracks[i + 1]; tr.role = (st.r || [])[i] || ''; tr.roles = st.quiet && tr.role ? { Intro: '-', Verso: '-' } : {}; tr.keep = false; }); S.tracks[0].role = ''; S.tracks[0].roles = {}; S.drums.keep = false;
+    if (S.voz) S.voz.fx = fx0(Object.assign({}, DH.FXPRESETS.voz[st.voz], { preset: st.voz })); else S.voz = { on: 0, vol: -3, pan: 0, mute: false, solo: false, ms: 0, fx: fx0(Object.assign({}, DH.FXPRESETS.voz[st.voz], { preset: st.voz })) };
+    applyStyleSounds(); applyMix(); renderGenTracks(); updGen(); save(); toast('Pistas de ' + st.name + ' puestas. Toca «Canción entera»');
+  };
   function readGen() { S.style = $('gStyle').value; S.root = +$('gRoot').value; S.scale = +$('gScale').value; S.prog = $('gProg').value === '' ? null : +$('gProg').value; S.dens = +$('gDens').value; S.seed = +$('gSeed').value || 1; }
   $('gStyle').onchange = () => { const st = DH.STYLES.find(s => s.id === $('gStyle').value); if (!(S.useLoopChords && S.loopKey)) $('gScale').value = st.scale; readGen(); updGen(); renderGenTracks(); save(); };
   ['gRoot', 'gScale', 'gProg', 'gDens', 'gSeed'].forEach(id => $(id).onchange = () => {
@@ -1154,8 +1165,8 @@
    * Cada clip generado guarda de dónde sale (clip.g). Los que no lo tienen (abiertos de otra versión, tocados o importados) sacan los acordes de lo que ya suena. */
   const ROLE_CH = [['cuerdas', 'Acordes largos'], ['pad', 'Acordes largos, abiertos'], ['golpes', 'Acordes a golpes'], ['organo', 'Órgano a contratiempo'], ['arpegio', 'Arpegio'], ['secuencia', 'Secuencia de semicorcheas'], ['poli', 'Secuencia que gira (12 pasos)'], ['lead', 'Melodía'], ['linea', 'Línea grave'], ['linea2', 'Frases sueltas'], ['piano', 'Notas sueltas'], ['campanas', 'Campanas'], ['marimba', 'Marimba'], ['ruido', 'Zumbido']];
   const ROLES = {
-    bass: [['punk', 'Corcheas a la fundamental'], ['gallup', 'Corcheas con adornos'], ['hook', 'Melodía aguda'], ['octavas', 'Octavas'], ['ebm', 'Secuencia EBM'], ['molchat', 'Dark wave rusa'], ['darkclub', 'Dark wave de club'], ['coldwave', 'Cold wave'], ['siniestro', 'Siniestro 82'], ['deathrock', 'Deathrock'], ['dub', 'Dub'], ['onedrop', 'One drop'], ['redondo', 'Redondo, a negras'], ['largas', 'Notas largas'], ['nota', 'Una sola nota'], ['ostinato', 'Dos compases fijos'], ['tresillos', '3 + 3 + 2'], ['riff', 'Riff'], ['riff2', 'Riff con silencios'], ['gancho', 'Gancho sincopado'], ['linea', 'Línea que anda']],
-    gtr: [['quintas', 'Quintas en corcheas'], ['rasgueo', 'Acordes rasgueados'], ['largo', 'Acordes largos'], ['skank', 'Acordes a contratiempo (dub)'], ['funk', 'Acordes en semicorcheas (funk)'], ['arpegio', 'Arpegio'], ['linea', 'Línea'], ['octavas', 'Octavas'], ['notas', 'Notas sueltas'], ['raspado', 'Golpes sueltos'], ['dron', 'Dron'], ['riff', 'Riff'], ['ruido', 'Ruido']],
+    bass: [['punk', 'Corcheas a la fundamental'], ['gallup', 'Corcheas con adornos'], ['hook', 'Melodía aguda'], ['octavas', 'Octavas'], ['ebm', 'Secuencia EBM'], ['molchat', 'Dark wave rusa'], ['darkclub', 'Dark wave de club'], ['coldwave', 'Cold wave'], ['siniestro', 'Siniestro 82'], ['deathrock', 'Deathrock'], ['dub', 'Dub'], ['onedrop', 'One drop'], ['redondo', 'Redondo, a negras'], ['largas', 'Notas largas'], ['nota', 'Una sola nota'], ['ostinato', 'Dos compases fijos'], ['tresillos', '3 + 3 + 2'], ['riff', 'Riff'], ['riff2', 'Riff con silencios'], ['gancho', 'Gancho sincopado'], ['linea', 'Línea que anda'], ['severin', 'Lleva el tema (dos compases)'], ['frio', 'Gancho hondo'], ['pisada', 'Negras que andan'], ['rockabilly', 'Rockabilly'], ['punteo', 'Punteo de sinte'], ['modular', 'Secuencia con saltos']],
+    gtr: [['quintas', 'Quintas en corcheas'], ['rasgueo', 'Acordes rasgueados'], ['largo', 'Acordes largos'], ['skank', 'Acordes a contratiempo (dub)'], ['funk', 'Acordes en semicorcheas (funk)'], ['arpegio', 'Arpegio'], ['linea', 'Línea'], ['octavas', 'Octavas'], ['notas', 'Notas sueltas'], ['raspado', 'Golpes sueltos'], ['dron', 'Dron'], ['riff', 'Riff'], ['ruido', 'Ruido'], ['tension', 'Cuerdas al aire con roce'], ['sotano', 'Riff de garaje'], ['solista', 'Solista que estira'], ['deslizada', 'Notas deslizadas'], ['coros', 'Acordes que suenan']],
     synth: ROLE_CH, keys: ROLE_CH
   };
   const rolesOf = k => k === 'drums' ? DH.STYLES.map(x => [x.id, 'Ritmo de ' + x.name]) : ROLES[k] || [];
@@ -1303,7 +1314,7 @@
   }
   $('gBack').onclick = async () => { if (!lastSong) return; const x = JSON.parse(lastSong.S); stopAll(); const A = lastSong.A || AUDIO; await loadState({ S: x, AUDIO: A }); lastSong = null; $('gBack').hidden = true; save(); toast('Vuelve la canción de antes'); };
   const MODES = { same: 'Igual (mismas notas)', adapt: 'Adaptar (mismos acordes, ritmo del estilo)', new: 'Nueva' }, MODED = { same: 'Igual (mismos golpes)', adapt: 'Adaptar (bombo y caja tuyos, lo demás del estilo)', new: 'La del estilo' };
-  const styleOpts = cur => DH.STYLES.map(s => '<option value="' + s.id + '"' + (s.id === cur ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('');
+  const styleOpts = cur => [['Estilos', DH.STYLES.filter(s => !s.band)], ['Al estilo de una banda', DH.STYLES.filter(s => s.band).sort((a, b) => a.name.replace(/^(The|El|La) /, '').localeCompare(b.name.replace(/^(The|El|La) /, '')))]].map(([l, L]) => '<optgroup label="' + l + '">' + L.map(s => '<option value="' + s.id + '"' + (s.id === cur ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '</optgroup>').join('');
   const modeSel = (t, list, def) => '<label class="f">' + TRK(t).name + '<select data-m="' + t + '">' + Object.entries(list).map(([k, n]) => '<option value="' + k + '"' + (k === def ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>';
   $('gRestyle').onclick = () => {
     if (!S.scenes.some((_, s) => TRS.some(t => !isLoopT(t) && clipOf(s, t)))) return toast('Primero genera o abre una canción');
@@ -1672,7 +1683,7 @@
     $('mstInfo').textContent = (m.mvs ? (m.mvn || m.preset) + ' · como en el Move' : m.preset) + (mixer ? ' · en directo: ' + ({ full: 'completo', lite: 'ligero', off: 'apagado' }[mixer.liveMode] || '') : '');
     knobs($('mstK'), [{ k: 'push', n: m.mvs ? 'Entrada a los dos efectos' : 'Empuje', min: m.mvs ? -18 : -6, max: m.mvs ? 30 : 6, st: 0.5, f: fDb, z: m.mvs ? null : 0 }, { k: 'ceil', n: 'Techo', min: -3, max: -0.1, st: 0.1, f: fDb, z: -1 }, { k: 'vol', n: 'Volumen de salida', min: -24, max: 6, st: 0.5, f: fDb, z: 0 }, { k: 'target', n: 'Volumen al exportar', num: true, opts: [[0, 'Como suena'], [-14, 'De época (−14 LUFS)'], [-10, 'Actual (−10 LUFS)']] }], m, k => { applyMix(); save(); if (k === 'vol' && mxEls[NT]) mxEls[NT].place(); });
   }
-  function fillMixPresets() { const s = $('mixPre'); s.replaceChildren(...Object.keys(DH.MIXPRESETS).map(n => new Option(n, n))); s.value = S.mix && DH.MIXPRESETS[S.mix] ? S.mix : (DH.STYLE_MIX[S.style] || Object.keys(DH.MIXPRESETS)[0]); }
+  function fillMixPresets() { const s = $('mixPre'); const bn = Object.keys(DH.MIXPRESETS), ban = n => /^Banda · /.test(n); s.replaceChildren(optg('Estilos', bn.filter(n => !ban(n)).map(n => [n, n])), optg('Bandas', bn.filter(ban).map(n => [n, n.slice(8)]))); s.value = S.mix && DH.MIXPRESETS[S.mix] ? S.mix : (DH.STYLE_MIX[S.style] || Object.keys(DH.MIXPRESETS)[0]); }
   $('mixApply').onclick = () => { if (applyMixPreset(S, $('mixPre').value)) { applyMix(); if (drums) syncDrums(drums); fillSounds(); renderMixer(); save(); toast('Mezcla «' + S.mix + '» aplicada'); } };
 
   /* ============ SONIDOS ============ */
@@ -2202,7 +2213,7 @@
     if (bal) applyMixPreset(N, DH.STYLE_MIX[st.id]); if (!o.fx) { N.tracks.forEach(t => { t.fx = fx0(); }); N.master = { preset: '', vol: 0, push: 0, ceil: -1 }; } N.mix = o.fx ? N.mix : ''; for (const k in keepV) { N.tracks[k].fx = fx0(); [N.tracks[k].vol, N.tracks[k].pan] = keepV[k]; }
     if (P.move) for (let k = 0; k < 4; k++) if (inV(k).length && inV(k).every(t => t.mute)) N.tracks[k].mute = true;
     if (own) {   // la mezcla con la que se exportó
-      for (let k = 0; k < 4; k++) { const q = own.tracks[k], n = N.tracks[k]; if (!inV(k).length || !q || q.inst !== n.inst) continue; for (const f of ['vol', 'pan', 'mute', 'fx']) if (q[f] != null) n[f] = q[f]; if (!['pads', 'loop'].includes(q.inst)) n.snd = q.snd; }
+      for (let k = 0; k < 4; k++) { const q = own.tracks[k], n = N.tracks[k], sk = x => x === 'keys' ? 'synth' : x; if (!inV(k).length || !q || sk(q.inst) !== sk(n.inst)) continue; n.inst = q.inst; for (const f of ['vol', 'pan', 'mute', 'fx']) if (q[f] != null) n[f] = q[f]; if (!['pads', 'loop'].includes(q.inst)) n.snd = q.snd; }
       for (const f of ['sends', 'master', 'mix']) if (own[f] != null) N[f] = own[f]; if (plan.kind[0] === 'drums' && own.drums) N.drums = own.drums;
       if (plan.view === 'ses') N.scenes.forEach(x => { const q = own.scenes.find(y => y.name === x.name); if (q) { x.reps = q.reps || 1; if (q.v) x.v = q.v; } }); if (!R.voz && plan.view === 'ses' && own.voces && own.voces.length && await dbGet('projects', 'ref:' + own.voces[0].id)) { N.voces = own.voces; if (own.voz) N.voz = own.voz; } bal = false;
     }
