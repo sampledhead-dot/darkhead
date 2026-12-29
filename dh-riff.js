@@ -1,0 +1,68 @@
+/* DarkHead — editor de tablatura para bajo y guitarra (26.12.105, petición del usuario, 29-12-2026).
+ * DH.riff: el riff como datos (M) y sus operaciones, y lo que suena (compile). La pantalla está en DH.riff.ui(H); H son las funciones de la app que necesita.
+ * M = {kind: 'bass'|'gtr', bl: ticks por compás, nb: compases, ev: [{t, d, n: [{s, f, x}], k}]} · 48 ticks por negra · cuerda 0 = la más grave
+ * k: m palm mute · h ligado · / deslizado desde la anterior · r dejar sonar · b bend de un tono · > acento · ^ corta */
+(function (G) {
+  'use strict';
+  const DH = G.DH = G.DH || {}, X = DH.riff = {}, Q = 48, cl = (v, a, b) => v < a ? a : v > b ? b : v, r6 = v => Math.round(v * 1e6) / 1e6;
+  X.FL = { m: ['Palm mute', 'PM'], h: ['Ligado', 'lig'], '/': ['Deslizar', '/'], r: ['Dejar sonar', 'let'], b: ['Bend', 'b'], '>': ['Acento', '>'], '^': ['Corta', '·'] };
+  X.make = (kind, nb, bl) => ({ kind, bl: bl || 192, nb: nb || 1, ev: [] });
+  X.len = M => M.nb * M.bl; X.at = (M, t) => M.ev.find(e => e.t === t) || null; const last = (M, t) => { let b = null; for (const e of M.ev) if (e.t < t) b = e; return b; }; X.before = last; const sort = M => { M.ev.sort((a, b) => a.t - b.t); return M; };
+  // deja libre el tramo [a, b): acorta lo que venía sonando y quita lo que empieza dentro
+  X.clear = (M, a, b) => { M.ev = M.ev.filter(e => { if (e.t >= a && e.t < b) return false; if (e.t < a && e.t + e.d > a) e.d = a - e.t; return e.d > 0; }); return M; };
+  X.put = (M, t, d, n, k) => { d = Math.min(d, X.len(M) - t); if (d <= 0) return null; X.clear(M, t, t + d); const e = { t, d, n: n.map(z => Object.assign({}, z)), k: k || '' }; M.ev.push(e); sort(M); return e; };
+  // cambiar la duración de una nota: las que siguen pegadas en su compás se corren; si no caben, no se cambia
+  X.dur = (M, e, d) => { const z = (Math.floor(e.t / M.bl) + 1) * M.bl, D = d - e.d, F = M.ev.filter(x => x.t > e.t && x.t < z); if (!D) return true; if (!F.length) { const nx = M.ev.find(x => x.t > e.t), lim = nx ? nx.t : X.len(M); if (e.t + d > lim) return false; e.d = d; return true; } const l = F[F.length - 1]; if (D > 0) { const gap = F[0].t - (e.t + e.d); if (gap >= D) { e.d = d; return true; } if (l.t + l.d + D > z) return false; } F.forEach(x => { x.t += D; }); e.d = d; return true; };
+  X.bar = (M, b) => M.ev.filter(e => e.t >= b * M.bl && e.t < (b + 1) * M.bl);
+  const cp = (E, d) => E.map(e => ({ t: e.t + d, d: e.d, n: e.n.map(z => Object.assign({}, z)), k: e.k }));
+  X.insBar = (M, b, E) => { M.ev.forEach(e => { if (e.t >= b * M.bl) e.t += M.bl; else if (e.t + e.d > b * M.bl) e.d = b * M.bl - e.t; }); M.nb++; if (E) M.ev.push(...E); return sort(M); };
+  X.dupBar = (M, b) => { const E = cp(X.bar(M, b), M.bl).map(e => { e.d = Math.min(e.d, (b + 2) * M.bl - e.t); return e; }); return X.insBar(M, b + 1, E); };
+  X.delBar = (M, b) => { if (M.nb < 2) { M.ev = []; return M; } const a = b * M.bl; X.clear(M, a, a + M.bl); M.ev.forEach(e => { if (e.t >= a) e.t -= M.bl; }); M.nb--; return M; };
+  X.copyBar = (M, b) => cp(X.bar(M, b), -b * M.bl); X.pasteBar = (M, b, E) => { const a = b * M.bl; X.clear(M, a, a + M.bl); M.ev.push(...cp(E, a).filter(e => e.t < a + M.bl).map(e => { e.d = Math.min(e.d, a + M.bl - e.t); return e; })); return sort(M); };
+  // repite lo escrito hasta llenar el compás (o el riff entero): la célula es lo que hay desde el principio hasta donde acaba la última nota, redondeado al pulso
+  X.fill = (M, a, len) => { const E = M.ev.filter(e => e.t >= a && e.t < a + len); if (!E.length) return false; const end = Math.max(...E.map(e => e.t + e.d)) - a; let u = 0; for (const q of [24, 48, 96, 192, M.bl, M.bl * 2, M.bl * 4, M.bl * 8]) { const v = Math.ceil(end / q) * q; if (v >= end && len % v === 0 && v < len) { u = v; break; } } if (!u) return false; const C = cp(E, -a); for (let k = u; k < len; k += u) M.ev.push(...cp(C, a + k)); sort(M); return true; };
+  X.period = M => { for (let p = 1; p < M.nb; p++) if (M.nb % p === 0) { const J = b => JSON.stringify(cp(X.bar(M, b), -b * M.bl)); let ok = true; for (let b = p; b < M.nb && ok; b++) ok = J(b) === J(b % p); if (ok) return p; } return M.nb; };
+  X.shrink = M => { const p = X.period(M); if (p < M.nb) { M.ev = M.ev.filter(e => e.t < p * M.bl); M.nb = p; } return M; };
+  X.frets = (M, E, k) => { if (E.some(e => e.n.some(z => z.f + k < 0 || z.f + k > 24))) return false; E.forEach(e => e.n.forEach(z => { z.f += k; })); return true; };
+  // mover de cuerda: con el mismo sonido (cambia el traste) o con la misma postura
+  X.strings = (M, E, k, open, same) => { const o = []; for (const e of E) for (const z of e.n) { const s = z.s + k; if (s < 0 || s >= open.length) return false; const f = same ? z.f + open[z.s] - open[s] : z.f; if (f < 0 || f > 24) return false; o.push([z, s, f]); } o.forEach(([z, s, f]) => { z.s = s; z.f = f; }); return true; };
+  X.fifth = (open, s, f) => { const p = open[s] + f, n = [{ s, f }]; [7, 12].forEach((d, i) => { const q = s + i + 1; if (q >= open.length || (i && n.length < 2)) return; const g = p + d - open[q]; if (g >= 0 && g <= 24 && Math.abs(g - f) <= 4) n.push({ s: q, f: g }); }); return n; };
+
+  /* lo que suena. Las técnicas se traducen a notas corrientes, así llegan igual a Live, al Move y al MIDI. Cada nota escrita lleva tb: [cuerda, traste, técnicas]; las de paso, tb: 0 */
+  X.compile = (M, open, capo) => {
+    const o = [], L = X.len(M), cap = capo || 0, E = M.ev.filter(e => e.t < L).sort((a, b) => a.t - b.t); E.forEach((e, i) => {
+      const k = e.k || '', pv = E[i - 1], nx = E[i + 1], join = pv && pv.t + pv.d >= e.t, base = 0.78 + (e.t % Q === 0 ? 0.04 : 0) + (k.includes('>') ? 0.15 : 0) - (k.includes('h') && join ? 0.16 : 0); for (const z of e.n) {
+        const p = open[z.s] + cap + z.f, tb = [z.s, z.f, (z.x ? 'x' : '') + k]; let t = e.t, d = Math.min(e.d, L - e.t), v = base; if (z.x) { d = Math.min(d, 6); v *= 0.62; } else if (k.includes('m')) { d = Math.min(d, Math.max(7, d * 0.45)); v *= 0.9; } else if (k.includes('^')) d = Math.max(5, d * 0.5);
+        if (k.includes('r') && !z.x) { let q = L; for (let j = i + 1; j < E.length; j++) if (E[j].n.some(y => y.s === z.s)) { q = E[j].t; break; } d = Math.min(q - t, Q * 6); }
+        if (nx && nx.k && nx.k.includes('/') && !z.x && e.t + e.d >= nx.t) { const y = nx.n.find(q => q.s === z.s), D = y ? y.f - z.f : 0, n = Math.min(5, Math.abs(D) - 1); if (n > 0) { const w = Math.min(e.d * 0.5, 14), a = nx.t - w; d = a - t; for (let j = 1; j <= n; j++) o.push({ t: r6((a + w * (j - 1) / n) / Q), d: r6(w / n / Q), p: p + Math.round(D * j / (n + 1)), v: 0.5, tb: 0 }); } }
+        if (k.includes('b') && !z.x && d >= 10) { o.push({ t: r6(t / Q), d: r6(d * 0.35 / Q), p, v: r6(v), tb }, { t: r6((t + d * 0.35) / Q), d: r6(d * 0.65 / Q), p: p + 2, v: r6(v * 0.9), tb: 0 }); continue; } o.push({ t: r6(t / Q), d: r6(Math.max(3, d) / Q), p, v: r6(cl(v, 0.1, 1)), tb }); } });
+    return o.sort((a, b) => a.t - b.t || a.p - b.p);
+  };
+  X.hash = N => { let h = 5381; for (const n of N) for (const v of [Math.round(n.t * 480), Math.round(n.d * 480), n.p]) h = ((h * 33) ^ v) >>> 0; return h; };
+  X.clip = (M, open, o) => { const notes = X.compile(M, open, o.capo), c = { notes, bars: M.nb }, st = X.len(M) / 12; if (M.bl !== 192) { c.steps = st; c.bars = Math.max(1, Math.ceil(st / 16)); } c.tab = { m: { kind: M.kind, bl: M.bl, nb: M.nb, ev: M.ev.map(e => [e.t, e.d, e.n.map(z => [z.s, z.f, z.x ? 1 : 0]), e.k || '']) }, tun: o.tun, txt: o.txt || '', capo: o.capo || 0, h: X.hash(notes) }; return c; };
+  // de un clip al editor: tal cual se escribió, o buscando dónde se tocaría cada nota
+  X.open = (c, kind, beats, open, o) => {
+    if (c && c.tab && c.tab.m && c.tab.h === X.hash(c.notes) && c.tab.m.kind === kind) { const m = c.tab.m; return { kind, bl: m.bl, nb: m.nb, ev: m.ev.map(e => ({ t: e[0], d: e[1], n: e[2].map(z => z[2] ? { s: z[0], f: z[1], x: true } : { s: z[0], f: z[1] }), k: e[3] })), tun: c.tab.tun, txt: c.tab.txt, capo: c.tab.capo }; }
+    const L = Math.round(beats * Q), bl = L % 192 ? (L <= 336 ? L : 192) : 192, M = X.make(kind, Math.max(1, Math.ceil(L / bl)), bl); if (!c || !c.notes || !c.notes.length) return M; const N = c.notes.filter(n => n.t * Q < L && n.tb !== 0), PL = DH.tabout.place(N.map(n => ({ t: n.t, d: n.d, p: n.p + (o.oct || 0), v: n.v })), open, { capo: o.capo || 0, pos: o.pos || 'auto' }), gr = t => { const a = Math.round(t / 12) * 12, b = Math.round(t / 16) * 16, e = Math.round(t / 6) * 6; return Math.abs(a - t) <= 2.5 ? a : Math.abs(b - t) <= 2.5 ? b : e; }; M.shift = PL.oct;
+    for (const e of PL.ev) { const t = gr(e.t * Q); if (t >= X.len(M)) continue; const w = X.at(M, t), n = e.f.map(z => ({ s: z[0], f: z[1] })); if (w) { n.forEach(z => { if (!w.n.some(y => y.s === z.s)) w.n.push(z); }); continue; } M.ev.push({ t, d: Math.max(6, gr(e.d * Q)), n, k: '' }); } sort(M); M.ev.forEach((e, i) => { const nx = M.ev[i + 1], lim = (nx ? nx.t : X.len(M)) - e.t; e.d = Math.min(e.d, lim); if (lim - e.d <= 7) e.d = lim; }); return M;
+  };
+  // lo leído en una imagen (DH.foto) → riff
+  X.fromBars = (B, ns, kind, len) => { const M = X.make(kind, B.length, len || 192); B.forEach((b, i) => { b.ev.forEach(e => { if (e.t < M.bl) M.ev.push({ t: i * M.bl + e.t, d: Math.min(e.d, M.bl - e.t), n: e.n.map(z => z.x ? { s: z.s, f: z.f, x: true } : { s: z.s, f: z.f }), k: '' }); }); }); return sort(M); };
+
+  /* ---- dibujo ---- */
+  const FIG = [[192, 0, 0, 0], [144, 0, 1, 0], [96, 0, 0, 0], [72, 0, 1, 0], [64, 0, 0, 1], [48, 0, 0, 0], [36, 1, 1, 0], [32, 0, 0, 1], [24, 1, 0, 0], [18, 2, 1, 0], [16, 1, 0, 1], [12, 2, 0, 0], [9, 3, 1, 0], [8, 2, 0, 1], [6, 3, 0, 0], [4, 3, 0, 1], [3, 4, 0, 0]]; X.fig = d => FIG.find(f => f[0] <= d) || FIG[FIG.length - 1];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), r1 = v => Math.round(v * 10) / 10;
+  X.layout = (M, w, wide) => { const o = []; let x = 26; for (let b = 0; b < M.nb; b++) { const E = X.bar(M, b), m = E.reduce((a, e) => Math.min(a, e.d), 48); o.push({ x, w: Math.max(wide || 220, Math.min(620, M.bl / Math.max(6, m) * 21 + 24)) }); x += o[b].w; } if (x < w - 4) { const k = (w - 30) / (x - 26); x = 26; o.forEach(q => { q.x = x; q.w *= k; x += q.w; }); } o.total = x + 6; return o; };
+  X.x = (M, L, t) => { const b = Math.min(M.nb - 1, Math.floor(t / M.bl)), q = L[b]; return q.x + 15 + (t - b * M.bl) / M.bl * (q.w - 19); };
+  X.tick = (M, L, x, g) => { let b = L.findIndex(q => x < q.x + q.w); if (b < 0) b = M.nb - 1; const q = L[b], t = Math.round((x - q.x - 15) / (q.w - 19) * M.bl / g) * g; return b * M.bl + cl(t, 0, M.bl - g); };
+  X.svg = (M, open, L, o) => {
+    const n = open.length, sp = o.sp, y0 = 24, Y = s => y0 + (n - 1 - s) * sp, bot = Y(0), H = bot + 40, W = L.total, p = [], ln = (x1, y1, x2, y2, c, w) => p.push('<path d="M' + r1(x1) + ' ' + r1(y1) + 'L' + r1(x2) + ' ' + r1(y2) + '" stroke="' + c + '" stroke-width="' + (w || 1) + '"/>'), tx = (x, y, s, z, a) => p.push('<text x="' + r1(x) + '" y="' + r1(y) + '" font-size="' + z + '" ' + (a || '') + '>' + esc(s) + '</text>');
+    if (o.cur != null) { const x = o.cur >= X.len(M) ? W - 8 : X.x(M, L, o.cur), e = X.at(M, o.cur); p.push('<rect x="' + r1(x - 10) + '" y="' + (y0 - 11) + '" width="20" height="' + (bot - y0 + 22) + '" rx="6" fill="' + (e ? 'var(--acc)' : 'var(--ink)') + '" opacity="' + (e ? 0.38 : 0.16) + '"/>'); }
+    for (let s = 0; s < n; s++) { ln(26, Y(s), W - 6, Y(s), '#4b5361'); tx(20, Y(s) + 4, DH.tabout.NN[(open[s] % 12 + 12) % 12], 11, 'text-anchor="end" fill="var(--mute)"'); }
+    L.forEach((q, b) => { ln(q.x, Y(n - 1), q.x, bot, '#8a93a1', b ? 1 : 2); tx(q.x + 3, y0 - 13, b + 1, 11, 'fill="' + (o.warn && o.warn[b] ? '#e2b93b' : 'var(--mute)') + '"'); for (let t = 48; t < M.bl; t += 48) { const x = X.x(M, L, b * M.bl + t); ln(x, bot + 4, x, bot + 7, '#4b5361'); } }); ln(W - 6, Y(n - 1), W - 6, bot, '#8a93a1', 2);
+    M.ev.forEach((e, i) => { const x = X.x(M, L, e.t), [fb, nb, dot, tri] = X.fig(e.d); e.n.forEach(z => { const s = z.x ? '×' : String(z.f), w = s.length * 8 + 5; p.push('<rect x="' + r1(x - w / 2) + '" y="' + r1(Y(z.s) - 7) + '" width="' + w + '" height="14" rx="3" fill="var(--sec)"/>'); tx(x, Y(z.s) + 5, s, 14, 'text-anchor="middle" font-weight="700" fill="var(--ink)"'); });
+      if (e.k) tx(x, y0 - 2 - (e.n.some(z => z.s === n - 1) ? 6 : 0), [...e.k].map(c => X.FL[c][1]).join(' '), 10, 'text-anchor="middle" fill="var(--acc)"');
+      const a = bot + 10, z = bot + 28, half = fb >= 96 && fb < 192; if (fb < 192) ln(x, half ? a + 9 : a, x, z, '#aeb6c2', 1.3); if (dot) p.push('<circle cx="' + r1(x + 5) + '" cy="' + (z - 11) + '" r="1.8" fill="#aeb6c2"/>'); const g = t => Math.floor(t / 48), nx = M.ev[i + 1], pv = M.ev[i - 1], jn = nx && X.fig(nx.d)[1] && g(nx.t) === g(e.t) && e.t + e.d === nx.t, jp = pv && X.fig(pv.d)[1] && g(pv.t) === g(e.t) && pv.t + pv.d === e.t; for (let k = 0; k < nb; k++) { const y = z - k * 5; if (jn && X.fig(nx.d)[1] > k) ln(x, y, X.x(M, L, nx.t), y, '#aeb6c2', 3); else if (!(jp && X.fig(pv.d)[1] > k)) { if (jn) ln(x, y, x + 7, y, '#aeb6c2', 3); else if (jp) ln(x - 7, y, x, y, '#aeb6c2', 3); else ln(x, y, x + 6, y - 5, '#aeb6c2', 2); } } if (tri && !(jp && X.fig(pv.d)[3])) tx(x + (jn ? 8 : 0), z + 11, '3', 10, 'fill="#aeb6c2"'); });
+    if (o.play) p.push('<path id="rfPh" d="M0 ' + (y0 - 10) + 'V' + (bot + 8) + '" stroke="var(--ac)" stroke-width="2" visibility="hidden"/>'); return '<svg width="' + r1(W) + '" height="' + H + '" viewBox="0 0 ' + r1(W) + ' ' + H + '" role="img" aria-label="Tablatura" style="display:block">' + p.join('') + '</svg>';
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

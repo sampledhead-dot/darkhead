@@ -206,7 +206,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
     <label class="f edc" id="edRoleL">Lo que toca este clip<select id="edRole"></select></label>
     <label class="f edc">Al tocar una nota<select id="edCond"><option value="">Poner o quitar</option><option value="1:2">Que suene 1 de cada 2 vueltas (la 1.ª)</option><option value="2:2">1 de cada 2 (la 2.ª)</option><option value="1:4">1 de cada 4 (la 1.ª)</option><option value="4:4">1 de cada 4 (la última)</option><option value="1:3">1 de cada 3 (la 1.ª)</option><option value="3:3">1 de cada 3 (la última)</option><option value="x">Que suene siempre</option></select></label>
     <div id="edwrap"><canvas id="ed"></canvas></div>
-    <div class="bgrp c2"><button id="edGen">🎲 Otra versión</button><button id="edTono">♯ Tono</button><button id="edTab">Tablatura</button><button id="edClear">Vaciar</button></div>
+    <div class="bgrp c2"><button id="edGen">🎲 Otra versión</button><button id="edTono">♯ Tono</button><button id="edRiff">✎ Editar como tablatura</button><button id="edTab">Ver tablatura</button><button id="edClear">Vaciar</button></div>
   </section>
   <!-- LOOPS -->
   <section class="view" id="v-loops" style="--acc:var(--c4)">
@@ -270,7 +270,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
     </div>
     <div class="bsec"><div class="bt">Instrumentos y partes <small>lo que elijas aquí no lo cambia el estilo</small></div><div id="gTrk"></div></div>
     <div class="bgrp c3"><button id="gSong" style="background:var(--c5);color:#101216">Canción entera</button><button id="gScene">Escena</button><button id="gClip">Clip</button></div>
-    <div class="bgrp c3"><button id="gRestyle">Cambiar de estilo…</button><button id="gAudio">Desde un audio o enlace…</button><button id="gTab">Desde acordes o tablatura…</button></div><button id="gScore">Abrir MIDI, Guitar Pro, PDF o partitura…</button><input type="file" id="gScoreIn" hidden><input type="file" id="gAudioIn" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg,.zip" multiple hidden>
+    <div class="bgrp c3"><button id="gRestyle">Cambiar de estilo…</button><button id="gAudio">Desde un audio o enlace…</button><button id="gTab">Desde acordes o tablatura…</button></div><div class="bgrp c2"><button id="gRiff">✎ Escribir tablatura…</button><button id="gFoto">📷 Riff desde una captura…</button></div><button id="gScore">Abrir MIDI, Guitar Pro, PDF o partitura…</button><input type="file" id="gScoreIn" hidden><input type="file" id="gAudioIn" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg,.zip" multiple hidden>
     <div class="bsec" id="sIA" style="--acc:#e58ac2"><div class="bt">Escribir con IA <small id="iaWho"></small></div>
       <textarea id="iaText" rows="3" placeholder="Por ejemplo: un bajo de cumbia sobre batería post-punk. O: como Bauhaus, pero más lento, y que el estribillo entre con todo"></textarea>
       <div class="chips" id="iaIdeas"><button data-t="Post-punk frío a 140, bajo agudo que lleva la melodía, batería seca y estribillo con cuerdas">Post-punk frío</button><button data-t="EBM a 124 con secuencia de semicorcheas, bajo a contratiempo y un puente casi vacío">EBM</button><button data-t="Dream pop a 92, acordes largos y arpegio de guitarra, bajo muy sencillo">Dream pop</button><button data-t="Bajo de cumbia sobre batería de post-punk, órgano a contratiempo y guitarra con chorus">Cumbia siniestra</button><button data-t="Batería de dembow, bajo de sinte industrial y campanas frías">Dembow oscuro</button><button data-t="Dub gótico a 78, mucho espacio, rim con eco y bajo profundo">Dub gótico</button></div>
@@ -373,7 +373,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 <script src="dh-ritmos.js"></script>
 <script src="dh-loop.js"></script>
 <script src="dh-song.js"></script>
-<script src="dh-fuse.js"></script><script src="dh-tab.js"></script><script src="dh-tabout.js"></script><script src="dh-import.js"></script><script src="dh-pdf.js"></script>
+<script src="dh-fuse.js"></script><script src="dh-tab.js"></script><script src="dh-tabout.js"></script><script src="dh-import.js"></script><script src="dh-pdf.js"></script><script src="dh-num.js"></script><script src="dh-foto.js"></script><script src="dh-riff.js"></script><script src="dh-riff-ui.js"></script>
 <script src="dh-sync.js"></script>
 <script src="dh-move.js"></script>
 <script src="dh-movesint.js"></script>

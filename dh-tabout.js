@@ -23,7 +23,8 @@
     o = o || {}; const cap = o.capo || 0, top = (o.frets || (open.length < 6 ? 20 : 22)) - cap, op = open.map(p => p + cap), n = op.length, lo = Math.min(...op), hi = Math.max(...op) + top, res = { ev: [], drop: 0, oct: 0, moved: 0 };
     // si la parte entera queda fuera del mástil, se cambia de octava toda junta
     const out = k => notes.reduce((a, x) => a + (x.p + k < lo || x.p + k > hi ? 1 : 0), 0); if (notes.length) { let b = 0, q = out(0); for (const k of [12, -12, 24, -24]) { const z = out(k); if (z < q - notes.length * 0.05) { q = z; b = k; } } res.oct = b; }
-    const E = []; for (const x of notes.slice().sort((a, b) => a.t - b.t || a.p - b.p)) { let p = x.p + res.oct, mv = 0; while (p < lo) { p += 12; mv = 1; } while (p > hi) { p -= 12; mv = 1; } res.moved += mv; const l = E[E.length - 1]; if (l && x.t - l.t < 0.04) { if (!l.p.includes(p)) { l.p.push(p); l.p.sort((a, b) => a - b); } l.d = Math.max(l.d, x.d); } else E.push({ t: x.t, d: x.d, p: [p] }); }
+    // lo escrito en el editor de tablatura lleva su cuerda y su traste (tb); las notas de paso de un deslizado o un bend (tb: 0) no se escriben
+    const E = []; notes = notes.filter(x => x.tb !== 0); for (const x of notes.slice().sort((a, b) => a.t - b.t || a.p - b.p)) { let p = x.p + res.oct, mv = 0; while (p < lo) { p += 12; mv = 1; } while (p > hi) { p -= 12; mv = 1; } res.moved += mv; const l = E[E.length - 1]; if (l && x.t - l.t < 0.04) { if (!l.p.includes(p)) { l.p.push(p); l.p.sort((a, b) => a - b); l.tb.push(x.tb); } l.d = Math.max(l.d, x.d); } else E.push({ t: x.t, d: x.d, p: [p], tb: [x.tb] }); }
     const pos = o.pos || 'auto', memo = new Map();
     // digitaciones posibles de un golpe: [{f:[[cuerda,traste]], a, z (primer y último traste pisados), c}]
     const cands = P => {
@@ -34,7 +35,7 @@
       }; if (P.length <= n) go(0, 0, []); C.sort((a, b) => a.c - b.c); C.length = Math.min(C.length, 40); memo.set(key, C); return C;
     };
     let prev = null; const L = []; for (const e of E) {
-      let P = e.p.slice(), C = cands(P); while (!C.length && P.length > 1) { let k = P.length > 2 ? P.length >> 1 : 1; let best = null; for (let i = P.length - 1; i > 0; i--) { const Q = P.filter((_, j) => j !== i), c = cands(Q); if (c.length && (!best || c[0].c < best[1][0].c)) best = [Q, c]; } if (best) { P = best[0]; C = best[1]; res.drop++; break; } P.splice(k, 1); res.drop++; C = cands(P); }
+      const own = !res.oct && e.tb.every(z => z && op[z[0]] != null && z[1] >= 0 && e.p.includes(op[z[0]] + z[1])) && new Set(e.tb.map(z => z[0])).size === e.tb.length ? e.tb.map(z => [z[0], z[1]]).sort((a, b) => a[0] - b[0]) : null; e.k = [...new Set(e.tb.map(z => z && z[2] || '').join(''))].join(''); if (own) { const fr = own.map(x => x[1]).filter(x => x > 0); L.push({ e, C: [{ f: own, a: fr.length ? Math.min(...fr) : 0, z: fr.length ? Math.max(...fr) : 0, c: 0 }] }); continue; } let P = e.p.slice(), C = cands(P); while (!C.length && P.length > 1) { let k = P.length > 2 ? P.length >> 1 : 1; let best = null; for (let i = P.length - 1; i > 0; i--) { const Q = P.filter((_, j) => j !== i), c = cands(Q); if (c.length && (!best || c[0].c < best[1][0].c)) best = [Q, c]; } if (best) { P = best[0]; C = best[1]; res.drop++; break; } P.splice(k, 1); res.drop++; C = cands(P); }
       if (!C.length) continue; L.push({ e, C });
     }
     // camino de menor movimiento de la mano: el estado es la digitación y dónde queda la mano
@@ -46,12 +47,13 @@
       }
       if (T.length > 60) { const I = T.map((_, j) => j).sort((a, b) => T[a].q - T[b].q).slice(0, 60); S = I.map(j => T[j]); B.push([S, I.map(j => bk[j])]); } else { S = T; B.push([T, bk]); }
     });
-    if (S) { let k = S.reduce((b, s, i) => s.q < S[b].q ? i : b, 0); for (let i = B.length - 1; i >= 0; i--) { L[i].f = B[i][0][k].c.f; k = B[i][1][k]; } } res.ev = L.map(x => ({ t: x.e.t, d: x.e.d, f: x.f })); return res;
+    if (S) { let k = S.reduce((b, s, i) => s.q < S[b].q ? i : b, 0); for (let i = B.length - 1; i >= 0; i--) { L[i].f = B[i][0][k].c.f; k = B[i][1][k]; } } res.ev = L.map(x => ({ t: x.e.t, d: x.e.d, f: x.f, k: x.e.k || '' })); return res;
   }
   // rejilla de cada compás: 16 pasos, o 12 si es de tresillos
   function bars(ev, nb) {
-    return Array.from({ length: nb }, (_, b) => { const E = ev.filter(e => Math.round(e.t * 48) >= b * 192 && Math.round(e.t * 48) < (b + 1) * 192).map(e => ({ x: e.t - b * 4, f: e.f, d: e.d })), err = g => E.reduce((a, e) => a + Math.abs(e.x * g / 4 - Math.round(e.x * g / 4)) / g, 0), g = E.length && err(12) < err(16) * 0.5 - 1e-6 ? 12 : 16, M = new Map(); E.forEach(e => { const q = Math.min(g - 1, Math.round(e.x * g / 4)), z = M.get(q); if (!z) M.set(q, { q, f: e.f.slice() }); else e.f.forEach(y => { if (!z.f.some(w => w[0] === y[0])) z.f.push(y); }); }); return { g, ev: [...M.values()].sort((a, b) => a.q - b.q) }; });
+    return Array.from({ length: nb }, (_, b) => { const E = ev.filter(e => Math.round(e.t * 48) >= b * 192 && Math.round(e.t * 48) < (b + 1) * 192).map(e => ({ x: e.t - b * 4, f: e.f, d: e.d, k: e.k || '' })), err = g => E.reduce((a, e) => a + Math.abs(e.x * g / 4 - Math.round(e.x * g / 4)) / g, 0), g = E.length && err(12) < err(16) * 0.5 - 1e-6 ? 12 : 16, M = new Map(); E.forEach(e => { const q = Math.min(g - 1, Math.round(e.x * g / 4)), z = M.get(q); if (!z) M.set(q, { q, f: e.f.slice(), k: e.k }); else e.f.forEach(y => { if (!z.f.some(w => w[0] === y[0])) z.f.push(y); }); }); return { g, ev: [...M.values()].sort((a, b) => a.q - b.q) }; });
   }
+  const MK = { x: '', m: 'PM', h: 'lig', '/': '/', r: 'let', b: 'b', '>': '>', '^': '·' };
   const chName = c => ES[mod(c.r)] + (c.m ? 'm' : '');
 
   /* D = {title, bpm, key, tuned:[{label, kind, open, capo, tun}], parts:[{name, reps, bars, ch, same, tr:[{ev}…]}], notes:[…]} */
@@ -79,7 +81,7 @@
       for (let a = 0; a < p.bars; a += per) {
         need(sysH); const z = Math.min(p.bars, a + per), bw = (W - lab) / per, X = i => x0 + lab + (i - a) * bw; if (p.ch && p.ch.length) { for (let i = a; i < z; i++) T(X(i) + 5, y + 8, chName(p.ch[i % p.ch.length]), 9.5, { b: 1, ac: 1 }); y += 13; }
         BB.forEach((B, k) => { if (!B) return; const q = D.tuned[k], n = q.open.length, y0 = y + 5, Y = s => y0 + (n - 1 - s) * sp; for (let s = 0; s < n; s++) { T(x0 + lab - 4, Y(s) + 2.6, strName(q.open[s], s, n), 7, { a: 2, c: 1 }); Ln(x0 + lab, Y(s), X(z), Y(s), 0.5, 1); } for (let i = a; i <= z; i++) Ln(X(i), Y(n - 1), X(i), Y(0), i === p.bars ? 1.6 : 0.8, 0);
-          for (let i = a; i < z; i++) { const b = B[i], g = b.g, pad = 9, xq = e => X(i) + pad + e / g * (bw - pad - 3), yb = Y(0) + 5, yt = Y(0) + 14; b.ev.forEach((e, j) => { e.f.forEach(([s, f]) => { const t = String(f), w = t.length * fs * 0.56 + 1.6; P.it.push({ k: 'r', x: xq(e.q) - w / 2, y: Y(s) - fs * 0.42, w, h: fs * 0.84 }); T(xq(e.q), Y(s) + fs * 0.36, t, fs, { a: 1, b: 1 }); });
+          for (let i = a; i < z; i++) { const b = B[i], g = b.g, pad = 9, xq = e => X(i) + pad + e / g * (bw - pad - 3), yb = Y(0) + 5, yt = Y(0) + 14; b.ev.forEach((e, j) => { if (e.k) T(xq(e.q), Y(n - 1) - (e.f.some(z => z[0] === n - 1) ? 5.5 : 2), [...e.k].map(c => MK[c] || '').join(' ').trim(), 6, { a: 1, c: 1 }); e.f.forEach(([s, f]) => { const t = (e.k || '').includes('x') ? 'x' : String(f), w = t.length * fs * 0.56 + 1.6; P.it.push({ k: 'r', x: xq(e.q) - w / 2, y: Y(s) - fs * 0.42, w, h: fs * 0.84 }); T(xq(e.q), Y(s) + fs * 0.36, t, fs, { a: 1, b: 1 }); });
               // ritmo: plica y barras según lo que falta hasta la nota siguiente, dentro de cada negra
               const bt = g / 4, B0 = Math.floor(e.q / bt), nx = b.ev[j + 1], gp = Math.min((nx ? nx.q : g) - e.q, bt - (e.q % bt)) / bt, lv = gp <= 0.34 && g === 16 ? 2 : gp < 0.99 ? 1 : 0; Ln(xq(e.q), yb, xq(e.q), yt, 0.7, 0); const pr = b.ev[j - 1], sameN = nx && Math.floor(nx.q / bt) === B0, sameP = pr && Math.floor(pr.q / bt) === B0; for (let r = 0; r < lv; r++) { const yy = yt - r * 2.6; if (sameN) Ln(xq(e.q), yy, r ? xq(e.q) + Math.min(xq(nx.q) - xq(e.q), 1e3) : xq(nx.q), yy, 1.5, 0); else if (!sameP) Ln(xq(e.q), yy, xq(e.q) + 4, yy - 1.8, 1.2, 0); else if (r) Ln(xq(e.q) - 4, yy, xq(e.q), yy, 1.5, 0); }
               if (g === 12 && !sameP && sameN) T((xq(e.q) + xq((B0 + 1) * bt - 1)) / 2, yt + 7, '3', 6.5, { a: 1, c: 1 }); }); } y += hs[k] + 25; });
