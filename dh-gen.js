@@ -232,7 +232,10 @@
   // ---------------- bajo
   // nota de paso que no choque: si no es de la escala ni del acorde, la siguiente que lo sea (la séptima menor sobre un acorde mayor chocaba)
   const fitN = (p, ch, sc, root) => { const ok = q => (((q - ch.root) % 12 + 12) % 12) === 0 || (ch.tri || []).some(x => (x - q) % 12 === 0) || DH.SCALES[sc].st.includes(((q - root) % 12 + 12) % 12); return ok(p) ? p : ok(p + 1) ? p + 1 : ok(p - 1) ? p - 1 : p; };
+  let curBpm = 0;   // tempo de la canción: los ritmos de otros géneros se estiran si va muy rápida (dh-ritmos.js)
+  const genre = k => typeof k === 'string' && k.slice(0, 2) === 'x:' && DH.RITMOS && DH.RITMOS[k.slice(2)] ? k.slice(2) : '';
   function bassBar(kind, ch, next, sc, root, R, motif, sec, bar) {
+    if (genre(kind)) return DH.ritmoBass(genre(kind), { ch, next, sc, root, b: bar, bpm: curBpm, sec });
     const r = inRange(ch.root, 28, 39), f5 = r + 7, oc = r + 12, out = [], free = kind === 'riff' || kind === 'deathrock';   // estos dos llevan el semitono a propósito
     const N = (s, len, p, v) => out.push({ t: s / 4, d: len / 4 * 0.92, p: free ? p : fitN(p, ch, sc, root), v: v == null ? 0.82 : v });
     const nr = next ? inRange(next.root, 28, 39) : r;
@@ -307,7 +310,8 @@
   // ---------------- sinte y teclas
   let lastVoicing = null;
   function voice(tri, lo, n) { const t = tri.slice(0, n).map(x => inRange(x, lo, lo + 11)).sort((a, b) => a - b); if (lastVoicing) { /* conducción de voces sencilla */ const c = lastVoicing.reduce((a, b) => a + b, 0) / lastVoicing.length; const m = t.reduce((a, b) => a + b, 0) / t.length; if (m - c > 6) t[t.length - 1] -= 12; if (c - m > 6) t[0] += 12; t.sort((a, b) => a - b); } lastVoicing = t; return t; }
-  function partBar(role, ch, sc, root, R, motif, sec, bar) {
+  function partBar(role, ch, sc, root, R, motif, sec, bar, next) {
+    if (genre(role)) return DH.ritmoComp(genre(role), { ch, next, sc, root, b: bar, bpm: curBpm, sec, lo: 57, alt: 1 });
     const out = [], N = (s, len, p, v) => out.push({ t: s / 4, d: len / 4, p: /secuencia|poli|linea/.test(role) ? fitN(p, ch, sc, root) : p, v: v == null ? 0.75 : v });
     switch (role) {
       case 'cuerdas': voice(ch.tri, 55, 3).forEach(p => N(0, 16, p, 0.7)); break;
@@ -330,6 +334,7 @@
   const GTR = { mcr: 'linea', cure: 'arpegio', goth: 'arpegio', bauhaus: 'raspado', cold: 'arpegio', molchat: 'linea', club: 'notas', ebm: 'quintas', siniestro: 'rasgueo', death: 'quintas', punk: 'quintas', noise: 'ruido', sumo: 'skank', sec83: 'arpegio', disco: 'funk', tribal: 'dron', indus: 'raspado', shoe: 'largo', dream: 'arpegio', pared: 'rasgueo', revival: 'octavas', punk180: 'quintas', stoner: 'riff', rapm: 'riff', bigb: 'ruido', posthc: 'octavas', cruz: 'linea', halfdrop: 'skank', steppers: 'skank', newwave: 'rasgueo', planet: 'funk' };
   DH.GTR_ROLES = GTR; DH.STYLE_GTR = { punk: 'gretsch-seca', punk180: 'gretsch-seca', siniestro: 'gretsch', disco: 'gretsch-seca', planet: 'gretsch-seca', stoner: 'hofner-seca', rapm: 'gretsch-seca', sumo: 'gretsch-seca', halfdrop: 'hofner-seca', steppers: 'hofner-seca', bauhaus: 'gretsch-seca', dream: 'hofner', shoe: 'hofner', tribal: 'hofner', indus: 'puente' };
   function gtrBar(role, ch, next, sc, root, R, motif, sec, bar, seed) {
+    if (genre(role)) return DH.ritmoComp(genre(role), { ch, next, sc, root, b: bar, bpm: curBpm, sec, lo: 52, strum: 1, wide: 1, line: 0 });
     const out = [], r = inRange(ch.root, 40, 51), big = /Estribillo/.test(sec), soft = sec === 'Intro' || sec === 'Final', third = ch.tri[1] - ch.tri[0], N = (s, len, p, v) => { if (p >= 38 && p <= 86) out.push({ t: s / 4, d: len / 4 * 0.94, p, v: Math.min(1, v == null ? 0.8 : v) }); };
     const open = r <= 45 ? [r, r + 7, r + 12, r + 12 + third, r + 19, r + 24] : [r, r + 7, r + 12, r + 12 + third, r + 19], strum = (s, len, v, up, k) => { const c = (k ? open.slice(-k) : open), q = up ? c.slice().reverse() : c; q.forEach((p, i) => out.push({ t: s / 4 + i * 0.022, d: len / 4 * 0.95 - i * 0.022, p, v: Math.min(1, v * (1 - 0.04 * i)) })); }, five = (s, len, v) => { N(s, len, r, v); N(s, len, r + 7, v * 0.95); if (big) N(s, len, r + 12, v * 0.9); };
     switch (role) {
@@ -390,12 +395,12 @@
     clip(track, o) {   // o: {style, sec, bars, root, scale, prog, seed, dens, useGrooves, bpm}
       const st = DH.STYLES.find(s => s.id === o.style) || DH.STYLES[0], R = DH.rng((o.seed || 1) * 977 + track.length * 31 + DH.SECTIONS.indexOf(o.sec) * 7);
       const prog = DH.PROGS[o.prog != null ? o.prog : st.progs[0]].d, bars = o.bars || 4, notes = [];
-      const chords = [];
+      const chords = []; curBpm = o.bpm || st.bpm;
       if (o.chords && o.chords.length) for (let b = 0; b < bars; b++) chords.push(chordFrom(o.chords[b % o.chords.length]));   // acordes detectados en un loop
       else for (let b = 0; b < bars; b++) chords.push(chordOf(o.scale, o.root, prog[b % prog.length]));
       lastVoicing = null;
       if (track === 'drums') {
-        const dst = o.role && DH.STYLES.find(x => x.id === o.role) || st;   // papel de la batería: el ritmo de otro estilo
+        const dst = o.role && (genre(o.role) ? DH.ritmoDrum(genre(o.role), curBpm) : DH.STYLES.find(x => x.id === o.role)) || (genre(st.drum) ? Object.assign({}, st, DH.ritmoDrum(genre(st.drum), curBpm), { kit: st.kit, back: st.back }) : st);   // papel de la batería: el ritmo de otro estilo
         if (!o.role && o.useGrooves && DH.grooves.list.length && !st.own) {
           const g = DH.grooves.pick(o.bpm || st.bpm, o.sec, R, 'groove', o.grooveSong); if (g) { let n = fromGroove(g, bars); if (o.noHat) n = n.filter(x => { const k = DH.pieceOfNote(DH.ALIAS[x.p] || x.p); return k < 8 || k === 5; }); if (o.flat) n = n.filter(x => x.v >= 0.35).map(x => Object.assign({}, x, { v: 0.88 })); if (o.kickOnly) n = [...Array(bars * 4)].map((_, t) => ({ t, d: 0.25, p: 36, v: 0.78 + 0.2 * t / (bars * 4) })); n.src = g.name; return { notes: n, src: g.name }; }
         }
@@ -419,7 +424,7 @@
         // secuencias de 3, 5 o 7 tiempos de semicorchea agrupados: no encajan con el compás y van girando sobre él
         if (role[0] === 'poli' || role[0] === 'poli5') { const steps = role[0] === 'poli' ? 12 : 10; return { notes: polySeq(steps, o.scale, o.root, R), steps }; }
         const motif = hookMotif(R);
-        for (let b = 0; b < bars; b++) partBar(role[0], chords[b], o.scale, o.root, R, motif, o.sec, b).forEach(n => notes.push(Object.assign(n, { t: n.t + b * 4 })));
+        for (let b = 0; b < bars; b++) partBar(role[0], chords[b], o.scale, o.root, R, motif, o.sec, b, chords[b + 1] || chords[0]).forEach(n => notes.push(Object.assign(n, { t: n.t + b * 4 })));
         if (o.room && track === 'keys' && o.lead && o.lead.length) { const busy = o.lead.map(n => [n.t, n.t + n.d]); for (const n of notes) { const b = busy.find(([a, z]) => a < n.t + n.d - 0.01 && z > n.t + 0.01); if (b && b[0] > n.t + 0.45) n.d = Math.max(0.4, b[0] - n.t - 0.05); else if (b) n.v *= 0.72; } }
       }
       return { notes };

@@ -52,7 +52,8 @@ nav button.on{background:var(--tc);color:#101216}nav button.on i{color:#101216}
 .fold>.bt{cursor:pointer}.fold>.bt::after{content:'▾';font-size:12px;opacity:.7}.fold.shut>.bt::after{content:'▸'}
 .fold.shut>:not(.bt){display:none!important}
 .bgrp{display:grid;gap:5px}.bgrp button,.bgrp label.btn{padding:8px 2px;font-size:12.5px;min-width:0}
-.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.c7{grid-template-columns:.7fr .7fr .7fr .7fr .7fr 1fr 1fr}.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.c8{grid-template-columns:.7fr .7fr .7fr .7fr .7fr .7fr 1.1fr 1fr}.hu:disabled{opacity:.32}
+.iml{display:flex;align-items:center;gap:8px;min-width:0}.iml button{flex:none;width:44px;height:40px;padding:0;align-items:center;justify-content:center!important}.iml span{min-width:0;overflow-wrap:anywhere;font-size:13px}.chk{display:flex;gap:10px;align-items:flex-start;font-size:13px;padding:6px 0}.chk input{width:20px;height:20px;flex:none;margin:0}.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .note{color:var(--mute);font-size:12px}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute);min-width:0;flex:1 1 120px}
@@ -144,6 +145,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 .mvg{border-collapse:collapse;font-size:12px;width:100%}.mvg td,.mvg th{padding:3px 4px;text-align:center;border-bottom:1px solid #2a2e36}.mvg td:first-child{text-align:left}.mvc{display:flex;flex-direction:column;gap:6px;padding-top:8px}.mvc label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}.mvc select{width:140px;flex:none}.mvc input{width:68%;flex:none}#mvD summary,#sgA summary{cursor:pointer;padding:6px 0}
 .dlg h2{margin:0;font:700 18px 'Barlow Condensed',sans-serif;letter-spacing:.04em}
 .plist{display:flex;flex-direction:column;gap:5px}.plist button{display:flex;justify-content:space-between}
+@media (max-width:390px){header .tb{min-width:37px!important;padding:0 4px!important}header{gap:3px!important}.brand{display:none!important}}
 @media (max-width:420px){.brand b{display:none}header{gap:4px;padding-left:8px;padding-right:8px}.tb{min-width:42px;padding:0 8px}.bpm input{width:40px}.bpm small{display:none}#pos{min-width:30px}
   .grid{grid-template-columns:62px repeat(4,minmax(0,1fr))}.pad b{font-size:15px}nav{gap:3px;padding-left:5px;padding-right:5px}nav button{font-size:11px}.mxtr{height:170px}}
 @media (min-width:900px){main{padding:6px 16px 14px}.mxtr{height:230px}}
@@ -161,6 +163,8 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
   <div class="bpm"><input id="bpm" type="number" min="40" max="240" value="128" aria-label="Tempo"><small>BPM</small></div>
   <div id="pos">1.1</div>
   <div class="sp"></div>
+  <button class="tb hu" id="undo" aria-label="Deshacer" title="Deshacer" disabled>↶</button>
+  <button class="tb hu" id="redo" aria-label="Rehacer" title="Rehacer" disabled>↷</button>
   <button class="tb" id="menuBtn" aria-label="Menú">☰</button>
 </header>
 <main>
@@ -198,7 +202,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
       <b id="edTitle" style="flex:1 1 140px;font:700 15px 'Barlow Condensed',sans-serif;letter-spacing:.04em"></b>
       <select id="edBars" style="width:104px;flex:none" aria-label="Compases"><option value="1">1 c</option><option value="2">2 c</option><option value="4" selected>4 c</option><option value="8">8 c</option><optgroup label="Vueltas cortas"><option value="s3">3 pasos</option><option value="s5">5 pasos</option><option value="s6">6 pasos</option><option value="s7">7 pasos</option><option value="s10">10 pasos</option><option value="s12">12 pasos</option></optgroup></select>
     </div>
-    <div class="bgrp c7"><button id="edL" aria-label="Mover el clip un paso atrás">◂</button><button id="edR" aria-label="Mover el clip un paso adelante">▸</button><button id="zOut">−</button><button id="zIn">+</button><button id="edUndo">↶</button><button id="edCopy">Copiar</button><button id="edPaste">Pegar</button></div>
+    <div class="bgrp c8"><button id="edL" aria-label="Mover el clip un paso atrás">◂</button><button id="edR" aria-label="Mover el clip un paso adelante">▸</button><button id="zOut">−</button><button id="zIn">+</button><button id="edUndo" aria-label="Deshacer">↶</button><button id="edRedo" aria-label="Rehacer">↷</button><button id="edCopy">Copiar</button><button id="edPaste">Pegar</button></div>
     <label class="f edc" id="edRoleL">Lo que toca este clip<select id="edRole"></select></label>
     <label class="f edc">Al tocar una nota<select id="edCond"><option value="">Poner o quitar</option><option value="1:2">Que suene 1 de cada 2 vueltas (la 1.ª)</option><option value="2:2">1 de cada 2 (la 2.ª)</option><option value="1:4">1 de cada 4 (la 1.ª)</option><option value="4:4">1 de cada 4 (la última)</option><option value="1:3">1 de cada 3 (la 1.ª)</option><option value="3:3">1 de cada 3 (la última)</option><option value="x">Que suene siempre</option></select></label>
     <div id="edwrap"><canvas id="ed"></canvas></div>
@@ -266,11 +270,11 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
     </div>
     <div class="bsec"><div class="bt">Instrumentos y partes <small>lo que elijas aquí no lo cambia el estilo</small></div><div id="gTrk"></div></div>
     <div class="bgrp c3"><button id="gSong" style="background:var(--c5);color:#101216">Canción entera</button><button id="gScene">Escena</button><button id="gClip">Clip</button></div>
-    <div class="bgrp c3"><button id="gRestyle">Cambiar de estilo…</button><button id="gAudio">Desde un audio o enlace…</button><button id="gTab">Desde acordes o tablatura…</button></div><input type="file" id="gAudioIn" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg,.zip" multiple hidden>
+    <div class="bgrp c3"><button id="gRestyle">Cambiar de estilo…</button><button id="gAudio">Desde un audio o enlace…</button><button id="gTab">Desde acordes o tablatura…</button></div><button id="gScore">Abrir MIDI, Guitar Pro, PDF o partitura…</button><input type="file" id="gScoreIn" hidden><input type="file" id="gAudioIn" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg,.zip" multiple hidden>
     <div class="bsec" id="sIA" style="--acc:#e58ac2"><div class="bt">Escribir con IA <small id="iaWho"></small></div>
-      <textarea id="iaText" rows="3" placeholder="Por ejemplo: como Bauhaus, pero más lento; que el bajo conteste a la caja y el estribillo entre con todo"></textarea>
-      <div class="chips" id="iaIdeas"><button data-t="Post-punk frío a 140, bajo agudo que lleva la melodía, batería seca y estribillo con cuerdas">Post-punk frío</button><button data-t="EBM a 124 con secuencia de semicorcheas, bajo a contratiempo y un puente casi vacío">EBM</button><button data-t="Dream pop a 92, acordes largos y arpegio de guitarra, bajo muy sencillo">Dream pop</button><button data-t="Dub gótico a 78, mucho espacio, rim con eco y bajo profundo">Dub gótico</button></div>
-      <div class="bgrp c4"><button id="iaSong" style="background:#e58ac2;color:#101216">Canción</button><button id="iaClip">Este clip</button><button id="iaVar">Variar clip</button><button id="iaKey">Clave…</button></div>
+      <textarea id="iaText" rows="3" placeholder="Por ejemplo: un bajo de cumbia sobre batería post-punk. O: como Bauhaus, pero más lento, y que el estribillo entre con todo"></textarea>
+      <div class="chips" id="iaIdeas"><button data-t="Post-punk frío a 140, bajo agudo que lleva la melodía, batería seca y estribillo con cuerdas">Post-punk frío</button><button data-t="EBM a 124 con secuencia de semicorcheas, bajo a contratiempo y un puente casi vacío">EBM</button><button data-t="Dream pop a 92, acordes largos y arpegio de guitarra, bajo muy sencillo">Dream pop</button><button data-t="Bajo de cumbia sobre batería de post-punk, órgano a contratiempo y guitarra con chorus">Cumbia siniestra</button><button data-t="Batería de dembow, bajo de sinte industrial y campanas frías">Dembow oscuro</button><button data-t="Dub gótico a 78, mucho espacio, rim con eco y bajo profundo">Dub gótico</button></div>
+      <div class="bgrp c3"><button id="iaSong" style="background:#e58ac2;color:#101216">Canción</button><button id="iaTrk">Solo esta pista</button><button id="iaClip">Solo este clip</button></div><div class="bgrp c2"><button id="iaVar">Variar el clip</button><button id="iaKey">Clave…</button></div>
       <div class="note" id="iaOut"></div>
     </div>
     <button id="gBack" hidden>↶ Volver a la canción de antes</button>
@@ -346,6 +350,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 <div hidden>
   <button id="mNew">Nuevo proyecto</button><button id="mSave">Guardar en «Mis proyectos»</button><button id="mOpen">Mis proyectos…</button>
   <button id="mDl">Descargar el proyecto (.darkhead)</button><label id="mOpenFile">Abrir un archivo .darkhead…<input type="file" id="openFileIn" accept=".darkhead,.json,application/json" hidden></label>
+  <button id="mScore">MIDI, Guitar Pro, PDF o partitura…</button>
   <label id="mImp">Audio o vídeo como loop…<input type="file" id="impIn" accept="audio/*,video/*,.wav,.mp3,.flac,.m4a,.ogg,.mp4,.mov,.webm" hidden></label>
   <button id="mImpAb">Proyecto de Ableton Live o Move…</button><input type="file" id="impAb" multiple hidden><input type="file" id="impAbD" webkitdirectory multiple hidden>
   <label id="mImpMaq">Proyecto de Koala, MPC Sample o SP-404…<input type="file" id="impMaq" multiple hidden></label>
@@ -365,9 +370,10 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 <script src="dh-mix.js"></script>
 <script src="dh-master-presets.js"></script>
 <script src="dh-bandas.js"></script>
+<script src="dh-ritmos.js"></script>
 <script src="dh-loop.js"></script>
 <script src="dh-song.js"></script>
-<script src="dh-fuse.js"></script><script src="dh-tab.js"></script><script src="dh-tabout.js"></script>
+<script src="dh-fuse.js"></script><script src="dh-tab.js"></script><script src="dh-tabout.js"></script><script src="dh-import.js"></script><script src="dh-pdf.js"></script>
 <script src="dh-sync.js"></script>
 <script src="dh-move.js"></script>
 <script src="dh-movesint.js"></script>

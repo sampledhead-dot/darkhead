@@ -301,7 +301,7 @@
       this.piece = DH.PIECES.map(() => ({ vol: 0, pitch: 0, pan: 0, mute: false }));
       this.chan = DH.PIECES.map(() => { const g = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (p) { g.connect(p); p.connect(out); } else g.connect(out); return { g, p }; });
       this.bd = null;        // índice del paquete: { maps: {mapName: [{note, vlo, vhi, rr, zip, entry}]}, zips: {name: {blob, entries}} }
-      this.cache = new Map(); this.loading = new Map(); this.rrc = {}; this.choke = [];
+      this.cache = new Map(); this.loading = new Map(); this.bad = new Map(); this.rrc = {}; this.choke = [];
       this.applyMix();
       const sr = ctx.sampleRate;
       for (const n of Object.keys(DH.NOTE_NAMES).map(Number)) { const x = synthHit(sr, n); if (x) { const b = ctx.createBuffer(1, x.length, sr); b.copyToChannel(x, 0); this.synth[n] = b; } }
@@ -352,8 +352,8 @@
         const pi = DH.pieceOfNote(n); if (pi < 0) continue; const m = this.mapsFor(DH.PIECES[pi].id);
         for (const mn of this.room > 0.01 && m.room ? [m.close, m.room] : [m.close]) { const s = this.sel(mn, n); if (s) for (const L of s) for (const r of L.rrs) want.push(r); }
       }
-      let done = 0; const todo = want.filter(r => !this.cache.has(r.zip + '/' + r.file));
-      const workers = Array.from({ length: 3 }, async () => { while (todo.length) { const r = todo.shift(); try { await this.decode(r); } catch (e) { console.warn('[DarkHead] muestra', r.file, e); } done++; if (onProg) onProg(done, done + todo.length); } });
+      let done = 0; const now = Date.now(), todo = want.filter(r => { const k = r.zip + '/' + r.file, b = this.bad.get(k); return !this.cache.has(k) && !(b && now - b < 120000); });   // lo que acaba de fallar no se vuelve a esperar en cada play
+      const workers = Array.from({ length: 3 }, async () => { while (todo.length) { const r = todo.shift(); try { await this.decode(r); } catch (e) { this.bad.set(r.zip + '/' + r.file, Date.now()); console.warn('[DarkHead] muestra', r.file, e); } done++; if (onProg) onProg(done, done + todo.length); } });
       await Promise.all(workers); return done;
     }
     bufFor(mapName, note, vel) {
