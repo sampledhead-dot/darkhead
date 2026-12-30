@@ -115,6 +115,9 @@
     } if (best) best.a = best.v / n; return best;
   }
 
+  // compás escrito al principio de un pentagrama (batería): dos números grandes, uno encima del otro
+  function timesig(m, s, xa, g) { const n = s.ys.length, mid = (s.ys[0] + s.ys[n - 1]) / 2, hh = (s.ys[n - 1] - s.ys[0]) / 2; let b = null; for (let x = xa + g * 0.8; x < Math.min(s.b, xa + g * 9); x += g * 0.25) { if (!some(m, x, mid - hh * 0.5, g) || !some(m, x, mid + hh * 0.5, g)) continue; for (const cp of [hh * 0.95, g * 1.35, g * 1.75]) for (const u of [cp / 0.75, cp / 0.95]) { const A = who(m, x, mid - cp * 0.53, u, 1); if (![2, 3, 4, 5, 6, 7, 9, 12].includes(A.k) || A.p < 0.5) continue; const B = who(m, x, mid + cp * 0.53, u, 1); if ([2, 4, 8].includes(B.k) && B.p > 0.5 && A.p + B.p > 1.3 && (!b || A.p + B.p > b.p)) b = { p: A.p + B.p, len: A.k * 192 / B.k, x }; } } return b; }
+
   /* ---- todo junto ---- */
   X.read = function (img, o) {
     o = o || {}; let cur = o.len || 192, out0 = null; let m = ink(img), R = ridge(m), rot = 0; if (o.straight !== true) { rot = skew(m, R); if (Math.abs(rot) > 0.0018) { m = rotate(m, rot); R = ridge(m); } else rot = 0; }
@@ -138,8 +141,9 @@
         let t = 0; const ev = []; if (sol) { t = sol.st; ok = sol.a < 0.95 && !sol.bad; e.forEach((q, j) => { if (!q.rest) ev.push(mk(q, t, sol.d[j], n)); t += sol.d[j]; }); } else if (e.some(q => !q.rest)) { ok = false; const x0 = i === 0 ? e[0].x : b.a + lead; let p = -12; const P = e.map(q => { let z = Math.round((q.x - x0) / Math.max(1, b.b - x0) * L / 12) * 12; z = cl(z, p + 12, L - 12); p = z; return z; }); e.forEach((q, j) => { if (!q.rest) ev.push(mk(q, P[j], Math.max(12, (j + 1 < P.length ? P[j + 1] : L) - P[j]), n)); }); }
         out.bars.push(Object.assign(box, { ev, ok, v: sol ? sol.a : null }, X.dbg ? { R: e.filter(q => q.rest).map(q => q.x) } : {}));
       } if (out.bars.length) sys.push(out);
-    }); const cnt = {}; sys.forEach(s => { const c = s.bars.reduce((a, b) => a + b.ev.length, 0); cnt[s.ys.length] = (cnt[s.ys.length] || 0) + c; }); const nS = +(Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || 0); return { n: nS, len: cur, sig: !!out0, sys: sys.filter(s => s.ys.length === nS), rot, inv: m.inv, w: m.w, h: m.h, ink: o.keep ? m : null };
+    }); const cnt = {}; sys.forEach(s => { const c = s.bars.reduce((a, b) => a + b.ev.length, 0); cnt[s.ys.length] = (cnt[s.ys.length] || 0) + c; }); const nS = +(Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || 0); const res = { n: nS, len: cur, sig: !!out0, sys: sys.filter(s => s.ys.length === nS), rot, inv: m.inv, w: m.w, h: m.h, ink: o.keep ? m : null }; if (X.more && !o.only) try { X.more(res, m, S, sys); } catch (e) { res.moreErr = String(e && e.stack || e); } return res;
   };
   const mk = (q, t, d, n) => (X.dbg ? r => Object.assign(r, { nb: q.st ? q.nb : -1, dot: !!q.dot, tri: !!q.tri, sh: !!q.short }) : r => r)({ t, d, x: q.x, c: Math.min(...q.q.map(z => z.c)), n: q.q.map(z => ({ s: n - 1 - z.row, f: z.f === 25 ? 0 : z.f, x: z.f === 25, c: z.c, y: z.row })).sort((a, b) => a.s - b.s) });
+  X._ = { who, solve, med, cl, conv, dense, timesig };
   }; src(R); R.DH.fotoSrc = src;   // la misma función sirve para el Worker
 })(typeof window !== 'undefined' ? window : globalThis);

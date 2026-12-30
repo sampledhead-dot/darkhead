@@ -230,6 +230,8 @@
       this.pd = c.createDelay(0.02); this.pd.delayTime.value = DRV / c.sampleRate; this.pad = false;   // compensa el retraso de la saturación de las otras pistas
       this.dk = c.createGain();   // bajar la pista con cada bombo o caja
     }
+    // movimientos (dh-mov.js): entre el panorama y la salida; solo se conecta en las pistas que los usan
+    movOn() { if (this.mov || !DH.mov) return this.mov; const m = this.mov = new DH.mov.Sect(this.ctx, this.bus); try { this.pan.disconnect(this.gate); } catch (e) {} this.pan.connect(m.i); m.o.connect(this.gate); return m; }
     // rack: un solo nodo por pista con toda la cadena; se crea la primera vez que hace falta
     // los dos huecos del Move (fx.mvs) van detrás del rack, en el mismo nodo; si el rack va lo primero, en otro (rk2)
     rackNode(fx, two) {

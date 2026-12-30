@@ -141,7 +141,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 .dlg>div{background:var(--panel);border-radius:14px;padding:14px;max-width:560px;width:100%;max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
 .dlg>div>.f,.dlg>div>textarea{flex:none}
 .tabw{--tabb:#12151a;--tabl:#566070;--tabg:var(--mute);--tabc:#f0a35e;background:var(--tabb);border-radius:10px;padding:8px;min-height:90px;max-height:40vh;overflow:auto;flex:none}.tabw text{font-family:Barlow,system-ui,sans-serif}
-.absec{font-weight:700;font-size:13px;padding-top:4px}.abt{display:flex;flex-direction:column;gap:5px}.abt label{display:flex;gap:8px;align-items:center;justify-content:space-between}.abt span{flex:1 1 0;min-width:0;font-size:13px;line-height:1.25}.abt b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.abt small{display:block;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.abt select{flex:0 0 46%;min-width:0;max-width:210px}.abt .off b{color:var(--mute);font-weight:400}.abw{color:#ffb35c}#abM>div{margin-bottom:6px}
+.plist .f{flex:none}.rnp{flex-direction:row!important;align-items:center;gap:8px!important}.rnp span{flex:0 0 84px}.rnp select{flex:1 1 0;min-width:0}#mvp{position:fixed;inset:0;z-index:9000;background:var(--bg,#101216);display:none;flex-direction:column;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom));max-width:900px;margin:0 auto}#mvp.on{display:flex}.mh{display:flex;align-items:center;gap:8px}.mh b{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mh button{width:44px;height:44px;padding:0}.mt{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.mt button{padding:10px 2px;font-size:13px;min-width:0}#mvTr button{box-shadow:inset 0 -3px 0 var(--tc)}.mt button.on{background:var(--ink,#e8ebf0);color:#101216}#mvK button.has::after{content:" •";color:#e0475b}.mc{position:relative;flex:1 1 0;min-height:180px;border-radius:12px;background:#171b22;overflow:hidden}#mvC{position:absolute;inset:0;width:100%;height:100%;touch-action:none}.ma,.mb{position:absolute;left:10px;font-size:11px;opacity:.6;pointer-events:none}.ma{top:8px}.mb{bottom:8px}#mvN{margin:0;min-height:32px}.mf{display:flex;gap:5px;flex-wrap:wrap}.mf>*{flex:1 1 0;min-width:0;padding:11px 4px;font-size:13px}#mvP{flex:0 0 52px}#mvL{flex:1.3 1 0}#mvR.on{background:#e0475b;color:#fff}#mvR[hidden]{display:none}.bib .bi{display:flex;gap:5px}.bib .bi button{flex:none;width:42px;padding:8px 0;justify-content:center!important}.bib .bi .bu{flex:1 1 0;width:auto;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;text-align:left}.bib .bu span{overflow-wrap:anywhere}.bib .bu small{opacity:.65;font-size:11px;font-weight:400}.bib .now .bu{box-shadow:inset 3px 0 0 var(--ac)}#repBar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:5px}#repBar[hidden]{display:none}#rbT{display:flex;flex-direction:column;gap:2px;align-items:center;min-width:0}#rbT b,#rbT small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rbT small{opacity:.65;font-size:11px;font-weight:400}.absec{font-weight:700;font-size:13px;padding-top:4px}.abt{display:flex;flex-direction:column;gap:5px}.abt label{display:flex;gap:8px;align-items:center;justify-content:space-between}.abt span{flex:1 1 0;min-width:0;font-size:13px;line-height:1.25}.abt b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.abt small{display:block;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.abt select{flex:0 0 46%;min-width:0;max-width:210px}.abt .off b{color:var(--mute);font-weight:400}.abw{color:#ffb35c}#abM>div{margin-bottom:6px}
 .mvg{border-collapse:collapse;font-size:12px;width:100%}.mvg td,.mvg th{padding:3px 4px;text-align:center;border-bottom:1px solid #2a2e36}.mvg td:first-child{text-align:left}.mvc{display:flex;flex-direction:column;gap:6px;padding-top:8px}.mvc label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}.mvc select{width:140px;flex:none}.mvc input{width:68%;flex:none}#mvD summary,#sgA summary{cursor:pointer;padding:6px 0}
 .dlg h2{margin:0;font:700 18px 'Barlow Condensed',sans-serif;letter-spacing:.04em}
 .plist{display:flex;flex-direction:column;gap:5px}.plist button{display:flex;justify-content:space-between}
@@ -170,6 +170,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 <main>
   <!-- ESCENAS -->
   <section class="view on" id="v-escenas">
+    <div id="repBar" hidden><button id="rbP" aria-label="Canción anterior">◀</button><button id="rbT"></button><button id="rbN" aria-label="Canción siguiente">▶</button></div>
     <div class="bgrp" style="grid-template-columns:minmax(0,1.25fr) 40px minmax(0,1fr) minmax(0,1.15fr) minmax(0,.85fr)"><button id="songPlay" style="background:var(--ac);color:#fff">▶ Canción</button><button id="songLoop" title="Repetir la canción" aria-label="Repetir la canción" aria-pressed="false" style="font-size:17px">↻</button><button id="sceneAdd">+ Escena</button><button id="toGen">🎲 Generar</button><button id="tonoBtn">♯ Tono</button></div>
     <div class="grid" id="grid"></div>
     <div class="lw"><span>Al lanzar, entra</span><div class="bgrp c2"><button id="lwBar">En el siguiente compás</button><button id="lwEnd">Al acabar lo que suena</button></div></div>
@@ -206,7 +207,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
     <label class="f edc" id="edRoleL">Lo que toca este clip<select id="edRole"></select></label>
     <label class="f edc">Al tocar una nota<select id="edCond"><option value="">Poner o quitar</option><option value="1:2">Que suene 1 de cada 2 vueltas (la 1.ª)</option><option value="2:2">1 de cada 2 (la 2.ª)</option><option value="1:4">1 de cada 4 (la 1.ª)</option><option value="4:4">1 de cada 4 (la última)</option><option value="1:3">1 de cada 3 (la 1.ª)</option><option value="3:3">1 de cada 3 (la última)</option><option value="x">Que suene siempre</option></select></label>
     <div id="edwrap"><canvas id="ed"></canvas></div>
-    <div class="bgrp c2"><button id="edGen">🎲 Otra versión</button><button id="edTono">♯ Tono</button><button id="edRiff">✎ Editar como tablatura</button><button id="edTab">Ver tablatura</button><button id="edClear">Vaciar</button></div>
+    <div class="bgrp c2"><button id="edGen">🎲 Otra versión</button><button id="edTono">♯ Tono</button><button id="edRiff">✎ Editar como tablatura</button><button id="edTab">Ver tablatura</button><button id="edMov">〰 Movimientos</button><button id="edLib">★ Biblioteca de riffs</button><button id="edClear">Vaciar</button></div>
   </section>
   <!-- LOOPS -->
   <section class="view" id="v-loops" style="--acc:var(--c4)">
@@ -270,7 +271,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
     </div>
     <div class="bsec"><div class="bt">Instrumentos y partes <small>lo que elijas aquí no lo cambia el estilo</small></div><div id="gTrk"></div></div>
     <div class="bgrp c3"><button id="gSong" style="background:var(--c5);color:#101216">Canción entera</button><button id="gScene">Escena</button><button id="gClip">Clip</button></div>
-    <div class="bgrp c3"><button id="gRestyle">Cambiar de estilo…</button><button id="gAudio">Desde un audio o enlace…</button><button id="gTab">Desde acordes o tablatura…</button></div><div class="bgrp c2"><button id="gRiff">✎ Escribir tablatura…</button><button id="gFoto">📷 Riff desde una captura…</button></div><button id="gScore">Abrir MIDI, Guitar Pro, PDF o partitura…</button><input type="file" id="gScoreIn" hidden><input type="file" id="gAudioIn" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg,.zip" multiple hidden>
+    <div class="bgrp c3"><button id="gRestyle">Cambiar de estilo…</button><button id="gAudio">Desde un audio o enlace…</button><button id="gTab">Desde acordes o tablatura…</button></div><div class="bgrp c2"><button id="gRiff">✎ Escribir tablatura…</button><button id="gFoto">📷 Desde una captura…</button><button id="gRiffS">Canción desde un riff…</button><button id="gLib">★ Biblioteca de riffs…</button></div><button id="gScore">Abrir MIDI, Guitar Pro, PDF o partitura…</button><input type="file" id="gScoreIn" hidden><input type="file" id="gAudioIn" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg,.zip" multiple hidden>
     <div class="bsec" id="sIA" style="--acc:#e58ac2"><div class="bt">Escribir con IA <small id="iaWho"></small></div>
       <textarea id="iaText" rows="3" placeholder="Por ejemplo: un bajo de cumbia sobre batería post-punk. O: como Bauhaus, pero más lento, y que el estribillo entre con todo"></textarea>
       <div class="chips" id="iaIdeas"><button data-t="Post-punk frío a 140, bajo agudo que lleva la melodía, batería seca y estribillo con cuerdas">Post-punk frío</button><button data-t="EBM a 124 con secuencia de semicorcheas, bajo a contratiempo y un puente casi vacío">EBM</button><button data-t="Dream pop a 92, acordes largos y arpegio de guitarra, bajo muy sencillo">Dream pop</button><button data-t="Bajo de cumbia sobre batería de post-punk, órgano a contratiempo y guitarra con chorus">Cumbia siniestra</button><button data-t="Batería de dembow, bajo de sinte industrial y campanas frías">Dembow oscuro</button><button data-t="Dub gótico a 78, mucho espacio, rim con eco y bajo profundo">Dub gótico</button></div>
@@ -282,7 +283,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
   </section>
   <!-- MEZCLA -->
   <section class="view" id="v-mezcla" style="--acc:var(--c3)">
-    <div class="bsec"><div class="bt">Mezclador <small id="mxInfo"></small></div><div class="mxrow" id="mx"></div><button id="mxAuto">Equilibrar volúmenes</button></div>
+    <div class="bsec"><div class="bt">Mezclador <small id="mxInfo"></small></div><div class="mxrow" id="mx"></div><div class="bgrp c2"><button id="mxAuto">Equilibrar volúmenes</button><button id="mxMov">〰 Movimientos</button></div></div>
     <div class="bsec fold" id="sMixP"><div class="bt">Mezcla completa <small id="mixName"></small></div>
       <div class="row"><select id="mixPre" style="flex:1"></select><button id="mixApply" style="flex:none">Aplicar</button></div>
     </div>
@@ -300,6 +301,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
   </section>
   <!-- SONIDOS -->
   <section class="view" id="v-sonidos">
+    <button id="sLib">★ Sonidos guardados…</button>
     <div class="bsec fold" id="sDrums" style="--acc:var(--c0)"><div class="bt">Pista 1 · Batería <small id="packInfo">Cargando…</small></div>
       <div id="drGen"></div>
       <div class="row">
@@ -324,7 +326,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
       <div class="row">
         <label class="f">Latencia<select id="aLat"><option value="auto">Automática</option><option value="stable">Estable (recomendada en móvil)</option><option value="low">Baja (ordenador)</option></select></label>
         <label class="f">Máster en directo<select id="aMst"><option value="auto">Automático</option><option value="full">Completo</option><option value="lite">Ligero</option><option value="off">Apagado</option></select></label>
-      
+        <label class="f">Pantalla encendida<select id="aAwake"><option value="play">Mientras suena</option><option value="on">Siempre</option><option value="off">Como el aparato</option></select></label>
         <label class="f">Preparar los clips<select id="aPrep"><option value="auto">Automático</option><option value="on">Siempre</option><option value="off">Nunca</option></select></label>
       </div>
       <button id="aTest" style="background:var(--acc);color:#101216">Buscar el mejor ajuste para este aparato</button>
@@ -348,7 +350,7 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 <div class="dlg" id="dlg"><div id="dlgIn"></div></div>
 <!-- botones que usa el menú común -->
 <div hidden>
-  <button id="mNew">Nuevo proyecto</button><button id="mSave">Guardar en «Mis proyectos»</button><button id="mOpen">Mis proyectos…</button>
+  <button id="mNew">Nuevo proyecto</button><button id="mSave">Guardar en «Mis proyectos»</button><button id="mOpen">Mis proyectos…</button><button id="mRep">Repertorio…</button><button id="mLib">Biblioteca de riffs y sonidos…</button>
   <button id="mDl">Descargar el proyecto (.darkhead)</button><label id="mOpenFile">Abrir un archivo .darkhead…<input type="file" id="openFileIn" accept=".darkhead,.json,application/json" hidden></label>
   <button id="mScore">MIDI, Guitar Pro, PDF o partitura…</button>
   <label id="mImp">Audio o vídeo como loop…<input type="file" id="impIn" accept="audio/*,video/*,.wav,.mp3,.flac,.m4a,.ogg,.mp4,.mov,.webm" hidden></label>
@@ -373,8 +375,8 @@ input[type=range]{width:100%;accent-color:var(--acc,var(--ac));height:26px;margi
 <script src="dh-ritmos.js"></script>
 <script src="dh-loop.js"></script>
 <script src="dh-song.js"></script>
-<script src="dh-fuse.js"></script><script src="dh-tab.js"></script><script src="dh-tabout.js"></script><script src="dh-import.js"></script><script src="dh-pdf.js"></script><script src="dh-num.js"></script><script src="dh-foto.js"></script><script src="dh-riff.js"></script><script src="dh-riff-ui.js"></script>
-<script src="dh-sync.js"></script>
+<script src="dh-fuse.js"></script><script src="dh-tab.js"></script><script src="dh-tabout.js"></script><script src="dh-import.js"></script><script src="dh-pdf.js"></script><script src="dh-batab.js"></script><script src="dh-num.js"></script><script src="dh-foto.js"></script><script src="dh-car.js"></script><script src="dh-letras.js"></script><script src="dh-riff.js"></script><script src="dh-riff-ui.js"></script>
+<script src="dh-sync.js"></script><script src="dh-cancion.js"></script><script src="dh-mov.js"></script><script src="dh-bib.js"></script>
 <script src="dh-move.js"></script>
 <script src="dh-movesint.js"></script>
 <script src="dh-live-tpl.js"></script>

@@ -157,9 +157,27 @@
     for (const f of files || []) if (f.data && f.data.length > 44) { const v = new DataView(f.data.buffer, f.data.byteOffset); mem += (f.data.length - 44) / (v.getUint16(34, true) / 8) * 4; } mem /= 1e6; if (mem > 800) E.push('las muestras ocupan ' + Math.round(mem) + ' MB en la memoria del Move y caben 800'); else if (mem > 650) W.push('las muestras ocupan ' + Math.round(mem) + ' de los 800 MB del Move');
     return { err: [...new Set(E)], warn: [...new Set(W)], mem };
   }
+  /* movimientos (dh-mov.js) → envolventes de los clips. Cada mando que se mueve pasa a {value, id} y el clip lo cita por ese número.
+   * kind: 'audio' | 'drum' | 'one' · clips: {hueco: {m, L}} · devuelve lo que no ha cabido */
+  function movements(tr, kind, clips, ids) {
+    const X = DH.mov, miss = [], chain = kind === 'audio' ? tr.devices : tr.devices[0].chains[0].devices, max = kind === 'audio' ? 2 : 3, val = v => v && typeof v === 'object' && 'value' in v ? v.value : v, find = f => { for (const d of chain) if (f(d)) return d; return null; };
+    const bind = (o, k) => { if (!(o[k] && typeof o[k] === 'object' && 'id' in o[k])) o[k] = { value: val(o[k]), id: ids.n++ }; return o[k].id; };
+    for (const { id, z, n } of X.K) {
+      const L = Object.entries(clips).filter(([, c]) => c.m[id] && c.m[id].length); if (!L.length) continue; let o = null, k = '', f = null;
+      if (id === 'filt') {
+        let d = find(d => d.kind === 'autoFilter' && val(d.parameters.Filter_Type) === 'DJ' && Math.abs(val(d.parameters.Filter_DjControl)) < 0.01); if (!d && chain.length < max) { d = DH.MVFX.device({ t: 'm_filt', on: 1, p: { ty: 3, dj: 0, q: 0.25 } }, 120, 0); chain.push(d); }
+        if (d) { o = d.parameters; k = 'Filter_DjControl'; f = v => clamp(v, -1, 1); } else { const q = kind === 'one' && find(d => d.kind === 'melodicSampler'); if (q && L.every(([, c]) => c.m[id].every(p => p[1] <= 0.01)) && 'Voice_Filter_Frequency' in q.parameters) { q.parameters.Voice_Filter_On = true; o = q.parameters; k = 'Voice_Filter_Frequency'; f = v => clamp(X.lo(v, 22000), 60, 22000); } }
+      } else if (id === 'vol') { const b = val(tr.mixer.volume); o = tr.mixer; k = 'volume'; f = v => clamp(b + 20 * Math.log10(Math.max(1e-4, X.gain(v))), -70, 6); }
+      else if (id === 'rev') { let d = find(d => d.kind === 'reverb'); if (!d && chain.length < max) { d = reverb({}, 0); chain.push(d); } if (d) { const b = val(d.parameters.MixDirect); o = d.parameters; k = 'MixDirect'; f = v => clamp(b + 2 / Math.PI * Math.atan(v) * (1 - b), 0, 1); } }
+      else if (id === 'dly') { let d = find(d => d.kind === 'delay'); if (!d && chain.length < max) { d = delay({}, 120, 0); chain.push(d); } if (d) { const b = val(d.parameters.DryWet); o = d.parameters; k = 'DryWet'; f = v => clamp(b + v / (1 + v) * (1 - b), 0, 1); } }
+      if (!o) { miss.push(n); continue; } const pid = bind(o, k);
+      for (const [i, c] of L) { const cl = tr.clipSlots[i] && tr.clipSlots[i].clip; if (!cl) continue; const len = cl.region.end - cl.region.start, P = X.lay(c.m[id], c.m.n || c.L, 0, len, f, z, id === 'vol' || k === 'Voice_Filter_Frequency' ? 0.5 : 0), B = []; for (const [t, v] of P) { const l = B[B.length - 1]; if (l && t - l.time < 1e-6) { l.value = v; continue; } B.push({ time: Math.round(t * 1e4) / 1e4, value: Math.round(v * 1e4) / 1e4 }); } cl.envelopes.push({ parameterId: pid, region: null, breakpoints: B }); }
+    }
+    return miss;
+  }
   async function to48(x, sr) {   // remuestreo a 48 kHz
     if (sr === 48000) return x; const n = Math.max(16, Math.round(x.length * 48000 / sr)), oc = new OfflineAudioContext(1, n, 48000), b = oc.createBuffer(1, x.length, sr);
     b.getChannelData(0).set(x); const s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start(); return (await oc.startRendering()).getChannelData(0).slice();
   }
-  const MV = DH.move = { layout, sampler, masterEq, SREL: 84, SCALES: ['Minor', 'Phrygian', 'Dorian', 'Harmonic Minor', 'Minor Pentatonic', 'Major', 'Mixolydian', 'Mixolydian'], REV: REV0, reverb, delay, VEL, REL, TPL: MOVE_TPL, fix: mvFix, json: (o) => mvJson(o, 0, ''), cleanNotes, wav16, to48, LIVE, fxPlan, fxDevice, fxGain, fxCut, darker, check, SCALES_X: ['Locrian', 'Lydian', 'Whole Tone', 'Half-whole Dim.', 'Whole-half Dim.', 'Minor Blues', 'Melodic Minor', 'Super Locrian', 'Bhairav', 'Hungarian Minor', 'Hirajoshi', 'In-Sen', 'Iwato', 'Kumoi', 'Pelog Selisir', 'Pelog Tembung', 'Major Pentatonic', 'Chromatic', 'Minor Pentatonic'], COLS: [11, 15, 7, 16] };
+  const MV = DH.move = { movements, layout, sampler, masterEq, SREL: 84, SCALES: ['Minor', 'Phrygian', 'Dorian', 'Harmonic Minor', 'Minor Pentatonic', 'Major', 'Mixolydian', 'Mixolydian'], REV: REV0, reverb, delay, VEL, REL, TPL: MOVE_TPL, fix: mvFix, json: (o) => mvJson(o, 0, ''), cleanNotes, wav16, to48, LIVE, fxPlan, fxDevice, fxGain, fxCut, darker, check, SCALES_X: ['Locrian', 'Lydian', 'Whole Tone', 'Half-whole Dim.', 'Whole-half Dim.', 'Minor Blues', 'Melodic Minor', 'Super Locrian', 'Bhairav', 'Hungarian Minor', 'Hirajoshi', 'In-Sen', 'Iwato', 'Kumoi', 'Pelog Selisir', 'Pelog Tembung', 'Major Pentatonic', 'Chromatic', 'Minor Pentatonic'], COLS: [11, 15, 7, 16] };
 })(typeof window !== 'undefined' ? window : globalThis);
