@@ -6,14 +6,14 @@
   const DH = G.DH = G.DH || {}, X = DH.riffSong = {}, mod = (v, n) => ((v % n) + n) % n;
   // tonalidad de un riff suelto: qué escala contiene sus notas, contando cuánto dura cada una; mandan la primera nota y la más grave de cada compás
   X.key = (N, bars) => {
-    const h = new Float64Array(12), T = N.reduce((a, n) => a + n.d, 0) || 1; N.forEach(n => { h[mod(n.p, 12)] += (n.d + 0.15) * (n.t % 4 < 0.01 ? 1.5 : 1); }); const S = h.reduce((a, b) => a + b, 0), z = N.slice().sort((a, b) => a.t - b.t || a.p - b.p), first = mod(z[0].p, 12), low = mod(Math.min(...N.map(n => n.p)), 12), last = mod(z[z.length - 1].p, 12); let b = null;
+    const h = new Float64Array(12), T = N.reduce((a, n) => a + n.d, 0) || 1; N.forEach(n => { h[mod(n.p, 12)] += (n.d + 0.15) * (n.t % 4 < 0.12 ? 1.5 : 1); }); const S = h.reduce((a, b) => a + b, 0), z = N.slice().sort((a, b) => a.t - b.t || a.p - b.p), first = mod(z[0].p, 12), low = mod(Math.min(...N.map(n => n.p)), 12), last = mod(z[z.length - 1].p, 12); let b = null;
     for (let r = 0; r < 12; r++) for (const k of [0, 5, 2, 1, 6, 3]) { const st = DH.SCALES[k].st, inn = st.reduce((a, i) => a + h[mod(r + i, 12)], 0) / S, q = inn * 2 + 0.55 * h[r] / S + 0.25 * h[mod(r + 7, 12)] / S + (first === r ? 0.28 : 0) + (low === r ? 0.08 : 0) + (last === r ? 0.04 : 0) + ({ 0: 0.06, 5: 0.03, 2: 0.02, 1: 0.02, 6: 0, 3: -0.02 })[k]; if (!b || q > b.q + 1e-9) b = { q, root: r, scale: k, fit: inn }; } return { root: b.root, scale: b.scale, fit: b.fit };
   };
   // el acorde de cada compás: la nota que manda (la del primer tiempo, lo que dura y si es la más grave) y, si el riff toca su tercera, mayor o menor; si no, la que toca en la escala
   X.chords = (N, bars, key) => {
     const st = DH.SCALES[key.scale].st.map(i => mod(i + key.root, 12)), o = []; let was = null; for (let b = 0; b < bars; b++) {
       const L = N.filter(n => n.t >= b * 4 - 0.01 && n.t < b * 4 + 4 - 0.01), h = new Float64Array(12); if (!L.length) { o.push(was || { r: key.root, m: st.includes(mod(key.root + 3, 12)) }); continue; } const low = Math.min(...L.map(n => n.p)), poly = L.some((n, i) => L.some((m, j) => j !== i && Math.abs(m.t - n.t) < 0.02));
-      L.forEach(n => { h[mod(n.p, 12)] += Math.min(4, n.d) + 0.1 + (n.t - b * 4 < 0.05 ? 1.4 : 0) + (n.p === low ? 0.35 : 0); }); let r = 0, q = -1; for (let i = 0; i < 12; i++) { const v = h[i] ? h[i] + 0.45 * h[mod(i + 7, 12)] + 0.3 * Math.max(h[mod(i + 3, 12)], h[mod(i + 4, 12)]) + (st.includes(i) ? 0.2 : 0) + (poly && mod(low, 12) === i ? 1 : 0) : 0; if (v > q) { q = v; r = i; } }
+      L.forEach(n => { h[mod(n.p, 12)] += Math.min(4, n.d) + 0.1 + (n.t - b * 4 < 0.12 ? 1.4 : 0) + (n.p === low ? 0.35 : 0); }); let r = 0, q = -1; for (let i = 0; i < 12; i++) { const v = h[i] ? h[i] + 0.45 * h[mod(i + 7, 12)] + 0.3 * Math.max(h[mod(i + 3, 12)], h[mod(i + 4, 12)]) + (st.includes(i) ? 0.2 : 0) + (poly && mod(low, 12) === i ? 1 : 0) : 0; if (v > q) { q = v; r = i; } }
       const a = h[mod(r + 3, 12)], z = h[mod(r + 4, 12)], m = a > z * 1.2 ? true : z > a * 1.2 ? false : st.includes(mod(r + 3, 12)) && !(st.includes(mod(r + 4, 12)) && !st.includes(r)) ? true : !st.includes(mod(r + 4, 12)) ? true : false; was = { r, m }; o.push(was);
     } return o;
   };

@@ -391,6 +391,7 @@
   }
 
   // ---------------- clip de una pista
+  DH.bassBar = bassBar;
   DH.gen = {
     clip(track, o) {   // o: {style, sec, bars, root, scale, prog, seed, dens, useGrooves, bpm}
       const st = DH.STYLES.find(s => s.id === o.style) || DH.STYLES[0], R = DH.rng((o.seed || 1) * 977 + track.length * 31 + DH.SECTIONS.indexOf(o.sec) * 7);
