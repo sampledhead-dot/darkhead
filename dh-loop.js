@@ -164,7 +164,13 @@
   L.yin = (x, sr, fmin, fmax) => {
     const tMin = Math.floor(sr / (fmax || 1000)), tMax = Math.min(Math.floor(sr / (fmin || 38)), x.length >> 1), W = x.length - tMax, d = new Float32Array(tMax + 1);
     if (W < 64) return 0; let rms = 0; for (let i = 0; i < x.length; i++) rms += x[i] * x[i]; if (Math.sqrt(rms / x.length) < 0.004) return 0;
-    for (let t = 1; t <= tMax; t++) { let s = 0; for (let i = 0; i < W; i++) { const v = x[i] - x[i + t]; s += v * v; } d[t] = s; }
+    // 27.01.12: con muchas cuentas, lo mismo por FFT: (x₀−xτ)² = e₀ + eτ − 2·r(τ)
+    if (tMax * W < 60000) for (let t = 1; t <= tMax; t++) { let s = 0; for (let i = 0; i < W; i++) { const v = x[i] - x[i + t]; s += v * v; } d[t] = s; }
+    else {
+      let n = 1; while (n < x.length + W) n <<= 1; const re = new Float64Array(n), im = new Float64Array(n); for (let i = 0; i < x.length; i++) re[i] = x[i]; for (let i = 0; i < W; i++) im[i] = x[i]; L.fft(re, im);   // dos señales reales en una sola FFT
+      const pr = new Float64Array(n), pi = new Float64Array(n); for (let k = 0; k < n; k++) { const m = (n - k) & (n - 1), ar = (re[k] + re[m]) / 2, ai = (im[k] - im[m]) / 2, br = (im[k] + im[m]) / 2, bi = (re[m] - re[k]) / 2; pr[k] = ar * br + ai * bi; pi[k] = -(ai * br - ar * bi); } L.fft(pr, pi);   // conjugado: la FFT directa hace de inversa
+      let e0 = 0; for (let i = 0; i < W; i++) e0 += x[i] * x[i]; let e = e0; for (let t = 1; t <= tMax; t++) { e += x[t + W - 1] * x[t + W - 1] - x[t - 1] * x[t - 1]; d[t] = Math.max(0, e0 + e - 2 * pr[t] / n); }
+    }
     let run = 0; d[0] = 1; for (let t = 1; t <= tMax; t++) { run += d[t]; d[t] = d[t] * t / (run || 1); }
     let tau = -1; for (let t = tMin; t <= tMax; t++) if (d[t] < 0.15) { while (t + 1 <= tMax && d[t + 1] < d[t]) t++; tau = t; break; }
     if (tau < 0) return 0;

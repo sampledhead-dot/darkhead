@@ -347,7 +347,7 @@
       this.delay = DH.fx.delay(c); this.reverb = DH.fx.reverb(c); this.delay.output.connect(this.sum); this.reverb.output.connect(this.sum);
       this.strips = ids.map(id => id ? new Strip(c, id, this.sum, this) : null);   // null: pista que no hace falta (exportar una sola)
       this.tracks = this.strips;   // compatibilidad: G.tracks[i].in
-      this.sum.connect(this.fader); this.fader.connect(this.safe); this.safe.connect(this.out); this.out.connect(c.destination); this.hear = '';
+      this.sum.connect(this.fader); this.fader.connect(this.safe); this.safe.connect(this.out); this.out.connect(c._out || c.destination); this.hear = '';
       this.node = null; this.liveMode = 'full'; this.meterCb = null; this.mt = null; this.lastPreset = null;
     }
     async initMaster(liveSetting) {
@@ -358,9 +358,9 @@
     }
     // escucha: en mono o como un altavoz pequeño (solo se oye así; no cambia lo que se exporta)
     listen(m) {
-      if (m === this.hear) return; this.hear = m; const c = this.ctx; try { this.out.disconnect(); } catch (e) {} if (!m) { this.out.connect(c.destination); return; }
-      if (!this.mono) { this.mono = c.createGain(); this.mono.channelCount = 1; this.mono.channelCountMode = 'explicit'; const f = (t, v, q) => { const b = c.createBiquadFilter(); b.type = t; b.frequency.value = v; b.Q.value = q; return b; }; this.spk = [f('highpass', 220, 0.8), f('highpass', 180, 0.7), f('peaking', 1800, 0.8), f('lowpass', 7500, 0.7)]; this.spk[2].gain.value = 5; for (let i = 0; i < 3; i++) this.spk[i].connect(this.spk[i + 1]); this.spk[3].connect(c.destination); }
-      try { this.mono.disconnect(); } catch (e) {} this.out.connect(this.mono); this.mono.connect(m === 'mono' ? c.destination : this.spk[0]);
+      if (m === this.hear) return; this.hear = m; const c = this.ctx; try { this.out.disconnect(); } catch (e) {} if (!m) { this.out.connect(c._out || c.destination); return; }
+      if (!this.mono) { this.mono = c.createGain(); this.mono.channelCount = 1; this.mono.channelCountMode = 'explicit'; const f = (t, v, q) => { const b = c.createBiquadFilter(); b.type = t; b.frequency.value = v; b.Q.value = q; return b; }; this.spk = [f('highpass', 220, 0.8), f('highpass', 180, 0.7), f('peaking', 1800, 0.8), f('lowpass', 7500, 0.7)]; this.spk[2].gain.value = 5; for (let i = 0; i < 3; i++) this.spk[i].connect(this.spk[i + 1]); this.spk[3].connect(c._out || c.destination); }
+      try { this.mono.disconnect(); } catch (e) {} this.out.connect(this.mono); this.mono.connect(m === 'mono' ? c._out || c.destination : this.spk[0]);
     }
     vozIn() { if (!this.vz) this.vz = new Strip(this.ctx, 'voz', this.sum, this); return this.vz.in; }   // canal de la voz (fuera de las 4 pistas)
     clock(bpm, t0) { if (bpm) this.bpm = bpm; if (t0 != null) this.t0 = t0; if (this.mrk) this.mrk.port.postMessage({ bpm: this.bpm, t0: this.t0 }); if (this.vz) this.vz.clock(bpm, t0); this.strips.forEach(s => s && s.clock(bpm, t0)); }
