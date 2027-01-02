@@ -92,6 +92,18 @@ claude.ai: `claude/DarkHead_HOJA_DE_PROYECTO.md` (decisiones, investigación, re
   el móvil / 48; sinte 8 / 16); reverb corta; máster ligero en directo; latencia «estable» (`latencyHint: 'playback'`).
 
 ## Historial
+- **27.01.10 (02-01-2027)**: «Canción desde un audio» rehecha para **bandas grabadas en vivo y zips con muchas pistas** (informe del usuario: «bastante malo» con las 11 pistas de «No somos amigos»). Qué fallaba:
+  tempo 126 en vez de 191 (confusión 3:2), `kick/snare/cymbals.wav` tomados por mezcla, voz sumada tres veces, caja que no se oía, bajo saltando de octava, 14 escenas de una vuelta, guitarra y teclas con las mismas notas y la guitarra
+  inventada donde calla. Ahora (`dh-song.js`):
+  - **Pistas** (`SG.roleOf`, `SG.subOf`, `readParts`): bombo, caja, platos, toms, voz principal, coros, guitarra, teclas y resto se reconocen por el nombre; no se suman dos veces con la batería o la voz enteras; las que no suenan (< −62 dB) no cuentan; un archivo sin nombre claro es la mezcla solo si se parece a la suma de los demás.
+  - **Tempo** (`SG.meter`): entre los tempos emparentados (×1, 1½, ⅔, 4/3, ¾, 2, ½) gana el que deja la caja en su sitio. Bien en 9 de 9 temas de la banda.
+  - **Aire del batería** (`SG.feel`): cada pulso del compás se mueve a donde se toca de verdad (en este tema la caja va unos 45 ms adelantada y caía en la semicorchea de al lado).
+  - **Batería**: con piezas sueltas, sus golpes (umbral contra lo que se cuela de las demás); la vuelta más típica en vez de un promedio; charles por patrón (negras, corcheas o contratiempo).
+  - **Bajo y guitarra** a 150 o más: notas a su corchea, púa a corcheas si la pista ataca así (`picks`, `strum`), sin los armónicos de la distorsión (`noHarm`), octava del bajo por armónicos impares (`octaves`), menor si el bajo toca la tercera menor.
+  - **Partes**: la misma parte se lee juntando todas sus vueltas (`pool`); nombres según dónde se canta.
+  - **Ventana**: cada pista con su fuente («La guitarra», «Las teclas», «El resto»), aviso si dos van a tocar lo mismo y estilo del tempo más cercano.
+  Medido contra las pistas: bombo 0,87 de precisión y 0,87 de cobertura, caja 0,98 y 0,85 en la canción acabada; bajo igual al de la pista en el 84 % de las semicorcheas (93 % sin contar la octava). Lo de tempo fijo (Suno, cajas de ritmos) sigue por el camino de antes.
+  Límites: la guitarra es aproximada (fundamental y quinta); los remates de una sola vuelta, también.
 - **26.12.106 (30-12-2026)**: grooves de bajista y de estilo para un riff ya escrito (petición del usuario: «añadirle grooves predefinidos una vez escritos, grooves de bajistas y estilos que ya tengamos categorizados. Y algunos más»).
   - `dh-groove.js` (`DH.groove`): 86 grooves: 28 bajistas (10 post-punk y oscuros, 6 punk y noise, 12 de soul, funk, reggae, jazz y latino), los 27 papeles de bajo del generador (`DH.bassBar`) y los 31 géneros de `dh-ritmos.js`. Patrones propios; no se copian líneas de canciones. Sin grabaciones para compararlos.
   - Tres formas. **Toque** (`feel`): acentos, duración, swing y retraso; se guarda en `M.g` y se aplica en `DH.riff.compile`, así la tablatura sigue en la rejilla. **Ritmo** (`apply` + `align`): programación dinámica que reparte las notas en su orden sobre los golpes del patrón, cada una cerca de donde estaba. **Adornos**: solo donde una nota se repite o hay hueco; la primera de cada nota del riff no cambia nunca.
